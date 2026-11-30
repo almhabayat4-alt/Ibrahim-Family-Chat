@@ -665,32 +665,13 @@ app.post("/api/join", async (req, res) => {
       });
     }
 
-    // Existing account: valid token must be supplied
-    if (req.body.token) {
-      try {
-        const decoded = jwt.verify(req.body.token, JWT_SECRET);
-        const existing = await getUserById(decoded.userId);
-
-        if (
-          existing &&
-          existing.username.toLowerCase() === username.toLowerCase()
-        ) {
-          return res.json({
-            success: true,
-            token: req.body.token,
-            user: safeUser(existing),
-          });
-        }
-      } catch {
-        // Invalid token; continue
-      }
-    }
-
+    // Password-free sign-in. Anyone who knows a username can enter it.
     const existing = await getUserByName(username);
-
     if (existing) {
-      return res.status(409).json({
-        error: "الاسم مستخدم. استخدم جلسة حسابك السابقة.",
+      return res.json({
+        success: true,
+        token: createToken(existing),
+        user: safeUser(existing),
       });
     }
 
