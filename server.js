@@ -108,7 +108,7 @@ if (cloudinaryReady) {
 // UTILITIES
 // ============================================================
 
-const asId = (value) => Number(value);
+const isUuid = (value) => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
 function createToken(user) {
   return jwt.sign(
@@ -210,7 +210,10 @@ async function getUserByName(username) {
 async function areFriends(a, b) {
   const result = await pool.query(
     `SELECT 1 FROM friendships
-     WHERE user_id = $1 AND friend_id = $2`,
+     WHERE status = 'accepted'
+       AND ((requester_id = $1 AND addressee_id = $2)
+         OR (requester_id = $2 AND addressee_id = $1))
+     LIMIT 1`,
     [a, b]
   );
   return result.rowCount > 0;
@@ -247,9 +250,7 @@ async function canMessage(senderId, receiverId) {
 }
 
 function callRoomName(userA, userB) {
-  return `private-${[Number(userA), Number(userB)]
-    .sort((a, b) => a - b)
-    .join("-")}`;
+  return `private-${[String(userA), String(userB)].sort().join("-")}`;
 }
 
 // ============================================================
@@ -257,86 +258,48 @@ function callRoomName(userA, userB) {
 // ============================================================
 
 async function initDatabase() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS users (
-      id SERIAL PRIMARY KEY,
-      username VARCHAR(24) NOT NULL UNIQUE,
-      password_hash TEXT,
-      avatar TEXT,
-      background TEXT,
-      private_enabled BOOLEAN NOT NULL DEFAULT TRUE,
-      allow_messages BOOLEAN NOT NULL DEFAULT TRUE,
-      message_privacy VARCHAR(20) NOT NULL DEFAULT 'friends',
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
-
-    CREATE TABLE IF NOT EXISTS friendships (
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      friend_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      PRIMARY KEY (user_id, friend_id)
-    );
-
-    CREATE TABLE IF NOT EXISTS friend_requests (
-      id SERIAL PRIMARY KEY,
-      requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      receiver_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      status VARCHAR(20) NOT NULL DEFAULT 'pending',
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      UNIQUE (requester_id, receiver_id)
-    );
-
-    CREATE TABLE IF NOT EXISTS blocks (
-      blocker_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      blocked_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      PRIMARY KEY (blocker_id, blocked_id)
-    );
-
-    CREATE TABLE IF NOT EXISTS messages (
-      id SERIAL PRIMARY KEY,
-      sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      receiver_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-      message TEXT,
-      media_url TEXT,
-      media_public_id TEXT,
-      media_type VARCHAR(20),
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
-
-    CREATE INDEX IF NOT EXISTS messages_created_idx
-      ON messages(created_at DESC);
-
-    CREATE INDEX IF NOT EXISTS messages_sender_idx
-      ON messages(sender_id);
-
-    CREATE INDEX IF NOT EXISTS messages_receiver_idx
-      ON messages(receiver_id);
-
-    CREATE INDEX IF NOT EXISTS requests_receiver_idx
-      ON friend_requests(receiver_id, status);
-
-    CREATE INDEX IF NOT EXISTS friends_user_idx
-      ON friendships(user_id);
-  `);
-
-  // Migrate older versions of tables safely
+  // Add compatibility fields to the existing UUID-based database.
+  // Existing users, friendships, blocks and messages are preserved.
   await pool.query(`
     ALTER TABLE users
+      ALTER COLUMN id SET DEFAULT gen_random_uuid(),
       ADD COLUMN IF NOT EXISTS password_hash TEXT,
-      ADD COLUMN IF NOT EXISTS avatar TEXT,
       ADD COLUMN IF NOT EXISTS background TEXT,
-      ADD COLUMN IF NOT EXISTS private_enabled BOOLEAN DEFAULT TRUE,
-      ADD COLUMN IF NOT EXISTS allow_messages BOOLEAN DEFAULT TRUE,
-      ADD COLUMN IF NOT EXISTS message_privacy VARCHAR(20) DEFAULT 'friends';
+      ADD COLUMN IF NOT EXISTS allow_messages BOOLEAN NOT NULL DEFAULT TRUE,
+      ADD COLUMN IF NOT EXISTS message_privacy VARCHAR(20) NOT NULL DEFAULT 'everyone',
+      ADD COLUMN IF NOT EXISTS online BOOLEAN NOT NULL DEFAULT FALSE;
+
+    UPDATE users
+      SET password_hash = COALESCE(password_hash, password)
+      WHERE password_hash IS NULL AND password IS NOT NULL;
+
+    UPDATE users
+      SET background = profile_background
+      WHERE background IS NULL AND profile_background IS NOT NULL;
+
+    UPDATE users
+      SET message_privacy = CASE
+        WHEN private_mode = 'friends' THEN 'friends'
+        ELSE 'everyone'
+      END;
+
+    ALTER TABLE friendships
+      ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'pending';
+    UPDATE friendships SET status = 'pending' WHERE status IS NULL;
 
     ALTER TABLE messages
-      ADD COLUMN IF NOT EXISTS media_url TEXT,
+      ADD COLUMN IF NOT EXISTS room VARCHAR(100),
       ADD COLUMN IF NOT EXISTS media_public_id TEXT,
       ADD COLUMN IF NOT EXISTS media_type VARCHAR(20);
-  `);
 
-  console.log("Database initialized/migrated.");
+    CREATE INDEX IF NOT EXISTS messages_created_idx ON messages(created_at DESC);
+    CREATE INDEX IF NOT EXISTS messages_sender_idx ON messages(sender_id);
+    CREATE INDEX IF NOT EXISTS messages_receiver_idx ON messages(receiver_id);
+    CREATE INDEX IF NOT EXISTS friendships_receiver_idx ON friendships(addressee_id, status);
+    CREATE INDEX IF NOT EXISTS friendships_requester_idx ON friendships(requester_id, status);
+    CREATE INDEX IF NOT EXISTS blocks_blocker_idx ON blocks(blocker_id);
+  `);
+  console.log("Database initialized/migrated with existing UUID schema.");
 }
 
 // ============================================================
@@ -364,7 +327,7 @@ function markOffline(userId, socketId) {
 }
 
 function isOnline(userId) {
-  return onlineUsers.has(Number(userId));
+  return onlineUsers.has(String(userId));
 }
 
 // ============================================================
@@ -424,7 +387,7 @@ io.use(async (socket, next) => {
 
 io.on("connection", (socket) => {
   const user = socket.user;
-  const userId = Number(user.id);
+  const userId = String(user.id);
 
   markOnline(userId, socket.id);
 
@@ -465,8 +428,8 @@ io.on("connection", (socket) => {
 
       const result = await pool.query(
         `INSERT INTO messages
-         (sender_id, receiver_id, message, media_url, media_public_id, media_type)
-         VALUES ($1, NULL, $2, $3, $4, $5)
+         (sender_id, receiver_id, room, message, media_url, media_public_id, media_type)
+         VALUES ($1, NULL, 'family-general', $2, $3, $4, $5)
          RETURNING *`,
         [userId, message || null, mediaUrl, mediaPublicId, mediaType]
       );
@@ -499,13 +462,13 @@ io.on("connection", (socket) => {
 
   socket.on("private:message", async (payload = {}, callback) => {
     try {
-      const receiverId = Number(payload.receiverId);
+      const receiverId = String(payload.receiverId || "");
       const message = normalizeMessage(payload.message);
       const mediaUrl = payload.mediaUrl || null;
       const mediaPublicId = payload.mediaPublicId || null;
       const mediaType = payload.mediaType || null;
 
-      if (!receiverId || receiverId === userId) {
+      if (!isUuid(receiverId) || receiverId === userId) {
         return callback?.({ success: false, error: "مستلم غير صالح" });
       }
 
@@ -566,7 +529,7 @@ io.on("connection", (socket) => {
   // ----------------------------------------------------------
 
   socket.on("typing", (payload = {}) => {
-    const receiverId = Number(payload.receiverId);
+    const receiverId = String(payload.receiverId || "");
     if (!receiverId) return;
 
     io.to(`user:${receiverId}`).emit("typing", {
@@ -581,7 +544,7 @@ io.on("connection", (socket) => {
 
   socket.on("call:invite", async (payload = {}, callback) => {
     try {
-      const receiverId = Number(payload.receiverId);
+      const receiverId = String(payload.receiverId || "");
       const callType = payload.callType === "video" ? "video" : "audio";
 
       if (!receiverId || receiverId === userId) {
@@ -614,23 +577,23 @@ io.on("connection", (socket) => {
   });
 
   socket.on("call:accept", (payload = {}) => {
-    const callerId = Number(payload.callerId);
-    if (!callerId) return;
+    const callerId = String(payload.callerId || "");
+    if (!isUuid(callerId)) return;
 
     io.to(`user:${callerId}`).emit("call:accepted", { userId });
     io.to(`user:${userId}`).emit("call:accepted", { userId: callerId });
   });
 
   socket.on("call:reject", (payload = {}) => {
-    const callerId = Number(payload.callerId);
+    const callerId = String(payload.callerId || "");
     if (!callerId) return;
 
     io.to(`user:${callerId}`).emit("call:rejected", { userId });
   });
 
   socket.on("call:end", (payload = {}) => {
-    const peerId = Number(payload.peerId);
-    if (!peerId) return;
+    const peerId = String(payload.peerId || "");
+    if (!isUuid(peerId)) return;
 
     io.to(`user:${peerId}`).emit("call:ended", { userId });
   });
@@ -654,6 +617,43 @@ io.on("connection", (socket) => {
 // ============================================================
 // LOGIN / JOIN
 // ============================================================
+
+app.post("/api/register", async (req, res) => {
+  try {
+    const username = String(req.body.username || "").trim();
+    const password = String(req.body.password || "");
+    if (!validUsername(username)) return res.status(400).json({ error: "اسم المستخدم يجب أن يكون من 3 إلى 24 حرفًا" });
+    if (password.length < 6 || password.length > 200) return res.status(400).json({ error: "كلمة المرور يجب ألا تقل عن 6 أحرف" });
+    const passwordHash = await bcrypt.hash(password, 12);
+    const result = await pool.query(
+      `INSERT INTO users(username, password, password_hash)
+       VALUES ($1, $2, $2) RETURNING *`,
+      [username, passwordHash]
+    );
+    const user = result.rows[0];
+    return res.status(201).json({ success: true, token: createToken(user), user: safeUser(user) });
+  } catch (err) {
+    if (err.code === "23505") return res.status(409).json({ error: "اسم المستخدم مستخدم مسبقًا" });
+    console.error("Register:", err.message);
+    return res.status(500).json({ error: "تعذر إنشاء الحساب" });
+  }
+});
+
+app.post("/api/login", async (req, res) => {
+  try {
+    const username = String(req.body.username || "").trim();
+    const password = String(req.body.password || "");
+    const user = await getUserByName(username);
+    const storedHash = user?.password_hash || user?.password;
+    if (!user || !storedHash || !(await bcrypt.compare(password, storedHash))) {
+      return res.status(401).json({ error: "اسم المستخدم أو كلمة المرور غير صحيحة" });
+    }
+    return res.json({ success: true, token: createToken(user), user: safeUser(user) });
+  } catch (err) {
+    console.error("Login:", err.message);
+    return res.status(500).json({ error: "تعذر تسجيل الدخول" });
+  }
+});
 
 app.post("/api/join", async (req, res) => {
   try {
@@ -862,82 +862,42 @@ app.patch("/api/privacy/messages", authMiddleware, async (req, res) => {
 
 app.post("/api/friends/request", authMiddleware, async (req, res) => {
   try {
-    const targetId = Number(req.body.userId);
-
-    if (!targetId || targetId === req.user.id) {
+    const targetId = String(req.body.userId || "");
+    if (!isUuid(targetId) || targetId === String(req.user.id)) {
       return res.status(400).json({ error: "مستخدم غير صالح" });
     }
-
     const target = await getUserById(targetId);
-
-    if (!target) {
-      return res.status(404).json({ error: "المستخدم غير موجود" });
-    }
-
+    if (!target) return res.status(404).json({ error: "المستخدم غير موجود" });
     if (await isBlocked(req.user.id, targetId)) {
       return res.status(403).json({ error: "لا يمكن إرسال طلب لهذا المستخدم" });
     }
-
     if (await areFriends(req.user.id, targetId)) {
       return res.status(400).json({ error: "أنتم أصدقاء بالفعل" });
     }
-
-    // Check reverse pending request
     const reverse = await pool.query(
-      `SELECT * FROM friend_requests
-       WHERE requester_id = $1
-       AND receiver_id = $2
-       AND status = 'pending'`,
+      `SELECT id FROM friendships
+       WHERE requester_id = $1 AND addressee_id = $2 AND status = 'pending'`,
       [targetId, req.user.id]
     );
-
     if (reverse.rowCount) {
-      await pool.query(
-        `UPDATE friend_requests SET status = 'accepted'
-         WHERE id = $1`,
-        [reverse.rows[0].id]
-      );
-
-      await pool.query(
-        `INSERT INTO friendships(user_id, friend_id)
-         VALUES ($1,$2),($2,$1)
-         ON CONFLICT DO NOTHING`,
-        [req.user.id, targetId]
-      );
-
-      io.to(`user:${targetId}`).emit("friend:request:response", {
-        userId: req.user.id,
-        accepted: true,
-      });
-
+      await pool.query(`UPDATE friendships SET status = 'accepted' WHERE id = $1`, [reverse.rows[0].id]);
+      io.to(`user:${targetId}`).emit("friend:request:response", { userId: req.user.id, accepted: true });
       return res.json({ success: true, accepted: true });
     }
-
     const existing = await pool.query(
-      `SELECT id FROM friend_requests
-       WHERE requester_id = $1
-       AND receiver_id = $2
-       AND status = 'pending'`,
+      `SELECT id FROM friendships
+       WHERE requester_id = $1 AND addressee_id = $2 AND status = 'pending'`,
       [req.user.id, targetId]
     );
-
-    if (existing.rowCount) {
-      return res.status(409).json({ error: "الطلب مرسل مسبقًا" });
-    }
-
+    if (existing.rowCount) return res.status(409).json({ error: "الطلب مرسل مسبقًا" });
     const result = await pool.query(
-      `INSERT INTO friend_requests(requester_id, receiver_id)
-       VALUES ($1,$2)
-       RETURNING *`,
+      `INSERT INTO friendships(requester_id, addressee_id, status)
+       VALUES ($1, $2, 'pending') RETURNING *`,
       [req.user.id, targetId]
     );
-
     io.to(`user:${targetId}`).emit("friend:request:new", {
-      requestId: result.rows[0].id,
-      userId: req.user.id,
-      username: req.user.username,
+      requestId: result.rows[0].id, userId: req.user.id, username: req.user.username
     });
-
     res.json({ success: true, request: result.rows[0] });
   } catch (err) {
     console.error("Friend request:", err.message);
@@ -952,20 +912,13 @@ app.post("/api/friends/request", authMiddleware, async (req, res) => {
 app.get("/api/friends/requests", authMiddleware, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT
-         fr.id,
-         fr.requester_id,
-         u.username,
-         u.avatar,
-         fr.created_at
-       FROM friend_requests fr
-       JOIN users u ON u.id = fr.requester_id
-       WHERE fr.receiver_id = $1
-       AND fr.status = 'pending'
-       ORDER BY fr.created_at DESC`,
+      `SELECT f.id, f.requester_id, u.username, u.avatar, f.created_at
+       FROM friendships f
+       JOIN users u ON u.id = f.requester_id
+       WHERE f.addressee_id = $1 AND f.status = 'pending'
+       ORDER BY f.created_at DESC`,
       [req.user.id]
     );
-
     res.json(result.rows);
   } catch (err) {
     res.status(500).json({ error: "تعذر تحميل الطلبات" });
@@ -978,51 +931,26 @@ app.get("/api/friends/requests", authMiddleware, async (req, res) => {
 
 app.post("/api/friends/respond", authMiddleware, async (req, res) => {
   try {
-    const requestId = Number(req.body.requestId);
+    const requestId = String(req.body.requestId || "");
     const accept = Boolean(req.body.accept);
-
+    if (!isUuid(requestId)) return res.status(400).json({ error: "طلب غير صالح" });
     const result = await pool.query(
-      `SELECT * FROM friend_requests
-       WHERE id = $1
-       AND receiver_id = $2
-       AND status = 'pending'`,
+      `SELECT * FROM friendships
+       WHERE id = $1 AND addressee_id = $2 AND status = 'pending'`,
       [requestId, req.user.id]
     );
-
-    if (!result.rowCount) {
-      return res.status(404).json({ error: "الطلب غير موجود" });
-    }
-
+    if (!result.rowCount) return res.status(404).json({ error: "الطلب غير موجود" });
     const request = result.rows[0];
-
     if (await isBlocked(req.user.id, request.requester_id)) {
       return res.status(403).json({ error: "لا يمكن قبول هذا الطلب" });
     }
-
     await pool.query(
-      `UPDATE friend_requests
-       SET status = $2
-       WHERE id = $1`,
+      `UPDATE friendships SET status = $2 WHERE id = $1`,
       [requestId, accept ? "accepted" : "rejected"]
     );
-
-    if (accept) {
-      await pool.query(
-        `INSERT INTO friendships(user_id, friend_id)
-         VALUES ($1,$2),($2,$1)
-         ON CONFLICT DO NOTHING`,
-        [req.user.id, request.requester_id]
-      );
-    }
-
-    io.to(`user:${request.requester_id}`).emit(
-      "friend:request:response",
-      {
-        userId: req.user.id,
-        accepted: accept,
-      }
-    );
-
+    io.to(`user:${request.requester_id}`).emit("friend:request:response", {
+      userId: req.user.id, accepted: accept
+    });
     res.json({ success: true, accepted: accept });
   } catch (err) {
     console.error("Respond request:", err.message);
@@ -1037,33 +965,32 @@ app.post("/api/friends/respond", authMiddleware, async (req, res) => {
 app.get("/api/friends", authMiddleware, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT u.*
+      `SELECT DISTINCT u.*
        FROM friendships f
-       JOIN users u ON u.id = f.friend_id
-       WHERE f.user_id = $1
+       JOIN users u ON u.id = CASE
+         WHEN f.requester_id = $1 THEN f.addressee_id
+         ELSE f.requester_id
+       END
+       WHERE f.status = 'accepted'
+         AND (f.requester_id = $1 OR f.addressee_id = $1)
        ORDER BY u.username`,
       [req.user.id]
     );
-
-    res.json(
-      result.rows.map(u => ({
-        ...safeUser(u),
-        online: isOnline(u.id),
-      }))
-    );
+    res.json(result.rows.map(u => ({ ...safeUser(u), online: isOnline(u.id) })));
   } catch (err) {
+    console.error("Friends:", err.message);
     res.status(500).json({ error: "تعذر تحميل الأصدقاء" });
   }
 });
 
 app.delete("/api/friends/:userId", authMiddleware, async (req, res) => {
   try {
-    const friendId = Number(req.params.userId);
+    const friendId = String(req.params.userId || "");
 
     await pool.query(
       `DELETE FROM friendships
-       WHERE (user_id = $1 AND friend_id = $2)
-          OR (user_id = $2 AND friend_id = $1)`,
+       WHERE (requester_id = $1 AND addressee_id = $2)
+          OR (requester_id = $2 AND addressee_id = $1)`,
       [req.user.id, friendId]
     );
 
@@ -1079,7 +1006,7 @@ app.delete("/api/friends/:userId", authMiddleware, async (req, res) => {
 
 app.post("/api/block", authMiddleware, async (req, res) => {
   try {
-    const targetId = Number(req.body.userId);
+    const targetId = String(req.body.userId || "");
 
     if (!targetId || targetId === req.user.id) {
       return res.status(400).json({ error: "مستخدم غير صالح" });
@@ -1097,16 +1024,16 @@ app.post("/api/block", authMiddleware, async (req, res) => {
 
     await pool.query(
       `DELETE FROM friendships
-       WHERE (user_id = $1 AND friend_id = $2)
-          OR (user_id = $2 AND friend_id = $1)`,
+       WHERE (requester_id = $1 AND addressee_id = $2)
+          OR (requester_id = $2 AND addressee_id = $1)`,
       [req.user.id, targetId]
     );
 
     await pool.query(
-      `UPDATE friend_requests
+      `UPDATE friendships
        SET status = 'rejected'
-       WHERE ((requester_id = $1 AND receiver_id = $2)
-          OR (requester_id = $2 AND receiver_id = $1))
+       WHERE ((requester_id = $1 AND addressee_id = $2)
+          OR (requester_id = $2 AND addressee_id = $1))
        AND status = 'pending'`,
       [req.user.id, targetId]
     );
@@ -1122,7 +1049,7 @@ app.delete("/api/block/:userId", authMiddleware, async (req, res) => {
     await pool.query(
       `DELETE FROM blocks
        WHERE blocker_id = $1 AND blocked_id = $2`,
-      [req.user.id, Number(req.params.userId)]
+      [req.user.id, String(req.params.userId || "")]
     );
 
     res.json({ success: true });
@@ -1173,6 +1100,7 @@ app.get("/api/room-messages", authMiddleware, async (req, res) => {
        FROM messages m
        JOIN users u ON u.id = m.sender_id
        WHERE m.receiver_id IS NULL
+         AND (m.room = 'family-general' OR m.room IS NULL)
        ORDER BY m.created_at DESC
        LIMIT $1`,
       [limit]
@@ -1191,9 +1119,9 @@ app.get("/api/room-messages", authMiddleware, async (req, res) => {
 
 app.get("/api/messages/:userId", authMiddleware, async (req, res) => {
   try {
-    const otherId = Number(req.params.userId);
+    const otherId = String(req.params.userId || "");
 
-    if (!otherId || otherId === req.user.id) {
+    if (!isUuid(otherId) || otherId === String(req.user.id)) {
       return res.status(400).json({ error: "مستخدم غير صالح" });
     }
 
@@ -1348,9 +1276,9 @@ async function createLiveKitToken(user, roomName) {
 // Private calls
 app.post("/api/calls/token", authMiddleware, async (req, res) => {
   try {
-    const peerId = Number(req.body.peerId);
+    const peerId = String(req.body.peerId || "");
 
-    if (!peerId || peerId === req.user.id) {
+    if (!isUuid(peerId) || peerId === String(req.user.id)) {
       return res.status(400).json({ error: "مستخدم غير صالح" });
     }
 
