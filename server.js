@@ -126,6 +126,7 @@ function safeUser(user) {
     username: user.username,
     avatar: user.avatar || null,
     background: user.background || null,
+    bio: user.bio || "",
     privateEnabled: user.private_enabled !== false,
     allowMessages: user.allow_messages !== false,
     messagePrivacy: user.message_privacy || "friends",
@@ -265,6 +266,7 @@ async function initDatabase() {
       ALTER COLUMN id SET DEFAULT gen_random_uuid(),
       ADD COLUMN IF NOT EXISTS password_hash TEXT,
       ADD COLUMN IF NOT EXISTS background TEXT,
+      ADD COLUMN IF NOT EXISTS bio TEXT,
       ADD COLUMN IF NOT EXISTS allow_messages BOOLEAN NOT NULL DEFAULT TRUE,
       ADD COLUMN IF NOT EXISTS message_privacy VARCHAR(20) NOT NULL DEFAULT 'everyone',
       ADD COLUMN IF NOT EXISTS online BOOLEAN NOT NULL DEFAULT FALSE;
@@ -736,6 +738,10 @@ app.patch("/api/profile", authMiddleware, async (req, res) => {
   try {
     const avatar = req.body.avatar;
     const background = req.body.background;
+    const bio = req.body.bio;
+    if (bio !== undefined && (typeof bio !== "string" || bio.length > 280)) {
+      return res.status(400).json({ error: "الوصف يجب ألا يتجاوز 280 حرفًا" });
+    }
 
     const result = await pool.query(
       `UPDATE users
@@ -755,6 +761,8 @@ app.patch("/api/profile", authMiddleware, async (req, res) => {
         avatar ?? null,
         background !== undefined,
         background ?? null,
+        bio !== undefined,
+        bio ?? null,
       ]
     );
 
