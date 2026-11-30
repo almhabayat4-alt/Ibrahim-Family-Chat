@@ -31,7 +31,7 @@ function showFeature(id) {
  document.querySelectorAll('.content > .view').forEach(v=>v.classList.add('hidden'));
  const section=$(id+'FeatureView'); if(section)section.classList.remove('hidden');
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.featureView===id));
- if(window.state)window.state.view=id;
+ if(state)state.view=id;
  if(id==='blocked')loadBlocked(); if(id==='calls')loadCallFriends();
 }
 nav.addEventListener('click',e=>{const b=e.target.closest('[data-feature-view]');if(b)showFeature(b.dataset.featureView);});
@@ -79,7 +79,7 @@ async function connectRoom(data,kind){
 }
 async function leaveRoom(notifyPeer){
  const oldKind=liveKind,room=liveRoom;liveRoom=null;if(room)await room.disconnect();
- if(oldKind==='call'&&notifyPeer&&activeCall&&window.state&&window.state.socket)window.state.socket.emit('call:end',{peerId:activeCall.peerId});
+ if(oldKind==='call'&&notifyPeer&&activeCall&&state&&state.socket)state.socket.emit('call:end',{peerId:activeCall.peerId});
  activeCall=null;resetRoom();
 }
 $('joinVoice').onclick=async()=>{
@@ -98,7 +98,7 @@ function emitAck(socket,event,payload){
  return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('لم يصل رد من الخادم')),10000);socket.emit(event,payload,r=>{clearTimeout(timer);if(!r||!r.success)reject(new Error((r&&r.error)||'تعذر تنفيذ الطلب'));else resolve(r);});});
 }
 async function inviteCall(peerId,type,name){
- const socket=window.state&&window.state.socket;if(!socket||!socket.connected)return say('اتصال الشات غير جاهز، حدّث الصفحة');
+ const socket=state&&state.socket;if(!socket||!socket.connected)return say('اتصال الشات غير جاهز، حدّث الصفحة');
  if(liveRoom)await leaveRoom(false);
  activeCall={peerId,type,name,role:'caller'};
  try{await emitAck(socket,'call:invite',{receiverId:peerId,callType:type});say('أرسلنا طلب المكالمة، انتظر قبول الطرف الآخر');}
@@ -116,18 +116,18 @@ function incoming(data){
  const overlay=document.createElement('div');overlay.className='call-overlay';overlay.id='incomingCallOverlay';
  overlay.innerHTML='<div class="call-dialog"><div class="avatar">📞</div><h3>مكالمة واردة</h3><p>'+esc(data.callerName||'أحد أفراد العائلة')+' يطلب '+(data.callType==='video'?'مكالمة فيديو':'مكالمة صوتية')+'</p><div class="feature-actions" style="justify-content:center"><button class="btn primary" id="acceptIncoming">قبول</button><button class="btn danger" id="rejectIncoming">رفض</button></div></div>';
  document.body.appendChild(overlay);
- $('acceptIncoming').onclick=async()=>{overlay.remove();window.state.socket.emit('call:accept',{callerId:data.callerId});activeCall={peerId:data.callerId,type:data.callType,name:data.callerName,role:'receiver'};await connectPrivateCall(data.callerId);};
- $('rejectIncoming').onclick=()=>{overlay.remove();window.state.socket.emit('call:reject',{callerId:data.callerId});};
+ $('acceptIncoming').onclick=async()=>{overlay.remove();state.socket.emit('call:accept',{callerId:data.callerId});activeCall={peerId:data.callerId,type:data.callType,name:data.callerName,role:'receiver'};await connectPrivateCall(data.callerId);};
+ $('rejectIncoming').onclick=()=>{overlay.remove();state.socket.emit('call:reject',{callerId:data.callerId});};
 }
 function wireSocket(){
- const socket=window.state&&window.state.socket;if(!socket||socket.__featuresWired)return;socket.__featuresWired=true;
+ const socket=state&&state.socket;if(!socket||socket.__featuresWired)return;socket.__featuresWired=true;
  socket.on('call:incoming',incoming);
  socket.on('call:accepted',data=>{if(activeCall&&activeCall.role==='caller'&&data.userId===activeCall.peerId)connectPrivateCall(activeCall.peerId);});
  socket.on('call:rejected',()=>{say('الطرف الآخر رفض المكالمة');activeCall=null;});
  socket.on('call:ended',()=>{say('انتهت المكالمة');leaveRoom(false);});
  socket.on('disconnect',()=>{if(liveRoom)leaveRoom(false);});
 }
-const watcher=setInterval(()=>{wireSocket();if(window.state&&window.state.socket&&window.state.socket.__featuresWired)clearInterval(watcher);},500);
+const watcher=setInterval(()=>{wireSocket();if(state&&state.socket&&state.socket.__featuresWired)clearInterval(watcher);},500);
 const home=document.querySelector('#homeView .gridcards');
 if(home)home.insertAdjacentHTML('beforeend',
  '<div class="glass membercard"><div class="avatar">🎙️</div><div class="info"><strong>الغرفة الصوتية</strong><span class="muted small">تحدثوا كلكم مع بعض</span><button class="btn small" data-open-feature="voice">دخول الغرفة</button></div></div>'+
