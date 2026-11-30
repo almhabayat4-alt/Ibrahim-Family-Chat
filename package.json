@@ -1,6 +1,6 @@
 {
   "name": "ibrahim-family-chat",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Ibrahim Plus Family Chat",
   "main": "server.js",
   "scripts": {
@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "cloudinary": "^2.5.1",
     "cors": "^2.8.5",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
+    "livekit-server-sdk": "^2.9.6",
     "multer": "^1.4.5-lts.1",
     "pg": "^8.13.1",
     "socket.io": "^4.8.1"
