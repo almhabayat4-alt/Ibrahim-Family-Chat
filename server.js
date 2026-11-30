@@ -1356,6 +1356,21 @@ app.get("/api/health", async (req, res) => {
 });
 
 // ============================================================
+// Inject the feature bundle before the static index is served.
+app.use(async (req, res, next) => {
+  if (req.method !== "GET" || req.path !== "/") return next();
+  try {
+    const html = await require("fs").promises.readFile(
+      path.join(__dirname, "public", "index.html"),
+      "utf8"
+    );
+    const scripts = '<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script><script src="/features.js"></script>';
+    res.type("html").send(html.replace("</body>", scripts + "</body>"));
+  } catch (err) {
+    next(err);
+  }
+});
+
 // STATIC FRONTEND
 // ============================================================
 
