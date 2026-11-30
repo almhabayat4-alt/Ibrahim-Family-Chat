@@ -1,11 +1,12 @@
 const express = require("express");
 const http = require("http");
-const { Server } = require("socket.io");
 const cors = require("cors");
-const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const { Pool } = require("pg");
 const multer = require("multer");
+const { Pool } = require("pg");
+const { Server } = require("socket.io");
+const cloudinary = require("cloudinary").v2;
+const { AccessToken } = require("livekit-server-sdk");
 const crypto = require("crypto");
 
 const app = express();
@@ -16,56 +17,36 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const DATABASE_URL = process.env.DATABASE_URL;
 
 if (!JWT_SECRET || !DATABASE_URL) {
-  throw new Error("يجب ضبط DATABASE_URL و JWT_SECRET في Render");
+  console.error("Missing JWT_SECRET or DATABASE_URL");
+  process.exit(1);
 }
 
 const pool = new Pool({
   connectionString: DATABASE_URL,
-  ssl: DATABASE_URL.includes("localhost")
-    ? false
-    : { rejectUnauthorized: false }
+  ssl: process.env.NODE_ENV === "production"
+    ? { rejectUnauthorized: false }
+    : false
 });
 
-app.use(cors());
+app.use(cors({ origin: "*" }));
 app.use(express.json({ limit: "2mb" }));
 
 const io = new Server(server, {
-  cors: {
-    origin: process.env.CLIENT_ORIGIN || "*",
-    methods: ["GET", "POST", "PATCH", "DELETE"]
-  }
+  cors: { origin: "*", methods: ["GET", "POST"] }
+});
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 25 * 1024 * 1024 },
-  fileFilter(req, file, cb) {
-    const allowed = [
-      "image/jpeg", "image/png", "image/webp",
-      "video/mp4", "video/webm"
-    ];
-    cb(null, allowed.includes(file.mimetype));
-  }
+  limits: { fileSize: 100 * 1024 * 1024 }
 });
 
-function sendError(res, error, status = 500) {
-  console.error(error);
-  res.status(status).json({
-    error: status === 500 ? "حدث خطأ في الخادم" : error
-  });
-}
-
-function authenticate(req, res, next) {
-  try {
-    const header = req.headers.authorization || "";
-    const token = header.replace(/^Bearer\s+/i, "");
-    if (!token) throw new Error("No token");
-    req.user = jwt.verify(token, JWT_SECRET);
-    next();
-  } catch {
-    res.status(401).json({ error: "يلزم تسجيل الدخول مجدداً" });
-  }
-}
+const onlineUsers = new Map();
 
 function makeToken(user) {
   return jwt.sign(
@@ -75,607 +56,920 @@ function makeToken(user) {
   );
 }
 
-function cleanName(value) {
-  return String(value || "").trim().replace(/\s+/g, " ");
+function auth(req, res, next) {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ")
+    ? header.slice(7)
+    : "";
+
+  if (!token) {
+    return res.status(401).json({ error: "يلزم تسجيل الدخول" });
+  }
+
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch {
+    return res.status(401).json({ error: "انتهت الجلسة، سجل الدخول مجدداً" });
+  }
 }
 
-function validName(name) {
-  return name.length >= 3 &&
-    name.length <= 30 &&
-    /^[\p{L}\p{N}_ -]+$/u.test(name);
+function asyncRoute(fn) {
+  return (req, res, next) =>
+    Promise.resolve(fn(req, res, next)).catch(next);
 }
 
 async function initializeDatabase() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       id UUID PRIMARY KEY,
-      username VARCHAR(30) UNIQUE NOT NULL,
-      password TEXT NOT NULL,
-      private_enabled BOOLEAN DEFAULT TRUE,
-      private_mode VARCHAR(20) DEFAULT 'everyone',
-      last_seen TIMESTAMPTZ,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
+      username VARCHAR(30) NOT NULL,
+      private_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      avatar TEXT,
+      profile_background TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      last_seen TIMESTAMPTZ
+    )
+  `);
 
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_idx
+    ON users (LOWER(username))
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS friendships (
-      id UUID PRIMARY KEY,
-      sender UUID REFERENCES users(id) ON DELETE CASCADE,
-      receiver UUID REFERENCES users(id) ON DELETE CASCADE,
-      status VARCHAR(20) DEFAULT 'pending',
-      UNIQUE(sender, receiver)
-    );
+      id BIGSERIAL PRIMARY KEY,
+      requester_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      addressee_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status VARCHAR(20) NOT NULL DEFAULT 'pending',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(requester_id, addressee_id)
+    )
+  `);
 
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS blocks (
-      blocker UUID REFERENCES users(id) ON DELETE CASCADE,
-      blocked UUID REFERENCES users(id) ON DELETE CASCADE,
-      PRIMARY KEY(blocker, blocked)
-    );
+      blocker_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      blocked_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(blocker_id, blocked_id)
+    )
+  `);
 
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS messages (
-      id UUID PRIMARY KEY,
-      sender UUID REFERENCES users(id) ON DELETE CASCADE,
-      receiver UUID REFERENCES users(id) ON DELETE CASCADE,
-      room VARCHAR(100),
+      id BIGSERIAL PRIMARY KEY,
+      sender_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      receiver_id UUID REFERENCES users(id) ON DELETE CASCADE,
       message TEXT,
-      file_url TEXT,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
+      media_url TEXT,
+      media_public_id TEXT,
+      media_type VARCHAR(30),
+      room VARCHAR(50) NOT NULL DEFAULT 'general',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
 
-    ALTER TABLE users
-      ADD COLUMN IF NOT EXISTS profile_background TEXT;
-
-    ALTER TABLE users
-      ADD COLUMN IF NOT EXISTS avatar TEXT;
-
-    ALTER TABLE messages
-      ADD COLUMN IF NOT EXISTS room VARCHAR(100);
-
+  await pool.query(`
     CREATE INDEX IF NOT EXISTS messages_room_created_idx
-      ON messages(room, created_at);
-
-    CREATE INDEX IF NOT EXISTS messages_sender_receiver_idx
-      ON messages(sender, receiver, created_at);
+    ON messages(room, created_at)
   `);
 
-  // فهرس يمنع تكرار الأسماء باختلاف حالة الأحرف،
-  // إذا لم تكن هناك أسماء مكررة قديمة في قاعدة البيانات.
-  const duplicates = await pool.query(`
-    SELECT LOWER(TRIM(username)) AS name, COUNT(*)
-    FROM users
-    GROUP BY LOWER(TRIM(username))
-    HAVING COUNT(*) > 1
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS messages_private_idx
+    ON messages(sender_id, receiver_id, created_at)
   `);
 
-  if (duplicates.rowCount === 0) {
-    await pool.query(`
-      CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_unique
-      ON users (LOWER(TRIM(username)))
-    `);
-  } else {
-    console.warn("توجد أسماء قديمة متكررة؛ لم يتم إنشاء فهرس الأسماء.");
-  }
-
-  console.log("Database initialized");
+  console.log("Database tables ready");
 }
 
-// فحص الخادم
-app.get("/", (req, res) => {
-  res.json({
-    name: "Ibrahim Family Chat",
-    status: "online"
-  });
-});
-
-app.get("/api/health", async (req, res) => {
-  try {
-    await pool.query("SELECT 1");
-    res.json({ status: "ok", database: "connected" });
-  } catch {
-    res.status(500).json({ status: "error", database: "disconnected" });
-  }
-});
-
-// الدخول بالاسم فقط
-app.post("/api/join", async (req, res) => {
-  const username = cleanName(req.body.username);
-
-  if (!validName(username)) {
-    return res.status(400).json({
-      error: "الاسم يجب أن يكون من 3 إلى 30 حرفاً أو رقماً"
-    });
-  }
-
-  const client = await pool.connect();
-
-  try {
-    await client.query("BEGIN");
-
-    // يمنع عمليتي تسجيل متزامنتين بالاسم نفسه.
-    await client.query(
-      "SELECT pg_advisory_xact_lock(hashtext($1))",
-      [username.toLowerCase()]
-    );
-
-    const existing = await client.query(
-      `SELECT id, username FROM users
-       WHERE LOWER(TRIM(username)) = LOWER(TRIM($1))
-       LIMIT 1`,
-      [username]
-    );
-
-    if (existing.rowCount) {
-      await client.query("ROLLBACK");
-      return res.status(409).json({
-        error: "هذا الاسم موجود بالفعل، اختر اسماً آخر"
-      });
-    }
-
-    const id = crypto.randomUUID();
-
-    // كلمة عشوائية داخلية للتوافق مع جدول الحسابات القديم.
-    const randomPassword = crypto.randomBytes(32).toString("hex");
-    const passwordHash = await bcrypt.hash(randomPassword, 10);
-
-    const inserted = await client.query(
-      `INSERT INTO users(id, username, password)
-       VALUES($1, $2, $3)
-       RETURNING id, username`,
-      [id, username, passwordHash]
-    );
-
-    await client.query("COMMIT");
-
-    const user = inserted.rows[0];
-
-    res.json({
-      token: makeToken(user),
-      id: user.id,
-      username: user.username
-    });
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
-    if (error.code === "23505") {
-      return res.status(409).json({
-        error: "هذا الاسم موجود بالفعل، اختر اسماً آخر"
-      });
-    }
-    sendError(res, error);
-  } finally {
-    client.release();
-  }
-});
-
-// معلومات العضو الحالي
-app.get("/api/me", authenticate, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT id, username, private_enabled, private_mode,
-              profile_background, avatar, last_seen
-       FROM users WHERE id=$1`,
-      [req.user.id]
-    );
-
-    if (!result.rowCount) {
-      return res.status(404).json({ error: "العضو غير موجود" });
-    }
-
-    res.json(result.rows[0]);
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-// جميع الأعضاء وخلفياتهم
-app.get("/api/members", authenticate, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT id, username, profile_background, avatar, last_seen
-       FROM users
-       ORDER BY username ASC`
-    );
-
-    res.json({ members: result.rows });
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-// حفظ خلفية الملف الشخصي
-app.patch("/api/profile/background", authenticate, async (req, res) => {
-  try {
-    const background = String(req.body.background || "");
-
-    if (
-      background.length > 1200000 ||
-      !/^data:image\/(jpeg|png|webp);base64,/.test(background)
-    ) {
-      return res.status(400).json({
-        error: "الصورة غير صالحة أو حجمها كبير"
-      });
-    }
-
-    await pool.query(
-      `UPDATE users SET profile_background=$1 WHERE id=$2`,
-      [background, req.user.id]
-    );
-
-    res.json({ success: true });
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-// حفظ صورة العضو
-app.patch("/api/profile/avatar", authenticate, async (req, res) => {
-  try {
-    const avatar = String(req.body.avatar || "");
-
-    if (
-      avatar.length > 600000 ||
-      !/^data:image\/(jpeg|png|webp);base64,/.test(avatar)
-    ) {
-      return res.status(400).json({ error: "الصورة غير صالحة أو كبيرة" });
-    }
-
-    await pool.query(
-      "UPDATE users SET avatar=$1 WHERE id=$2",
-      [avatar, req.user.id]
-    );
-
-    res.json({ success: true });
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-// إعدادات الرسائل الخاصة
-app.patch("/api/privacy", authenticate, async (req, res) => {
-  try {
-    const enabled = req.body.private_enabled;
-    const mode = req.body.private_mode;
-
-    if (
-      typeof enabled !== "boolean" ||
-      !["everyone", "friends"].includes(mode)
-    ) {
-      return res.status(400).json({ error: "الإعدادات غير صحيحة" });
-    }
-
-    await pool.query(
-      `UPDATE users
-       SET private_enabled=$1, private_mode=$2
-       WHERE id=$3`,
-      [enabled, mode, req.user.id]
-    );
-
-    res.json({ success: true });
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-async function friendship(a, b) {
+async function areFriends(userA, userB) {
   const result = await pool.query(
     `SELECT 1 FROM friendships
-     WHERE status='accepted'
-     AND ((sender=$1 AND receiver=$2)
-       OR (sender=$2 AND receiver=$1))`,
-    [a, b]
+     WHERE status = 'accepted'
+     AND (
+       (requester_id = $1 AND addressee_id = $2)
+       OR
+       (requester_id = $2 AND addressee_id = $1)
+     )
+     LIMIT 1`,
+    [userA, userB]
   );
+
   return result.rowCount > 0;
 }
 
-async function isBlocked(a, b) {
+async function isBlocked(userA, userB) {
   const result = await pool.query(
     `SELECT 1 FROM blocks
-     WHERE (blocker=$1 AND blocked=$2)
-        OR (blocker=$2 AND blocked=$1)`,
-    [a, b]
+     WHERE (blocker_id = $1 AND blocked_id = $2)
+        OR (blocker_id = $2 AND blocked_id = $1)
+     LIMIT 1`,
+    [userA, userB]
   );
+
   return result.rowCount > 0;
 }
 
-// طلب صداقة
-app.post("/api/friends/request", authenticate, async (req, res) => {
-  try {
-    const target = req.body.userId;
+async function getUser(userId) {
+  const result = await pool.query(
+    `SELECT id, username, private_enabled, avatar,
+            profile_background, created_at, last_seen
+     FROM users WHERE id = $1`,
+    [userId]
+  );
 
-    if (!target || target === req.user.id) {
-      return res.status(400).json({ error: "عضو غير صالح" });
-    }
+  return result.rows[0] || null;
+}
 
-    const user = await pool.query(
-      "SELECT id FROM users WHERE id=$1",
-      [target]
-    );
+function publicMessage(row) {
+  return {
+    id: row.id,
+    senderId: row.sender_id,
+    senderName: row.sender_name,
+    receiverId: row.receiver_id,
+    message: row.message,
+    mediaUrl: row.media_url,
+    mediaType: row.media_type,
+    room: row.room,
+    createdAt: row.created_at
+  };
+}
 
-    if (!user.rowCount || await isBlocked(req.user.id, target)) {
-      return res.status(403).json({ error: "لا يمكن إرسال الطلب" });
-    }
-
-    await pool.query(
-      `INSERT INTO friendships(id,sender,receiver)
-       VALUES($1,$2,$3)`,
-      [crypto.randomUUID(), req.user.id, target]
-    );
-
-    res.json({ success: true });
-  } catch (error) {
-    if (error.code === "23505") {
-      return res.status(409).json({ error: "يوجد طلب سابق" });
-    }
-    sendError(res, error);
-  }
-});
-
-// طلبات الصداقة الواردة
-app.get("/api/friends/requests", authenticate, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT f.id, u.id AS user_id, u.username
-       FROM friendships f
-       JOIN users u ON u.id=f.sender
-       WHERE f.receiver=$1 AND f.status='pending'`,
-      [req.user.id]
-    );
-    res.json(result.rows);
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-// قبول أو رفض طلب
-app.post("/api/friends/respond", authenticate, async (req, res) => {
-  try {
-    const { requestId, accept } = req.body;
-
-    const result = await pool.query(
-      `UPDATE friendships SET status=$1
-       WHERE id=$2 AND receiver=$3 AND status='pending'
-       RETURNING id`,
-      [accept ? "accepted" : "rejected", requestId, req.user.id]
-    );
-
-    if (!result.rowCount) {
-      return res.status(404).json({ error: "الطلب غير موجود" });
-    }
-
-    res.json({ success: true });
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-// الأصدقاء
-app.get("/api/friends", authenticate, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT u.id,u.username,u.avatar
-       FROM friendships f
-       JOIN users u
-       ON u.id=CASE
-         WHEN f.sender=$1 THEN f.receiver
-         ELSE f.sender
-       END
-       WHERE (f.sender=$1 OR f.receiver=$1)
-       AND f.status='accepted'`,
-      [req.user.id]
-    );
-    res.json(result.rows);
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-// حظر عضو
-app.post("/api/block", authenticate, async (req, res) => {
-  try {
-    const target = req.body.userId;
-
-    if (!target || target === req.user.id) {
-      return res.status(400).json({ error: "عضو غير صالح" });
-    }
-
-    await pool.query(
-      `INSERT INTO blocks(blocker,blocked)
-       VALUES($1,$2) ON CONFLICT DO NOTHING`,
-      [req.user.id, target]
-    );
-
-    res.json({ success: true });
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-// فك الحظر
-app.delete("/api/block/:userId", authenticate, async (req, res) => {
-  try {
-    await pool.query(
-      "DELETE FROM blocks WHERE blocker=$1 AND blocked=$2",
-      [req.user.id, req.params.userId]
-    );
-    res.json({ success: true });
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-// سجل الدردشة العامة
-app.get("/api/room-messages", authenticate, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT m.id,m.message,m.created_at,
-              u.username,u.avatar
-       FROM messages m
-       JOIN users u ON u.id=m.sender
-       WHERE m.room='family-general'
-       ORDER BY m.created_at DESC
-       LIMIT 100`
-    );
-
-    res.json({ messages: result.rows.reverse() });
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-// سجل الخاص
-app.get("/api/messages/:userId", authenticate, async (req, res) => {
-  try {
-    const target = req.params.userId;
-
-    if (await isBlocked(req.user.id, target)) {
-      return res.status(403).json({ error: "المحادثة غير متاحة" });
-    }
-
-    if (!(await friendship(req.user.id, target))) {
-      return res.status(403).json({ error: "المراسلة تتطلب صداقة" });
-    }
-
-    const result = await pool.query(
-      `SELECT id,sender,receiver,message,file_url,created_at
-       FROM messages
-       WHERE (sender=$1 AND receiver=$2)
-          OR (sender=$2 AND receiver=$1)
-       ORDER BY created_at ASC
-       LIMIT 300`,
-      [req.user.id, target]
-    );
-
-    res.json(result.rows);
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-// رفع الملفات: يحتاج خدمة تخزين دائمة قبل تشغيله
-app.post("/api/upload", authenticate, upload.single("file"), async (req, res) => {
-  res.status(501).json({
-    error: "رفع الملفات غير مفعل حتى ربط خدمة تخزين دائمة"
+app.get("/", (req, res) => {
+  res.json({
+    app: "Ibrahim Plus Family Chat",
+    version: "2.0.0",
+    status: "running"
   });
 });
 
-// Socket.IO
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+
+/* تسجيل الدخول بالاسم فقط */
+app.post("/api/join", asyncRoute(async (req, res) => {
+  const username = String(req.body.username || "").trim();
+
+  if (username.length < 3 || username.length > 24) {
+    return res.status(400).json({
+      error: "الاسم يجب أن يكون من 3 إلى 24 حرفاً"
+    });
+  }
+
+  if (!/^[\p{L}\p{N}_ ]+$/u.test(username)) {
+    return res.status(400).json({
+      error: "استخدم الحروف والأرقام فقط في الاسم"
+    });
+  }
+
+  const suppliedToken = String(req.body.token || "");
+
+  if (suppliedToken) {
+    try {
+      const decoded = jwt.verify(suppliedToken, JWT_SECRET);
+      const existingUser = await getUser(decoded.id);
+
+      if (
+        existingUser &&
+        existingUser.username.toLowerCase() === username.toLowerCase()
+      ) {
+        return res.json({
+          token: suppliedToken,
+          user: existingUser
+        });
+      }
+    } catch {
+      // The supplied session token is invalid.
+    }
+  }
+
+  const existing = await pool.query(
+    "SELECT id FROM users WHERE LOWER(username) = LOWER($1)",
+    [username]
+  );
+
+  if (existing.rowCount > 0) {
+    return res.status(409).json({
+      error: "هذا الاسم موجود بالفعل، اختر اسماً آخر"
+    });
+  }
+
+  const id = crypto.randomUUID();
+
+  const created = await pool.query(
+    `INSERT INTO users (id, username)
+     VALUES ($1, $2)
+     RETURNING id, username, private_enabled, avatar,
+               profile_background, created_at, last_seen`,
+    [id, username]
+  );
+
+  const user = created.rows[0];
+
+  res.status(201).json({
+    token: makeToken(user),
+    user
+  });
+}));
+
+app.get("/api/me", auth, asyncRoute(async (req, res) => {
+  const user = await getUser(req.user.id);
+
+  if (!user) {
+    return res.status(404).json({ error: "الحساب غير موجود" });
+  }
+
+  res.json(user);
+}));
+
+/* قائمة الأعضاء */
+app.get("/api/members", auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT id, username, private_enabled, avatar,
+            profile_background, last_seen
+     FROM users
+     WHERE id <> $1
+     ORDER BY username`,
+    [req.user.id]
+  );
+
+  res.json(result.rows.map(user => ({
+    ...user,
+    online: onlineUsers.has(user.id)
+  })));
+}));
+
+/* إعدادات الخصوصية */
+app.patch("/api/privacy", auth, asyncRoute(async (req, res) => {
+  const enabled = req.body.privateEnabled;
+
+  if (typeof enabled !== "boolean") {
+    return res.status(400).json({ error: "قيمة غير صحيحة" });
+  }
+
+  await pool.query(
+    "UPDATE users SET private_enabled = $1 WHERE id = $2",
+    [enabled, req.user.id]
+  );
+
+  res.json({ success: true, privateEnabled: enabled });
+}));
+
+/* تحديث الملف الشخصي */
+app.patch("/api/profile", auth, asyncRoute(async (req, res) => {
+  const avatar = req.body.avatar;
+  const background = req.body.background;
+
+  if (
+    avatar !== undefined &&
+    avatar !== null &&
+    typeof avatar !== "string"
+  ) {
+    return res.status(400).json({ error: "صورة الملف غير صحيحة" });
+  }
+
+  if (
+    background !== undefined &&
+    background !== null &&
+    typeof background !== "string"
+  ) {
+    return res.status(400).json({ error: "الخلفية غير صحيحة" });
+  }
+
+  const result = await pool.query(
+    `UPDATE users
+     SET avatar = COALESCE($1, avatar),
+         profile_background = COALESCE($2, profile_background)
+     WHERE id = $3
+     RETURNING id, username, private_enabled, avatar, profile_background`,
+    [avatar === undefined ? null : avatar,
+     background === undefined ? null : background,
+     req.user.id]
+  );
+
+  res.json(result.rows[0]);
+}));
+
+/* إزالة صورة أو خلفية الملف الشخصي */
+app.delete("/api/profile/:field", auth, asyncRoute(async (req, res) => {
+  const field = req.params.field;
+
+  if (field !== "avatar" && field !== "background") {
+    return res.status(400).json({ error: "طلب غير صحيح" });
+  }
+
+  const column = field === "avatar" ? "avatar" : "profile_background";
+
+  await pool.query(
+    `UPDATE users SET ${column} = NULL WHERE id = $1`,
+    [req.user.id]
+  );
+
+  res.json({ success: true });
+}));
+
+/* إرسال طلب صداقة */
+app.post("/api/friends/request", auth, asyncRoute(async (req, res) => {
+  const targetId = String(req.body.userId || "");
+
+  if (!targetId || targetId === req.user.id) {
+    return res.status(400).json({ error: "عضو غير صحيح" });
+  }
+
+  const target = await getUser(targetId);
+
+  if (!target) {
+    return res.status(404).json({ error: "العضو غير موجود" });
+  }
+
+  if (await isBlocked(req.user.id, targetId)) {
+    return res.status(403).json({ error: "لا يمكن إرسال طلب لهذا العضو" });
+  }
+
+  const existing = await pool.query(
+    `SELECT * FROM friendships
+     WHERE (requester_id = $1 AND addressee_id = $2)
+        OR (requester_id = $2 AND addressee_id = $1)
+     LIMIT 1`,
+    [req.user.id, targetId]
+  );
+
+  if (existing.rowCount) {
+    const friendship = existing.rows[0];
+
+    if (friendship.status === "accepted") {
+      return res.status(409).json({ error: "أنتم أصدقاء بالفعل" });
+    }
+
+    if (
+      friendship.requester_id === targetId &&
+      friendship.addressee_id === req.user.id
+    ) {
+      await pool.query(
+        "UPDATE friendships SET status = 'accepted' WHERE id = $1",
+        [friendship.id]
+      );
+
+      return res.json({ success: true, status: "accepted" });
+    }
+
+    return res.status(409).json({ error: "طلب الصداقة موجود بالفعل" });
+  }
+
+  await pool.query(
+    `INSERT INTO friendships (requester_id, addressee_id)
+     VALUES ($1, $2)`,
+    [req.user.id, targetId]
+  );
+
+  io.to(`user:${targetId}`).emit("friends:request", {
+    from: req.user.id,
+    username: req.user.username
+  });
+
+  res.json({ success: true, status: "pending" });
+}));
+
+/* طلبات الصداقة الواردة */
+app.get("/api/friends/requests", auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT f.id, f.requester_id, f.created_at,
+            u.username, u.avatar
+     FROM friendships f
+     JOIN users u ON u.id = f.requester_id
+     WHERE f.addressee_id = $1 AND f.status = 'pending'
+     ORDER BY f.created_at DESC`,
+    [req.user.id]
+  );
+
+  res.json(result.rows);
+}));
+
+/* قبول أو رفض طلب */
+app.post("/api/friends/respond", auth, asyncRoute(async (req, res) => {
+  const requestId = Number(req.body.requestId);
+  const accept = req.body.accept === true;
+
+  const result = await pool.query(
+    `SELECT * FROM friendships
+     WHERE id = $1 AND addressee_id = $2 AND status = 'pending'`,
+    [requestId, req.user.id]
+  );
+
+  if (!result.rowCount) {
+    return res.status(404).json({ error: "الطلب غير موجود" });
+  }
+
+  if (accept) {
+    await pool.query(
+      "UPDATE friendships SET status = 'accepted' WHERE id = $1",
+      [requestId]
+    );
+  } else {
+    await pool.query(
+      "DELETE FROM friendships WHERE id = $1",
+      [requestId]
+    );
+  }
+
+  res.json({ success: true });
+}));
+
+/* قائمة الأصدقاء */
+app.get("/api/friends", auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT u.id, u.username, u.avatar, u.private_enabled, u.last_seen
+     FROM friendships f
+     JOIN users u
+       ON u.id = CASE
+         WHEN f.requester_id = $1 THEN f.addressee_id
+         ELSE f.requester_id
+       END
+     WHERE (f.requester_id = $1 OR f.addressee_id = $1)
+       AND f.status = 'accepted'
+     ORDER BY u.username`,
+    [req.user.id]
+  );
+
+  res.json(result.rows.map(user => ({
+    ...user,
+    online: onlineUsers.has(user.id)
+  })));
+}));
+
+/* حظر عضو */
+app.post("/api/block", auth, asyncRoute(async (req, res) => {
+  const targetId = String(req.body.userId || "");
+
+  if (!targetId || targetId === req.user.id) {
+    return res.status(400).json({ error: "عضو غير صحيح" });
+  }
+
+  await pool.query(
+    `INSERT INTO blocks (blocker_id, blocked_id)
+     VALUES ($1, $2)
+     ON CONFLICT DO NOTHING`,
+    [req.user.id, targetId]
+  );
+
+  res.json({ success: true });
+}));
+
+app.delete("/api/block/:userId", auth, asyncRoute(async (req, res) => {
+  await pool.query(
+    "DELETE FROM blocks WHERE blocker_id = $1 AND blocked_id = $2",
+    [req.user.id, req.params.userId]
+  );
+
+  res.json({ success: true });
+}));
+
+/* رسائل الدردشة العامة */
+app.get("/api/room-messages", auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT m.*, u.username AS sender_name
+     FROM messages m
+     JOIN users u ON u.id = m.sender_id
+     WHERE m.room = 'general'
+       AND m.receiver_id IS NULL
+       AND m.created_at > NOW() - INTERVAL '24 hours'
+     ORDER BY m.created_at DESC
+     LIMIT 100`
+  );
+
+  res.json(result.rows.reverse().map(publicMessage));
+}));
+
+/* سجل الرسائل الخاصة */
+app.get("/api/messages/:userId", auth, asyncRoute(async (req, res) => {
+  const otherId = req.params.userId;
+
+  if (!(await areFriends(req.user.id, otherId))) {
+    return res.status(403).json({ error: "الرسائل الخاصة للأصدقاء فقط" });
+  }
+
+  const result = await pool.query(
+    `SELECT m.*, u.username AS sender_name
+     FROM messages m
+     JOIN users u ON u.id = m.sender_id
+     WHERE
+       (m.sender_id = $1 AND m.receiver_id = $2)
+       OR
+       (m.sender_id = $2 AND m.receiver_id = $1)
+     ORDER BY m.created_at ASC
+     LIMIT 500`,
+    [req.user.id, otherId]
+  );
+
+  res.json(result.rows.map(publicMessage));
+}));
+
+/* رفع الصور والفيديوهات إلى التخزين الدائم */
+app.post(
+  "/api/upload",
+  auth,
+  upload.single("file"),
+  asyncRoute(async (req, res) => {
+    if (
+      !process.env.CLOUDINARY_CLOUD_NAME ||
+      !process.env.CLOUDINARY_API_KEY ||
+      !process.env.CLOUDINARY_API_SECRET
+    ) {
+      return res.status(503).json({
+        error: "خدمة حفظ الصور والفيديوهات غير مربوطة بعد"
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ error: "اختر ملفاً أولاً" });
+    }
+
+    const isImage = req.file.mimetype.startsWith("image/");
+    const isVideo = req.file.mimetype.startsWith("video/");
+
+    if (!isImage && !isVideo) {
+      return res.status(400).json({
+        error: "المسموح به الصور والفيديوهات فقط"
+      });
+    }
+
+    const visibility = req.body.visibility === "private"
+      ? "private"
+      : req.body.visibility === "profile"
+        ? "profile"
+        : "public";
+
+    const folder = visibility === "private"
+      ? "ibrahim-family/private"
+      : visibility === "profile"
+        ? "ibrahim-family/profiles"
+        : "ibrahim-family/public";
+
+    const result = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          folder,
+          resource_type: "auto"
+        },
+        (error, uploaded) => {
+          if (error) reject(error);
+          else resolve(uploaded);
+        }
+      );
+
+      stream.end(req.file.buffer);
+    });
+
+    res.json({
+      success: true,
+      url: result.secure_url,
+      publicId: result.public_id,
+      type: isImage ? "image" : "video"
+    });
+  })
+);
+
+/* إصدار رمز مكالمة LiveKit */
+app.post("/api/calls/token", auth, asyncRoute(async (req, res) => {
+  const peerId = String(req.body.peerId || "");
+
+  if (!peerId || peerId === req.user.id) {
+    return res.status(400).json({ error: "المستلم غير صحيح" });
+  }
+
+  if (
+    !process.env.LIVEKIT_URL ||
+    !process.env.LIVEKIT_API_KEY ||
+    !process.env.LIVEKIT_API_SECRET
+  ) {
+    return res.status(503).json({
+      error: "إعدادات LiveKit غير مكتملة في Render"
+    });
+  }
+
+  if (!(await areFriends(req.user.id, peerId))) {
+    return res.status(403).json({ error: "المكالمات للأصدقاء فقط" });
+  }
+
+  const peer = await getUser(peerId);
+
+  if (!peer) {
+    return res.status(404).json({ error: "العضو غير موجود" });
+  }
+
+  const ids = [req.user.id, peerId].sort();
+  const roomName = `family-call-${ids[0]}-${ids[1]}`;
+
+  const accessToken = new AccessToken(
+    process.env.LIVEKIT_API_KEY,
+    process.env.LIVEKIT_API_SECRET,
+    {
+      identity: req.user.id,
+      name: req.user.username,
+      ttl: "1h"
+    }
+  );
+
+  accessToken.addGrant({
+    roomJoin: true,
+    room: roomName,
+    canPublish: true,
+    canSubscribe: true
+  });
+
+  res.json({
+    serverUrl: process.env.LIVEKIT_URL,
+    token: await accessToken.toJwt(),
+    roomName
+  });
+}));
+
+/* التحقق من جلسة Socket.IO */
 io.use((socket, next) => {
   try {
     const token = socket.handshake.auth?.token;
+
+    if (!token) {
+      return next(new Error("يلزم تسجيل الدخول"));
+    }
+
     socket.user = jwt.verify(token, JWT_SECRET);
     next();
   } catch {
-    next(new Error("يلزم تسجيل الدخول"));
+    next(new Error("جلسة غير صالحة"));
   }
 });
 
-const online = new Map();
+io.on("connection", async (socket) => {
+  const userId = socket.user.id;
+  const user = await getUser(userId);
 
-io.on("connection", (socket) => {
-  const me = socket.user;
+  if (!user) {
+    socket.disconnect(true);
+    return;
+  }
 
-  online.set(me.id, socket.id);
-  socket.join(`user:${me.id}`);
+  socket.join("family:general");
+  socket.join(`user:${userId}`);
 
-  socket.on("family:join", () => {
-    socket.join("family-general");
+  onlineUsers.set(userId, socket.id);
+
+  await pool.query(
+    "UPDATE users SET last_seen = NOW() WHERE id = $1",
+    [userId]
+  );
+
+  io.emit("members:online", {
+    userId,
+    online: true
   });
 
-  // رسالة المجلس العام وحفظها في قاعدة البيانات
-  socket.on("family:message", async (data = {}) => {
+  socket.on("family:message", async (data, callback) => {
     try {
-      const message = String(data.message || "").trim();
+      const message = String(data?.message || "").trim();
+      const mediaUrl = data?.mediaUrl || null;
+      const mediaPublicId = data?.mediaPublicId || null;
+      const mediaType = data?.mediaType || null;
 
-      if (!message || message.length > 2000) return;
+      if (!message && !mediaUrl) {
+        return callback?.({ error: "الرسالة فارغة" });
+      }
 
-      const result = await pool.query(
-        `INSERT INTO messages(id,sender,room,message)
-         VALUES($1,$2,$3,$4)
-         RETURNING id,message,created_at`,
-        [crypto.randomUUID(), me.id, "family-general", message]
+      const saved = await pool.query(
+        `INSERT INTO messages
+         (sender_id, message, media_url, media_public_id, media_type, room)
+         VALUES ($1, $2, $3, $4, $5, 'general')
+         RETURNING *`,
+        [userId, message || null, mediaUrl, mediaPublicId, mediaType]
       );
 
-      const saved = {
-        ...result.rows[0],
-        username: me.username
+      const row = saved.rows[0];
+      const output = {
+        ...publicMessage({
+          ...row,
+          sender_name: user.username
+        }),
+        senderAvatar: user.avatar
       };
 
-      io.to("family-general").emit("family:message", saved);
+      io.to("family:general").emit("family:new-message", output);
+      callback?.({ success: true, message: output });
     } catch (error) {
-      console.error("Family message error:", error.message);
-      socket.emit("family:error", {
-        error: "تعذر حفظ الرسالة"
+      console.error("family:message", error);
+      callback?.({ error: "تعذر إرسال الرسالة" });
+    }
+  });
+
+  socket.on("private:message", async (data, callback) => {
+    try {
+      const receiverId = String(data?.receiverId || "");
+      const message = String(data?.message || "").trim();
+      const mediaUrl = data?.mediaUrl || null;
+      const mediaPublicId = data?.mediaPublicId || null;
+      const mediaType = data?.mediaType || null;
+
+      if (!receiverId || (!message && !mediaUrl)) {
+        return callback?.({ error: "بيانات الرسالة غير مكتملة" });
+      }
+
+      if (!(await areFriends(userId, receiverId))) {
+        return callback?.({ error: "يمكنك مراسلة أصدقائك فقط" });
+      }
+
+      if (await isBlocked(userId, receiverId)) {
+        return callback?.({ error: "لا يمكن إرسال الرسالة لهذا العضو" });
+      }
+
+      const receiver = await getUser(receiverId);
+
+      if (!receiver || !receiver.private_enabled) {
+        return callback?.({ error: "الرسائل الخاصة لهذا العضو مغلقة" });
+      }
+
+      const saved = await pool.query(
+        `INSERT INTO messages
+         (sender_id, receiver_id, message, media_url,
+          media_public_id, media_type, room)
+         VALUES ($1, $2, $3, $4, $5, $6, 'private')
+         RETURNING *`,
+        [
+          userId,
+          receiverId,
+          message || null,
+          mediaUrl,
+          mediaPublicId,
+          mediaType
+        ]
+      );
+
+      const output = publicMessage({
+        ...saved.rows[0],
+        sender_name: user.username
+      });
+
+      io.to(`user:${receiverId}`).emit("private:new-message", output);
+      io.to(`user:${userId}`).emit("private:new-message", output);
+
+      callback?.({ success: true, message: output });
+    } catch (error) {
+      console.error("private:message", error);
+      callback?.({ error: "تعذر إرسال الرسالة الخاصة" });
+    }
+  });
+
+  socket.on("typing", (data) => {
+    const receiverId = String(data?.receiverId || "");
+    if (!receiverId) return;
+
+    io.to(`user:${receiverId}`).emit("typing", {
+      userId,
+      username: user.username
+    });
+  });
+
+  /* إرسال دعوة مكالمة */
+  socket.on("call:invite", async (data, callback) => {
+    try {
+      const receiverId = String(data?.receiverId || "");
+      const callType = data?.callType === "video" ? "video" : "audio";
+
+      if (!receiverId || receiverId === userId) {
+        return callback?.({ error: "المستلم غير صحيح" });
+      }
+
+      if (!(await areFriends(userId, receiverId))) {
+        return callback?.({ error: "المكالمات للأصدقاء فقط" });
+      }
+
+      if (await isBlocked(userId, receiverId)) {
+        return callback?.({ error: "لا يمكن الاتصال بهذا العضو" });
+      }
+
+      const receiver = await getUser(receiverId);
+
+      if (!receiver || !onlineUsers.has(receiverId)) {
+        return callback?.({ error: "العضو غير متصل حالياً" });
+      }
+
+      const ids = [userId, receiverId].sort();
+      const roomName = `family-call-${ids[0]}-${ids[1]}`;
+
+      io.to(`user:${receiverId}`).emit("call:incoming", {
+        callerId: userId,
+        callerName: user.username,
+        callerAvatar: user.avatar,
+        callType,
+        roomName
+      });
+
+      callback?.({ success: true });
+    } catch (error) {
+      console.error("call:invite", error);
+      callback?.({ error: "تعذر إرسال طلب الاتصال" });
+    }
+  });
+
+  socket.on("call:accept", (data) => {
+    if (data?.callerId) {
+      io.to(`user:${data.callerId}`).emit("call:accepted", {
+        userId,
+        username: user.username
       });
     }
   });
 
-  // الرسائل الخاصة المحفوظة
-  socket.on("private:message", async (data = {}) => {
-    try {
-      const target = data.userId;
-      const message = String(data.message || "").trim();
-
-      if (!target || !message || message.length > 3000) return;
-      if (await isBlocked(me.id, target)) return;
-      if (!(await friendship(me.id, target))) return;
-
-      const settings = await pool.query(
-        `SELECT private_enabled,private_mode
-         FROM users WHERE id=$1`,
-        [target]
-      );
-
-      const privacy = settings.rows[0];
-      if (!privacy || !privacy.private_enabled) return;
-
-      if (
-        privacy.private_mode === "friends" &&
-        !(await friendship(me.id, target))
-      ) return;
-
-      const result = await pool.query(
-        `INSERT INTO messages(id,sender,receiver,message)
-         VALUES($1,$2,$3,$4)
-         RETURNING id,sender,receiver,message,created_at`,
-        [crypto.randomUUID(), me.id, target, message]
-      );
-
-      const saved = {
-        ...result.rows[0],
-        username: me.username
-      };
-
-      io.to(`user:${me.id}`).emit("private:message", saved);
-      io.to(`user:${target}`).emit("private:message", saved);
-    } catch (error) {
-      console.error("Private message error:", error.message);
+  socket.on("call:reject", (data) => {
+    if (data?.callerId) {
+      io.to(`user:${data.callerId}`).emit("call:rejected", {
+        userId,
+        username: user.username
+      });
     }
   });
 
-  socket.on("typing", (data = {}) => {
-    if (data.userId) {
-      io.to(`user:${data.userId}`).emit("typing", {
-        username: me.username,
-        typing: Boolean(data.typing)
+  socket.on("call:end", (data) => {
+    if (data?.peerId) {
+      io.to(`user:${data.peerId}`).emit("call:ended", {
+        userId
       });
     }
   });
 
   socket.on("disconnect", async () => {
-    online.delete(me.id);
-    try {
+    if (onlineUsers.get(userId) === socket.id) {
+      onlineUsers.delete(userId);
+
       await pool.query(
-        "UPDATE users SET last_seen=NOW() WHERE id=$1",
-        [me.id]
+        "UPDATE users SET last_seen = NOW() WHERE id = $1",
+        [userId]
       );
-    } catch (error) {
-      console.error("Last seen error:", error.message);
+
+      io.emit("members:online", {
+        userId,
+        online: false
+      });
     }
   });
 });
 
+/* حذف رسائل العام الأقدم من 24 ساعة فقط */
+async function cleanOldPublicMessages() {
+  try {
+    const oldMessages = await pool.query(
+      `DELETE FROM messages
+       WHERE room = 'general'
+         AND receiver_id IS NULL
+         AND created_at < NOW() - INTERVAL '24 hours'
+       RETURNING media_public_id`
+    );
+
+    for (const row of oldMessages.rows) {
+      if (row.media_public_id && process.env.CLOUDINARY_API_KEY) {
+        try {
+          await cloudinary.uploader.destroy(row.media_public_id, {
+            resource_type: "auto",
+            invalidate: true
+          });
+        } catch (error) {
+          console.error("Media cleanup error:", error.message);
+        }
+      }
+    }
+
+    if (oldMessages.rowCount) {
+      console.log(`Deleted ${oldMessages.rowCount} old public messages`);
+    }
+  } catch (error) {
+    console.error("Message cleanup error:", error);
+  }
+}
+
+/* معالجة الأخطاء */
+app.use((error, req, res, next) => {
+  console.error(error);
+
+  if (error instanceof multer.MulterError) {
+    return res.status(400).json({
+      error: "حجم الملف أكبر من المسموح أو الملف غير صالح"
+    });
+  }
+
+  res.status(500).json({
+    error: "حدث خطأ في الخادم"
+  });
+});
+
 initializeDatabase()
-  .then(() => {
+  .then(async () => {
+    await cleanOldPublicMessages();
+
+    setInterval(cleanOldPublicMessages, 5 * 60 * 1000);
+
     server.listen(PORT, "0.0.0.0", () => {
-      console.log("Ibrahim Family Chat running on port " + PORT);
+      console.log(`Ibrahim Family Chat running on port ${PORT}`);
     });
   })
   .catch(error => {
