@@ -70,7 +70,9 @@ function auth(req, res, next) {
     req.user = jwt.verify(token, JWT_SECRET);
     next();
   } catch {
-    return res.status(401).json({ error: "انتهت الجلسة، سجل الدخول مجدداً" });
+    return res.status(401).json({
+      error: "انتهت الجلسة، سجل الدخول مجدداً"
+    });
   }
 }
 
@@ -79,69 +81,293 @@ function asyncRoute(fn) {
     Promise.resolve(fn(req, res, next)).catch(next);
 }
 
+/* تهيئة وترحيل قاعدة البيانات مع المحافظة على البيانات القديمة */
 async function initializeDatabase() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS users (
-      id UUID PRIMARY KEY,
-      username VARCHAR(30) NOT NULL,
-      private_enabled BOOLEAN NOT NULL DEFAULT TRUE,
-      avatar TEXT,
-      profile_background TEXT,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      last_seen TIMESTAMPTZ
-    )
-  `);
+  const client = await pool.connect();
 
-  await pool.query(`
-    CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_idx
-    ON users (LOWER(username))
-  `);
+  try {
+    await client.query("BEGIN");
 
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS friendships (
-      id BIGSERIAL PRIMARY KEY,
-      requester_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      addressee_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      status VARCHAR(20) NOT NULL DEFAULT 'pending',
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      UNIQUE(requester_id, addressee_id)
-    )
-  `);
+    await client.query(`
+      CREATE EXTENSION IF NOT EXISTS pgcrypto
+    `);
 
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS blocks (
-      blocker_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      blocked_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      PRIMARY KEY(blocker_id, blocked_id)
-    )
-  `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        username VARCHAR(30) NOT NULL,
+        private_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+        avatar TEXT,
+        profile_background TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        last_seen TIMESTAMPTZ
+      )
+    `);
 
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS messages (
-      id BIGSERIAL PRIMARY KEY,
-      sender_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      receiver_id UUID REFERENCES users(id) ON DELETE CASCADE,
-      message TEXT,
-      media_url TEXT,
-      media_public_id TEXT,
-      media_type VARCHAR(30),
-      room VARCHAR(50) NOT NULL DEFAULT 'general',
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
-  `);
+    await client.query(`
+      ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS private_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      ADD COLUMN IF NOT EXISTS avatar TEXT,
+      ADD COLUMN IF NOT EXISTS profile_background TEXT,
+      ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW(),
+      ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ
+    `);
 
-  await pool.query(`
-    CREATE INDEX IF NOT EXISTS messages_room_created_idx
-    ON messages(room, created_at)
-  `);
+    // كلمة المرور القديمة لم تعد مطلوبة لتسجيل الاسم فقط
+    await client.query(`
+      DO $$
+      BEGIN
+        IF EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'users'
+          AND column_name = 'password'
+        ) THEN
+          ALTER TABLE users ALTER COLUMN password DROP NOT NULL;
+        END IF;
+      END $$;
+    `);
 
-  await pool.query(`
-    CREATE INDEX IF NOT EXISTS messages_private_idx
-    ON messages(sender_id, receiver_id, created_at)
-  `);
+    await client.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_idx
+      ON users (LOWER(username))
+    `);
 
-  console.log("Database tables ready");
+    // ترحيل أسماء أعمدة الصداقات القديمة دون حذفها
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS friendships (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        requester_id UUID NOT NULL,
+        addressee_id UUID NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    await client.query(`
+      DO $$
+      BEGIN
+        IF EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'friendships'
+          AND column_name = 'sender'
+        ) AND NOT EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'friendships'
+          AND column_name = 'requester_id'
+        ) THEN
+          ALTER TABLE friendships RENAME COLUMN sender TO requester_id;
+        END IF;
+
+        IF EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'friendships'
+          AND column_name = 'receiver'
+        ) AND NOT EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'friendships'
+          AND column_name = 'addressee_id'
+        ) THEN
+          ALTER TABLE friendships RENAME COLUMN receiver TO addressee_id;
+        END IF;
+      END $$;
+    `);
+
+    await client.query(`
+      ALTER TABLE friendships
+      ADD COLUMN IF NOT EXISTS requester_id UUID,
+      ADD COLUMN IF NOT EXISTS addressee_id UUID,
+      ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'pending',
+      ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW()
+    `);
+
+    await client.query(`
+      DO $$
+      BEGIN
+        IF (
+          SELECT data_type FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'friendships'
+          AND column_name = 'id'
+        ) = 'uuid' THEN
+          ALTER TABLE friendships
+          ALTER COLUMN id SET DEFAULT gen_random_uuid();
+        END IF;
+      END $$;
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS friendships_pair_idx
+      ON friendships(requester_id, addressee_id)
+    `);
+
+    // ترحيل جدول الحظر
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS blocks (
+        blocker_id UUID NOT NULL,
+        blocked_id UUID NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (blocker_id, blocked_id)
+      )
+    `);
+
+    await client.query(`
+      DO $$
+      BEGIN
+        IF EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'blocks'
+          AND column_name = 'blocker'
+        ) AND NOT EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'blocks'
+          AND column_name = 'blocker_id'
+        ) THEN
+          ALTER TABLE blocks RENAME COLUMN blocker TO blocker_id;
+        END IF;
+
+        IF EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'blocks'
+          AND column_name = 'blocked'
+        ) AND NOT EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'blocks'
+          AND column_name = 'blocked_id'
+        ) THEN
+          ALTER TABLE blocks RENAME COLUMN blocked TO blocked_id;
+        END IF;
+      END $$;
+    `);
+
+    await client.query(`
+      ALTER TABLE blocks
+      ADD COLUMN IF NOT EXISTS blocker_id UUID,
+      ADD COLUMN IF NOT EXISTS blocked_id UUID,
+      ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW()
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS blocks_pair_idx
+      ON blocks(blocker_id, blocked_id)
+    `);
+
+    // ترحيل أعمدة الرسائل القديمة
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS messages (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        sender_id UUID NOT NULL,
+        receiver_id UUID,
+        message TEXT,
+        media_url TEXT,
+        media_public_id TEXT,
+        media_type VARCHAR(30),
+        room VARCHAR(50) NOT NULL DEFAULT 'general',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    await client.query(`
+      DO $$
+      BEGIN
+        IF EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'messages'
+          AND column_name = 'sender'
+        ) AND NOT EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'messages'
+          AND column_name = 'sender_id'
+        ) THEN
+          ALTER TABLE messages RENAME COLUMN sender TO sender_id;
+        END IF;
+
+        IF EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'messages'
+          AND column_name = 'receiver'
+        ) AND NOT EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'messages'
+          AND column_name = 'receiver_id'
+        ) THEN
+          ALTER TABLE messages RENAME COLUMN receiver TO receiver_id;
+        END IF;
+
+        IF EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'messages'
+          AND column_name = 'file_url'
+        ) AND NOT EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'messages'
+          AND column_name = 'media_url'
+        ) THEN
+          ALTER TABLE messages RENAME COLUMN file_url TO media_url;
+        END IF;
+      END $$;
+    `);
+
+    await client.query(`
+      ALTER TABLE messages
+      ADD COLUMN IF NOT EXISTS sender_id UUID,
+      ADD COLUMN IF NOT EXISTS receiver_id UUID,
+      ADD COLUMN IF NOT EXISTS message TEXT,
+      ADD COLUMN IF NOT EXISTS media_url TEXT,
+      ADD COLUMN IF NOT EXISTS media_public_id TEXT,
+      ADD COLUMN IF NOT EXISTS media_type VARCHAR(30),
+      ADD COLUMN IF NOT EXISTS room VARCHAR(50) DEFAULT 'general',
+      ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW()
+    `);
+
+    await client.query(`
+      DO $$
+      BEGIN
+        IF (
+          SELECT data_type FROM information_schema.columns
+          WHERE table_schema = current_schema()
+          AND table_name = 'messages'
+          AND column_name = 'id'
+        ) = 'uuid' THEN
+          ALTER TABLE messages
+          ALTER COLUMN id SET DEFAULT gen_random_uuid();
+        END IF;
+      END $$;
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS messages_room_created_idx
+      ON messages(room, created_at)
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS messages_private_idx
+      ON messages(sender_id, receiver_id, created_at)
+    `);
+
+    await client.query("COMMIT");
+    console.log("Database migration completed successfully");
+
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 async function areFriends(userA, userB) {
@@ -200,7 +426,7 @@ function publicMessage(row) {
 app.get("/", (req, res) => {
   res.json({
     app: "Ibrahim Plus Family Chat",
-    version: "2.0.0",
+    version: "2.1.0",
     status: "running"
   });
 });
@@ -242,7 +468,7 @@ app.post("/api/join", asyncRoute(async (req, res) => {
         });
       }
     } catch {
-      // The supplied session token is invalid.
+      // جلسة غير صالحة، نكمل التحقق من الاسم.
     }
   }
 
@@ -345,15 +571,16 @@ app.patch("/api/profile", auth, asyncRoute(async (req, res) => {
          profile_background = COALESCE($2, profile_background)
      WHERE id = $3
      RETURNING id, username, private_enabled, avatar, profile_background`,
-    [avatar === undefined ? null : avatar,
-     background === undefined ? null : background,
-     req.user.id]
+    [
+      avatar === undefined ? null : avatar,
+      background === undefined ? null : background,
+      req.user.id
+    ]
   );
 
   res.json(result.rows[0]);
 }));
 
-/* إزالة صورة أو خلفية الملف الشخصي */
 app.delete("/api/profile/:field", auth, asyncRoute(async (req, res) => {
   const field = req.params.field;
 
@@ -386,7 +613,9 @@ app.post("/api/friends/request", auth, asyncRoute(async (req, res) => {
   }
 
   if (await isBlocked(req.user.id, targetId)) {
-    return res.status(403).json({ error: "لا يمكن إرسال طلب لهذا العضو" });
+    return res.status(403).json({
+      error: "لا يمكن إرسال طلب لهذا العضو"
+    });
   }
 
   const existing = await pool.query(
@@ -401,7 +630,9 @@ app.post("/api/friends/request", auth, asyncRoute(async (req, res) => {
     const friendship = existing.rows[0];
 
     if (friendship.status === "accepted") {
-      return res.status(409).json({ error: "أنتم أصدقاء بالفعل" });
+      return res.status(409).json({
+        error: "أنتم أصدقاء بالفعل"
+      });
     }
 
     if (
@@ -416,7 +647,9 @@ app.post("/api/friends/request", auth, asyncRoute(async (req, res) => {
       return res.json({ success: true, status: "accepted" });
     }
 
-    return res.status(409).json({ error: "طلب الصداقة موجود بالفعل" });
+    return res.status(409).json({
+      error: "طلب الصداقة موجود بالفعل"
+    });
   }
 
   await pool.query(
@@ -448,10 +681,15 @@ app.get("/api/friends/requests", auth, asyncRoute(async (req, res) => {
   res.json(result.rows);
 }));
 
-/* قبول أو رفض طلب */
+/* قبول أو رفض طلب الصداقة */
 app.post("/api/friends/respond", auth, asyncRoute(async (req, res) => {
-  const requestId = Number(req.body.requestId);
+  // معرف الطلب UUID وليس رقماً
+  const requestId = String(req.body.requestId || "");
   const accept = req.body.accept === true;
+
+  if (!requestId) {
+    return res.status(400).json({ error: "معرف الطلب غير صحيح" });
+  }
 
   const result = await pool.query(
     `SELECT * FROM friendships
@@ -548,7 +786,9 @@ app.get("/api/messages/:userId", auth, asyncRoute(async (req, res) => {
   const otherId = req.params.userId;
 
   if (!(await areFriends(req.user.id, otherId))) {
-    return res.status(403).json({ error: "الرسائل الخاصة للأصدقاء فقط" });
+    return res.status(403).json({
+      error: "الرسائل الخاصة للأصدقاء فقط"
+    });
   }
 
   const result = await pool.query(
@@ -567,7 +807,7 @@ app.get("/api/messages/:userId", auth, asyncRoute(async (req, res) => {
   res.json(result.rows.map(publicMessage));
 }));
 
-/* رفع الصور والفيديوهات إلى التخزين الدائم */
+/* رفع الصور والفيديوهات */
 app.post(
   "/api/upload",
   auth,
@@ -610,10 +850,7 @@ app.post(
 
     const result = await new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
-        {
-          folder,
-          resource_type: "auto"
-        },
+        { folder, resource_type: "auto" },
         (error, uploaded) => {
           if (error) reject(error);
           else resolve(uploaded);
@@ -632,7 +869,7 @@ app.post(
   })
 );
 
-/* إصدار رمز مكالمة LiveKit */
+/* رمز مكالمة LiveKit */
 app.post("/api/calls/token", auth, asyncRoute(async (req, res) => {
   const peerId = String(req.body.peerId || "");
 
@@ -651,7 +888,9 @@ app.post("/api/calls/token", auth, asyncRoute(async (req, res) => {
   }
 
   if (!(await areFriends(req.user.id, peerId))) {
-    return res.status(403).json({ error: "المكالمات للأصدقاء فقط" });
+    return res.status(403).json({
+      error: "المكالمات للأصدقاء فقط"
+    });
   }
 
   const peer = await getUser(peerId);
@@ -704,215 +943,239 @@ io.use((socket, next) => {
 });
 
 io.on("connection", async (socket) => {
-  const userId = socket.user.id;
-  const user = await getUser(userId);
+  try {
+    const userId = socket.user.id;
+    const user = await getUser(userId);
 
-  if (!user) {
-    socket.disconnect(true);
-    return;
-  }
-
-  socket.join("family:general");
-  socket.join(`user:${userId}`);
-
-  onlineUsers.set(userId, socket.id);
-
-  await pool.query(
-    "UPDATE users SET last_seen = NOW() WHERE id = $1",
-    [userId]
-  );
-
-  io.emit("members:online", {
-    userId,
-    online: true
-  });
-
-  socket.on("family:message", async (data, callback) => {
-    try {
-      const message = String(data?.message || "").trim();
-      const mediaUrl = data?.mediaUrl || null;
-      const mediaPublicId = data?.mediaPublicId || null;
-      const mediaType = data?.mediaType || null;
-
-      if (!message && !mediaUrl) {
-        return callback?.({ error: "الرسالة فارغة" });
-      }
-
-      const saved = await pool.query(
-        `INSERT INTO messages
-         (sender_id, message, media_url, media_public_id, media_type, room)
-         VALUES ($1, $2, $3, $4, $5, 'general')
-         RETURNING *`,
-        [userId, message || null, mediaUrl, mediaPublicId, mediaType]
-      );
-
-      const row = saved.rows[0];
-      const output = {
-        ...publicMessage({
-          ...row,
-          sender_name: user.username
-        }),
-        senderAvatar: user.avatar
-      };
-
-      io.to("family:general").emit("family:new-message", output);
-      callback?.({ success: true, message: output });
-    } catch (error) {
-      console.error("family:message", error);
-      callback?.({ error: "تعذر إرسال الرسالة" });
+    if (!user) {
+      socket.disconnect(true);
+      return;
     }
-  });
 
-  socket.on("private:message", async (data, callback) => {
-    try {
-      const receiverId = String(data?.receiverId || "");
-      const message = String(data?.message || "").trim();
-      const mediaUrl = data?.mediaUrl || null;
-      const mediaPublicId = data?.mediaPublicId || null;
-      const mediaType = data?.mediaType || null;
+    socket.join("family:general");
+    socket.join(`user:${userId}`);
 
-      if (!receiverId || (!message && !mediaUrl)) {
-        return callback?.({ error: "بيانات الرسالة غير مكتملة" });
-      }
+    onlineUsers.set(userId, socket.id);
 
-      if (!(await areFriends(userId, receiverId))) {
-        return callback?.({ error: "يمكنك مراسلة أصدقائك فقط" });
-      }
+    await pool.query(
+      "UPDATE users SET last_seen = NOW() WHERE id = $1",
+      [userId]
+    );
 
-      if (await isBlocked(userId, receiverId)) {
-        return callback?.({ error: "لا يمكن إرسال الرسالة لهذا العضو" });
-      }
-
-      const receiver = await getUser(receiverId);
-
-      if (!receiver || !receiver.private_enabled) {
-        return callback?.({ error: "الرسائل الخاصة لهذا العضو مغلقة" });
-      }
-
-      const saved = await pool.query(
-        `INSERT INTO messages
-         (sender_id, receiver_id, message, media_url,
-          media_public_id, media_type, room)
-         VALUES ($1, $2, $3, $4, $5, $6, 'private')
-         RETURNING *`,
-        [
-          userId,
-          receiverId,
-          message || null,
-          mediaUrl,
-          mediaPublicId,
-          mediaType
-        ]
-      );
-
-      const output = publicMessage({
-        ...saved.rows[0],
-        sender_name: user.username
-      });
-
-      io.to(`user:${receiverId}`).emit("private:new-message", output);
-      io.to(`user:${userId}`).emit("private:new-message", output);
-
-      callback?.({ success: true, message: output });
-    } catch (error) {
-      console.error("private:message", error);
-      callback?.({ error: "تعذر إرسال الرسالة الخاصة" });
-    }
-  });
-
-  socket.on("typing", (data) => {
-    const receiverId = String(data?.receiverId || "");
-    if (!receiverId) return;
-
-    io.to(`user:${receiverId}`).emit("typing", {
+    io.emit("members:online", {
       userId,
-      username: user.username
+      online: true
     });
-  });
 
-  /* إرسال دعوة مكالمة */
-  socket.on("call:invite", async (data, callback) => {
-    try {
+    socket.on("family:message", async (data, callback) => {
+      try {
+        const message = String(data?.message || "").trim();
+        const mediaUrl = data?.mediaUrl || null;
+        const mediaPublicId = data?.mediaPublicId || null;
+        const mediaType = data?.mediaType || null;
+
+        if (!message && !mediaUrl) {
+          return callback?.({ error: "الرسالة فارغة" });
+        }
+
+        const saved = await pool.query(
+          `INSERT INTO messages
+           (sender_id, message, media_url, media_public_id, media_type, room)
+           VALUES ($1, $2, $3, $4, $5, 'general')
+           RETURNING *`,
+          [userId, message || null, mediaUrl, mediaPublicId, mediaType]
+        );
+
+        const output = {
+          ...publicMessage({
+            ...saved.rows[0],
+            sender_name: user.username
+          }),
+          senderAvatar: user.avatar
+        };
+
+        io.to("family:general").emit("family:new-message", output);
+        callback?.({ success: true, message: output });
+
+      } catch (error) {
+        console.error("family:message", error);
+        callback?.({ error: "تعذر إرسال الرسالة" });
+      }
+    });
+
+    socket.on("private:message", async (data, callback) => {
+      try {
+        const receiverId = String(data?.receiverId || "");
+        const message = String(data?.message || "").trim();
+        const mediaUrl = data?.mediaUrl || null;
+        const mediaPublicId = data?.mediaPublicId || null;
+        const mediaType = data?.mediaType || null;
+
+        if (!receiverId || (!message && !mediaUrl)) {
+          return callback?.({
+            error: "بيانات الرسالة غير مكتملة"
+          });
+        }
+
+        if (!(await areFriends(userId, receiverId))) {
+          return callback?.({
+            error: "يمكنك مراسلة أصدقائك فقط"
+          });
+        }
+
+        if (await isBlocked(userId, receiverId)) {
+          return callback?.({
+            error: "لا يمكن إرسال الرسالة لهذا العضو"
+          });
+        }
+
+        const receiver = await getUser(receiverId);
+
+        if (!receiver || !receiver.private_enabled) {
+          return callback?.({
+            error: "الرسائل الخاصة لهذا العضو مغلقة"
+          });
+        }
+
+        const saved = await pool.query(
+          `INSERT INTO messages
+           (sender_id, receiver_id, message, media_url,
+            media_public_id, media_type, room)
+           VALUES ($1, $2, $3, $4, $5, $6, 'private')
+           RETURNING *`,
+          [
+            userId,
+            receiverId,
+            message || null,
+            mediaUrl,
+            mediaPublicId,
+            mediaType
+          ]
+        );
+
+        const output = publicMessage({
+          ...saved.rows[0],
+          sender_name: user.username
+        });
+
+        io.to(`user:${receiverId}`).emit("private:new-message", output);
+        io.to(`user:${userId}`).emit("private:new-message", output);
+
+        callback?.({ success: true, message: output });
+
+      } catch (error) {
+        console.error("private:message", error);
+        callback?.({ error: "تعذر إرسال الرسالة الخاصة" });
+      }
+    });
+
+    socket.on("typing", (data) => {
       const receiverId = String(data?.receiverId || "");
-      const callType = data?.callType === "video" ? "video" : "audio";
+      if (!receiverId) return;
 
-      if (!receiverId || receiverId === userId) {
-        return callback?.({ error: "المستلم غير صحيح" });
-      }
-
-      if (!(await areFriends(userId, receiverId))) {
-        return callback?.({ error: "المكالمات للأصدقاء فقط" });
-      }
-
-      if (await isBlocked(userId, receiverId)) {
-        return callback?.({ error: "لا يمكن الاتصال بهذا العضو" });
-      }
-
-      const receiver = await getUser(receiverId);
-
-      if (!receiver || !onlineUsers.has(receiverId)) {
-        return callback?.({ error: "العضو غير متصل حالياً" });
-      }
-
-      const ids = [userId, receiverId].sort();
-      const roomName = `family-call-${ids[0]}-${ids[1]}`;
-
-      io.to(`user:${receiverId}`).emit("call:incoming", {
-        callerId: userId,
-        callerName: user.username,
-        callerAvatar: user.avatar,
-        callType,
-        roomName
-      });
-
-      callback?.({ success: true });
-    } catch (error) {
-      console.error("call:invite", error);
-      callback?.({ error: "تعذر إرسال طلب الاتصال" });
-    }
-  });
-
-  socket.on("call:accept", (data) => {
-    if (data?.callerId) {
-      io.to(`user:${data.callerId}`).emit("call:accepted", {
+      io.to(`user:${receiverId}`).emit("typing", {
         userId,
         username: user.username
       });
-    }
-  });
+    });
 
-  socket.on("call:reject", (data) => {
-    if (data?.callerId) {
-      io.to(`user:${data.callerId}`).emit("call:rejected", {
-        userId,
-        username: user.username
-      });
-    }
-  });
+    /* دعوة مكالمة */
+    socket.on("call:invite", async (data, callback) => {
+      try {
+        const receiverId = String(data?.receiverId || "");
+        const callType = data?.callType === "video" ? "video" : "audio";
 
-  socket.on("call:end", (data) => {
-    if (data?.peerId) {
-      io.to(`user:${data.peerId}`).emit("call:ended", {
-        userId
-      });
-    }
-  });
+        if (!receiverId || receiverId === userId) {
+          return callback?.({ error: "المستلم غير صحيح" });
+        }
 
-  socket.on("disconnect", async () => {
-    if (onlineUsers.get(userId) === socket.id) {
-      onlineUsers.delete(userId);
+        if (!(await areFriends(userId, receiverId))) {
+          return callback?.({ error: "المكالمات للأصدقاء فقط" });
+        }
 
-      await pool.query(
-        "UPDATE users SET last_seen = NOW() WHERE id = $1",
-        [userId]
-      );
+        if (await isBlocked(userId, receiverId)) {
+          return callback?.({
+            error: "لا يمكن الاتصال بهذا العضو"
+          });
+        }
 
-      io.emit("members:online", {
-        userId,
-        online: false
-      });
-    }
-  });
+        const receiver = await getUser(receiverId);
+
+        if (!receiver || !onlineUsers.has(receiverId)) {
+          return callback?.({
+            error: "العضو غير متصل حالياً"
+          });
+        }
+
+        const ids = [userId, receiverId].sort();
+        const roomName = `family-call-${ids[0]}-${ids[1]}`;
+
+        io.to(`user:${receiverId}`).emit("call:incoming", {
+          callerId: userId,
+          callerName: user.username,
+          callerAvatar: user.avatar,
+          callType,
+          roomName
+        });
+
+        callback?.({ success: true });
+
+      } catch (error) {
+        console.error("call:invite", error);
+        callback?.({ error: "تعذر إرسال طلب الاتصال" });
+      }
+    });
+
+    socket.on("call:accept", (data) => {
+      if (data?.callerId) {
+        io.to(`user:${data.callerId}`).emit("call:accepted", {
+          userId,
+          username: user.username
+        });
+      }
+    });
+
+    socket.on("call:reject", (data) => {
+      if (data?.callerId) {
+        io.to(`user:${data.callerId}`).emit("call:rejected", {
+          userId,
+          username: user.username
+        });
+      }
+    });
+
+    socket.on("call:end", (data) => {
+      if (data?.peerId) {
+        io.to(`user:${data.peerId}`).emit("call:ended", {
+          userId
+        });
+      }
+    });
+
+    socket.on("disconnect", async () => {
+      try {
+        if (onlineUsers.get(userId) === socket.id) {
+          onlineUsers.delete(userId);
+
+          await pool.query(
+            "UPDATE users SET last_seen = NOW() WHERE id = $1",
+            [userId]
+          );
+
+          io.emit("members:online", {
+            userId,
+            online: false
+          });
+        }
+      } catch (error) {
+        console.error("Disconnect error:", error);
+      }
+    });
+
+  } catch (error) {
+    console.error("Socket connection error:", error);
+    socket.disconnect(true);
+  }
 });
 
 /* حذف رسائل العام الأقدم من 24 ساعة فقط */
@@ -940,8 +1203,11 @@ async function cleanOldPublicMessages() {
     }
 
     if (oldMessages.rowCount) {
-      console.log(`Deleted ${oldMessages.rowCount} old public messages`);
+      console.log(
+        `Deleted ${oldMessages.rowCount} old public messages`
+      );
     }
+
   } catch (error) {
     console.error("Message cleanup error:", error);
   }
@@ -962,6 +1228,7 @@ app.use((error, req, res, next) => {
   });
 });
 
+/* تشغيل الخادم */
 initializeDatabase()
   .then(async () => {
     await cleanOldPublicMessages();
@@ -976,4 +1243,3 @@ initializeDatabase()
     console.error("Database initialization failed:", error);
     process.exit(1);
   });
-
