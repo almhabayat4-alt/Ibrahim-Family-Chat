@@ -34,6 +34,7 @@ $("friendMediaGrid").addEventListener("click",e=>{const b=e.target.closest("[dat
 $("closeFriendProfile").onclick=()=>$("friendProfileModal").classList.add("hidden");
 $("closeGallery").onclick=()=>$("mediaGalleryModal").classList.add("hidden");
 $("closeImageViewer").onclick=()=>$("imageViewerModal").classList.add("hidden");
+$("downloadViewerImage").onclick=()=>{const src=$("viewerImage").src;if(!src)return;const a=document.createElement("a");a.href=src;a.download="ibrahim-family-photo.jpg";document.body.appendChild(a);a.click();a.remove();};
 $("imageViewerModal").addEventListener("click",e=>{if(e.target===$("imageViewerModal"))$("imageViewerModal").classList.add("hidden");});
 $("privateHeadProfile").onclick=()=>{if(state.privatePeer)openFriendProfile(state.privatePeer.id);};
 $("privateAudioCall").onclick=()=>{if(state.privatePeer)startCall(state.privatePeer.id,"audio",state.privatePeer.username);};
