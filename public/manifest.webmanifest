@@ -1,7 +1,7 @@
 {
-  "name": "نورت تطبيق إبراهيم العائلي",
-  "short_name": "إبراهيم العائلي",
-  "description": "IBRAHIM VISION",
+  "name": "تطبيق اتصال بدون رقم",
+  "short_name": "اتصال بدون رقم",
+  "description": "تطبيق للدردشة والمكالمات الصوتية والمرئية بدون الحاجة لمشاركة رقم الهاتف",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#080b18",
