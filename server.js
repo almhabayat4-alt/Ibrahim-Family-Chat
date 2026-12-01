@@ -216,7 +216,7 @@ async function getUserByName(username) {
 
 async function createUniqueUserNumber() {
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const number = "IV-" + String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+    const number = "05" + String(crypto.randomInt(0, 100000000)).padStart(8, "0");
     const exists = await pool.query("SELECT 1 FROM users WHERE user_number = $1 LIMIT 1", [number]);
     if (!exists.rowCount) return number;
   }
@@ -315,9 +315,9 @@ async function initDatabase() {
       member RECORD;
       candidate TEXT;
     BEGIN
-      FOR member IN SELECT id FROM users WHERE user_number IS NULL LOOP
+      FOR member IN SELECT id FROM users WHERE user_number IS NULL OR user_number LIKE 'IV-%' LOOP
         LOOP
-          candidate := 'IV-' || LPAD((FLOOR(RANDOM() * 1000000))::BIGINT::TEXT, 6, '0');
+          candidate := '05' || LPAD((FLOOR(RANDOM() * 100000000))::BIGINT::TEXT, 8, '0');
           EXIT WHEN NOT EXISTS (SELECT 1 FROM users WHERE user_number = candidate);
         END LOOP;
         UPDATE users SET user_number = candidate WHERE id = member.id;
