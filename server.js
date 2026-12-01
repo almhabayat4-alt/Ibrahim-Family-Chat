@@ -17,6 +17,15 @@ const multer = require("multer");
 const cloudinary = require("cloudinary").v2;
 const { AccessToken } = require("livekit-server-sdk");
 const webpush = require("web-push");
+const admin = require("firebase-admin");
+let firebaseReady = false;
+try {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+    firebaseReady = true;
+  }
+} catch (error) { console.error("Firebase Admin configuration:", error.message); }
 const crypto = require("crypto");
 const path = require("path");
 
@@ -345,6 +354,16 @@ async function initDatabase() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    CREATE TABLE IF NOT EXISTS native_push_tokens (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token TEXT NOT NULL UNIQUE,
+      platform VARCHAR(20) NOT NULL DEFAULT 'android',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS native_push_tokens_user_idx ON native_push_tokens(user_id);
+
     CREATE TABLE IF NOT EXISTS pending_calls (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       caller_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -389,6 +408,22 @@ function markOffline(userId, socketId) {
   if (sockets.size === 0) {
     onlineUsers.delete(userId);
   }
+}
+
+async function sendNativePush(userId, payload) {
+  if (!firebaseReady) return { sent: 0 };
+  const result = await pool.query("SELECT id, token FROM native_push_tokens WHERE user_id=$1", [userId]);
+  if (!result.rowCount) return { sent: 0 };
+  const response = await admin.messaging().sendEachForMulticast({
+    tokens: result.rows.map(row => row.token),
+    notification: { title: payload.title || "إبراهيم فيجن", body: payload.body || "لديك إشعار جديد" },
+    data: Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? "")])),
+    android: { priority: payload.kind === "call" ? "high" : "normal", notification: { channelId: "ibrahim_calls", sound: "default" } }
+  });
+  const invalid=[];
+  response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(result.rows[index].id); });
+  if(invalid.length) await pool.query("DELETE FROM native_push_tokens WHERE id=ANY($1::uuid[])",[invalid]);
+  return { sent: response.successCount, failed: response.failureCount };
 }
 
 function isOnline(userId) {
@@ -634,7 +669,8 @@ io.on("connection", (socket) => {
           try { await webpush.sendNotification(item.subscription, notificationPayload, {TTL:86400,urgency:"normal"}); }
           catch(error) { if(error.statusCode===404||error.statusCode===410) await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[item.id]); throw error; }
         }));
-      } catch(pushError) { console.warn("Private message push:", pushError.message); }
+      } catch(pushError) { console.warn("Private message web push:", pushError.message); }
+      try { await sendNativePush(receiverId,{kind:"message",id:row.id,senderId:userId,title:"رسالة جديدة من "+user.username,body:notificationBody}); } catch(error) { console.warn("Native message push:",error.message); }
       callback?.({ success: true, message: outgoing });
     } catch (err) {
       console.error("Private message:", err.message);
@@ -683,16 +719,18 @@ io.on("connection", (socket) => {
 
       const roomName = callRoomName(userId, receiverId);
       const subscriptions = await pool.query("SELECT id, subscription FROM push_subscriptions WHERE user_id = $1",[receiverId]);
+      const nativeTokens = await pool.query("SELECT id FROM native_push_tokens WHERE user_id=$1",[receiverId]);
       const online = isOnline(receiverId);
-      if (!online && !subscriptions.rowCount) return callback?.({success:false,error:"العضو غير متصل ولم يفعّل إشعارات المكالمات على جهازه"});
+      if (!online && !subscriptions.rowCount && !nativeTokens.rowCount) return callback?.({success:false,error:"العضو غير متصل ولم يفعّل إشعارات المكالمات على جهازه"});
       // Push is sent even while Socket.IO still considers the mobile app online.
       let callId=null,pushDelivered=false;
-      if(subscriptions.rowCount){
+      if(subscriptions.rowCount || nativeTokens.rowCount){
         const pending=await pool.query(`INSERT INTO pending_calls(caller_id,receiver_id,call_type) VALUES ($1,$2,$3) RETURNING id`,[userId,receiverId,callType]);
         callId=pending.rows[0].id;
         const payload=JSON.stringify({title:"مكالمة واردة — اتصالات إبراهيم الدولية",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً"),callId,callerName:user.username,callType});
         const deliveries=await Promise.allSettled(subscriptions.rows.map(async row=>{try{await webpush.sendNotification(row.subscription,payload,{TTL:120,urgency:"high"});return true;}catch(error){if(error.statusCode===404||error.statusCode===410)await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[row.id]);throw error;}}));
         pushDelivered=deliveries.some(result=>result.status==="fulfilled");
+        try { const nativeResult=await sendNativePush(receiverId,{kind:"call",callId,callerId:userId,senderId:userId,callerName:user.username,callType,title:"مكالمة واردة — اتصالات إبراهيم الدولية",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً")}); pushDelivered=pushDelivered || nativeResult.sent>0; } catch(error) { console.warn("Native call push:",error.message); }
         if(!pushDelivered){await pool.query("DELETE FROM pending_calls WHERE id=$1",[callId]);callId=null;if(!online)return callback?.({success:false,error:"تعذر إرسال إشعار المكالمة إلى جهاز العضو"});}
       }
       if(online)io.to(`user:${receiverId}`).emit("call:incoming",{callerId:userId,callerName:user.username,callerAvatar:user.avatar||null,callType,roomName,callId});
@@ -1077,7 +1115,8 @@ app.post("/api/friends/request", authMiddleware, async (req, res) => {
         try { await webpush.sendNotification(item.subscription, notificationPayload, {TTL:86400,urgency:"normal"}); }
         catch(error) { if(error.statusCode===404||error.statusCode===410) await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[item.id]); throw error; }
       }));
-    } catch(pushError) { console.warn("Friend request push:", pushError.message); }
+    } catch(pushError) { console.warn("Friend request web push:", pushError.message); }
+    try { await sendNativePush(targetId,{kind:"friend",id:result.rows[0].id,senderId:req.user.id,title:"طلب صداقة جديد",body:req.user.username+" أرسل لك طلب صداقة"}); } catch(error) { console.warn("Native friend push:",error.message); }
     res.json({ success: true, request: result.rows[0] });
   } catch (err) {
     console.error("Friend request:", err.message);
@@ -1491,6 +1530,21 @@ app.post("/api/push/subscribe", authMiddleware, async (req, res) => {
     console.error("Push subscribe:", err.message);
     res.status(500).json({ error: "تعذر تفعيل إشعارات المكالمات" });
   }
+});
+
+app.post("/api/push/native-token", authMiddleware, async (req, res) => {
+  try {
+    const token=String(req.body.token || "").trim();
+    if(!token || token.length>4096) return res.status(400).json({error:"رمز الجهاز غير صالح"});
+    if(!firebaseReady) return res.status(503).json({error:"Firebase غير مهيأ على الخادم"});
+    await pool.query(`INSERT INTO native_push_tokens(user_id,token,platform) VALUES ($1,$2,$3) ON CONFLICT(token) DO UPDATE SET user_id=EXCLUDED.user_id,platform=EXCLUDED.platform,updated_at=NOW()`,[req.user.id,token,String(req.body.platform||"android").slice(0,20)]);
+    res.json({success:true});
+  } catch(error) { console.error("Native token:",error.message); res.status(500).json({error:"تعذر حفظ رمز الجهاز"}); }
+});
+
+app.get("/api/push/native-status", authMiddleware, async (req,res)=>{
+  try { const r=await pool.query("SELECT COUNT(*)::int AS devices FROM native_push_tokens WHERE user_id=$1",[req.user.id]); res.json({firebaseReady,devices:r.rows[0].devices}); }
+  catch(error) { res.status(500).json({error:"تعذر قراءة حالة الإشعارات"}); }
 });
 
 app.post("/api/push/unsubscribe", authMiddleware, async (req, res) => {
