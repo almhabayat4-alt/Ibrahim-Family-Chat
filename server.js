@@ -315,7 +315,11 @@ async function initDatabase() {
       member RECORD;
       candidate TEXT;
     BEGIN
-      FOR member IN SELECT id FROM users WHERE user_number IS NULL OR user_number !~ '^[0-9]{6}
+      FOR member IN
+        SELECT id FROM users
+        WHERE user_number IS NULL OR user_number !~ '^[0-9]{6}$'
+      LOOP
+        LOOP
           candidate := LPAD((FLOOR(RANDOM() * 1000000))::BIGINT::TEXT, 6, '0');
           EXIT WHEN NOT EXISTS (SELECT 1 FROM users WHERE user_number = candidate);
         END LOOP;
