@@ -195,6 +195,7 @@ body{font-family:Tahoma,Arial,sans-serif;background:radial-gradient(ellipse at 5
 .nav{display:grid;gap:5px}
 .nav button{padding:13px 14px;text-align:right;border:1px solid transparent;border-radius:11px;color:#d9cfb9;font-size:14px}
 .nav button.active,.nav button:hover{background:#c49a431b;border-color:#c49a4388;color:#ffe5a4}
+.request-count{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:20px;background:#e53935;color:#fff;font:800 11px/18px Arial,sans-serif;text-align:center;box-shadow:0 0 0 2px #10100e;vertical-align:middle}.request-count:not(:empty){display:inline-block}.nav button[data-view="requests"] .request-count{margin-right:5px}
 .content{flex:1;min-width:0;min-height:0;overflow:hidden;padding:0;background:#0b0b09}
 .view{height:100%;min-height:0;overflow-y:auto;padding:20px 22px;overscroll-behavior:contain}
 .viewhead{min-height:48px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #a27c3b55}
@@ -316,14 +317,16 @@ html,body{background:#f6f7f8!important;color:#202124!important;font-family:Cairo
 .layout{display:flex;flex:1;min-height:0;overflow:hidden;gap:0}
 .sidebar{position:fixed!important;z-index:50;left:0;right:0;bottom:0;width:100%;min-width:0;height:68px!important;padding:5px 8px calc(5px + env(safe-area-inset-bottom))!important;border:0;border-top:1px solid #e8eaed;border-radius:0;background:#fff;box-shadow:0 -2px 12px #0000000a}
 .sidebar>hr,.sidebar>.muted,.sidebar>#friendSidebar,.sidebar>#onlineSidebar{display:none!important}
-.sidebar .nav{height:100%;display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:4px!important;align-items:center}
+.sidebar .nav{height:100%;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;align-items:center}
 .sidebar .nav button{height:56px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#687078!important;font-size:11px!important}
 .sidebar .nav button[data-view="profile"]{grid-column:3;grid-row:1}
 .sidebar .nav button[data-view="calls"]{grid-column:2;grid-row:1}
 .sidebar .nav button[data-view="friends"]{grid-column:1;grid-row:1}
+  .sidebar .nav button[data-view="requests"]{grid-column:4;grid-row:1}
 .sidebar .nav button[data-view="profile"]:before{content:"♙";font-size:23px;line-height:25px}
 .sidebar .nav button[data-view="calls"]:before{content:"☎";font-size:22px;line-height:25px}
 .sidebar .nav button[data-view="friends"]:before{content:"●";font-size:21px;line-height:25px}
+  .sidebar .nav button[data-view="requests"]:before{content:"🤝";font-size:19px;line-height:25px}.sidebar .nav button[data-view="requests"]{font-size:10px!important;white-space:nowrap}
 .sidebar .nav button.active{color:#168c74!important;background:#e9f5f2!important}
 .content{flex:1;min-width:0;min-height:0;overflow:hidden;padding:0 0 72px!important;background:#fff}
 .view{height:100%;min-height:0;overflow-y:auto;padding:14px 14px 18px!important;background:#fff;overscroll-behavior:contain}
