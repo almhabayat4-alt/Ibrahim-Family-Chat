@@ -1,0 +1,10 @@
+{
+  "appId": "com.ibrahimfamily.connect",
+  "appName": "اتصال بدون رقم",
+  "webDir": "public",
+  "server": {
+    "url": "https://ibrahim-family-chat.onrender.com",
+    "cleartext": false,
+    "androidScheme": "https"
+  }
+}
