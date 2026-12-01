@@ -306,9 +306,10 @@ async function initDatabase() {
       ADD COLUMN IF NOT EXISTS media_public_id TEXT,
       ADD COLUMN IF NOT EXISTS media_type VARCHAR(20);
 
-    DO $
-    DECLARE member RECORD;
-    DECLARE candidate TEXT;
+    DO $body$
+    DECLARE
+      member RECORD;
+      candidate TEXT;
     BEGIN
       FOR member IN SELECT id FROM users WHERE user_number IS NULL LOOP
         LOOP
@@ -317,7 +318,7 @@ async function initDatabase() {
         END LOOP;
         UPDATE users SET user_number = candidate WHERE id = member.id;
       END LOOP;
-    END $;
+    END $body$;
 
     CREATE UNIQUE INDEX IF NOT EXISTS users_user_number_uidx ON users(user_number);
     CREATE INDEX IF NOT EXISTS messages_created_idx ON messages(created_at DESC);
