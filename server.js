@@ -671,57 +671,21 @@ io.on("connection", (socket) => {
       }
 
       const roomName = callRoomName(userId, receiverId);
-      const incoming = {
-        callerId: userId,
-        callerName: user.username,
-        callerAvatar: user.avatar || null,
-        callType,
-        roomName,
-      };
-
-      if (isOnline(receiverId)) {
-        io.to(`user:${receiverId}`).emit("call:incoming", incoming);
-        callback?.({ success: true, roomName });
-        return;
+      const subscriptions = await pool.query("SELECT id, subscription FROM push_subscriptions WHERE user_id = $1",[receiverId]);
+      const online = isOnline(receiverId);
+      if (!online && !subscriptions.rowCount) return callback?.({success:false,error:"العضو غير متصل ولم يفعّل إشعارات المكالمات على جهازه"});
+      // Push is sent even while Socket.IO still considers the mobile app online.
+      let callId=null,pushDelivered=false;
+      if(subscriptions.rowCount){
+        const pending=await pool.query(`INSERT INTO pending_calls(caller_id,receiver_id,call_type) VALUES ($1,$2,$3) RETURNING id`,[userId,receiverId,callType]);
+        callId=pending.rows[0].id;
+        const payload=JSON.stringify({title:"مكالمة واردة — اتصالات إبراهيم الدولية",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً"),callId,callerName:user.username,callType});
+        const deliveries=await Promise.allSettled(subscriptions.rows.map(async row=>{try{await webpush.sendNotification(row.subscription,payload,{TTL:120,urgency:"high"});return true;}catch(error){if(error.statusCode===404||error.statusCode===410)await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[row.id]);throw error;}}));
+        pushDelivered=deliveries.some(result=>result.status==="fulfilled");
+        if(!pushDelivered){await pool.query("DELETE FROM pending_calls WHERE id=$1",[callId]);callId=null;if(!online)return callback?.({success:false,error:"تعذر إرسال إشعار المكالمة إلى جهاز العضو"});}
       }
-
-      const subscriptions = await pool.query(
-        "SELECT id, subscription FROM push_subscriptions WHERE user_id = $1",
-        [receiverId]
-      );
-      if (!subscriptions.rowCount) {
-        return callback?.({ success: false, error: "العضو غير متصل ولم يفعّل إشعارات المكالمات على جهازه" });
-      }
-
-      const pending = await pool.query(
-        `INSERT INTO pending_calls(caller_id, receiver_id, call_type)
-         VALUES ($1, $2, $3) RETURNING id`,
-        [userId, receiverId, callType]
-      );
-      const callId = pending.rows[0].id;
-      const payload = JSON.stringify({
-        title: "مكالمة واردة — إبراهيم العائلي",
-        body: user.username + (callType === "video" ? " يتصل بك فيديو" : " يتصل بك صوتياً"),
-        callId,
-        callerName: user.username,
-        callType,
-      });
-      const deliveries = await Promise.allSettled(subscriptions.rows.map(async row => {
-        try {
-          await webpush.sendNotification(row.subscription, payload, { TTL: 90, urgency: "high" });
-          return true;
-        } catch (pushError) {
-          if (pushError.statusCode === 404 || pushError.statusCode === 410) {
-            await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [row.id]);
-          }
-          throw pushError;
-        }
-      }));
-      if (!deliveries.some(result => result.status === "fulfilled")) {
-        await pool.query("DELETE FROM pending_calls WHERE id = $1", [callId]);
-        return callback?.({ success: false, error: "تعذر إرسال إشعار المكالمة إلى جهاز العضو" });
-      }
-      callback?.({ success: true, pending: true, callId });
+      if(online)io.to(`user:${receiverId}`).emit("call:incoming",{callerId:userId,callerName:user.username,callerAvatar:user.avatar||null,callType,roomName,callId});
+      callback?.({success:true,roomName,pending:!online,pushDelivered});
     } catch (err) {
       console.error("Call invite:", err.message);
       callback?.({ success: false, error: "تعذر بدء المكالمة" });
