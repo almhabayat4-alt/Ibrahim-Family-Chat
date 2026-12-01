@@ -1,47 +1,5 @@
 "use strict";
-
-self.addEventListener("install", event => {
-  self.skipWaiting();
-});
-
-self.addEventListener("activate", event => {
-  event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener("push", event => {
-  let payload = {};
-  try {
-    payload = event.data ? event.data.json() : {};
-  } catch {
-    payload = { body: event.data ? event.data.text() : "لديك مكالمة واردة" };
-  }
-
-  const title = payload.title || "مكالمة واردة — إبراهيم العائلي";
-  const options = {
-    body: payload.body || "أحد أصدقائك يتصل بك",
-    icon: "/icon.svg",
-    badge: "/icon.svg",
-    tag: "ibrahim-call-" + (payload.callId || Date.now()),
-    renotify: true,
-    requireInteraction: true,
-    data: { url: "/" }
-  };
-
-  event.waitUntil(self.registration.showNotification(title, options));
-});
-
-self.addEventListener("notificationclick", event => {
-  event.notification.close();
-  const targetUrl = new URL(event.notification.data && event.notification.data.url || "/", self.location.origin).href;
-  event.waitUntil((async () => {
-    const openClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of openClients) {
-      if (client.url.startsWith(self.location.origin)) {
-        await client.focus();
-        if ("navigate" in client) await client.navigate(targetUrl);
-        return;
-      }
-    }
-    await self.clients.openWindow(targetUrl);
-  })());
-});
+self.addEventListener("install",event=>{self.skipWaiting();});
+self.addEventListener("activate",event=>{event.waitUntil(self.clients.claim());});
+self.addEventListener("push",event=>{event.waitUntil((async()=>{let payload={};try{payload=event.data?event.data.json():{};}catch{payload={body:event.data?event.data.text():"لديك مكالمة واردة"};}const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});const visible=windows.find(client=>client.visibilityState==="visible"&&new URL(client.url).origin===self.location.origin);if(visible){visible.postMessage({type:"OPEN_PENDING_CALL",payload});return;}await self.registration.showNotification(payload.title||"مكالمة واردة — اتصالات إبراهيم الدولية",{body:payload.body||"أحد أصدقائك يتصل بك",icon:"/icon.svg",badge:"/icon.svg",tag:"ibrahim-call-"+(payload.callId||Date.now()),renotify:true,requireInteraction:true,data:{url:"/",callId:payload.callId||null}});})());});
+self.addEventListener("notificationclick",event=>{event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});for(const client of windows){if(new URL(client.url).origin===self.location.origin){await client.focus();client.postMessage({type:"OPEN_PENDING_CALL",callId:event.notification.data&&event.notification.data.callId});return;}}await self.clients.openWindow(new URL("/",self.location.origin).href);})());});
