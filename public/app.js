@@ -111,8 +111,36 @@ async function registerCallServiceWorker(){if(!("serviceWorker" in navigator))re
 let serviceWorkerRefreshing=false;
 if("serviceWorker" in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>{if(serviceWorkerRefreshing)return;serviceWorkerRefreshing=true;window.location.reload();});}
 registerCallServiceWorker();
-async function enableCallNotifications(){try{if(!window.isSecureContext)return toast("الإشعارات تحتاج اتصالاً آمناً HTTPS");if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){return toast("هذا المتصفح لا يدعم إشعارات المكالمات؛ جرّب تثبيت التطبيق أو تحديث المتصفح");}const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;if(isIOS&&!standalone)return toast("على الآيفون: افتح مشاركة Safari ثم إضافة إلى الشاشة الرئيسية، وبعدها افتح التطبيق من الأيقونة وفعّل الإشعارات");const permission=await Notification.requestPermission();if(permission!=="granted")return toast("اسمح بالإشعارات من إعدادات الجهاز لتصلك المكالمات");const registration=await registerCallServiceWorker();if(!registration)return toast("تعذر تفعيل خدمة إشعارات التطبيق");const keyData=await api("/api/push/public-key");let subscription=await registration.pushManager.getSubscription();if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(keyData.publicKey)});await api("/api/push/subscribe",{method:"POST",body:JSON.stringify({subscription:subscription.toJSON()})});$("pushStatus").textContent="تم تفعيل الإشعارات لهذا الجهاز. اختبر وصولها بإرسال مكالمة من جهاز آخر.";toast("تم تفعيل الإشعارات لهذا الجهاز");}catch(error){toast(error.message||"تعذر تفعيل الإشعارات");}}
-const enablePushButton=$("enablePushNotificationsButton");if(enablePushButton)enablePushButton.addEventListener("click",async()=>{enablePushButton.disabled=true;enablePushButton.textContent="جارٍ تفعيل الإشعارات…";try{let nativeResult=null;if(window.syncNativePushToken){try{nativeResult=await window.syncNativePushToken();}catch(nativeError){console.warn("Native push setup:",nativeError);}}if(nativeResult&&nativeResult.success){$("pushStatus").textContent="تم ربط إشعارات أندرويد بهذا الجهاز. ستصلك التنبيهات عند إغلاق التطبيق.";toast("تم تفعيل إشعارات أندرويد");}else{await enableCallNotifications();}}finally{enablePushButton.disabled=false;enablePushButton.textContent="تفعيل إشعارات الخلفية";}});
+function showPushFeedback(message,kind="info"){const box=$("pushStatus");if(!box)return;box.textContent=message;box.hidden=false;box.className="push-status "+kind;box.setAttribute("role",kind==="success"?"status":"alert");box.scrollIntoView({block:"nearest",behavior:"smooth"});}
+async function enableCallNotifications(){try{
+if(!window.isSecureContext){showPushFeedback("يلزم فتح وصل عبر اتصال آمن HTTPS لتفعيل الإشعارات.","error");return false;}
+if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){showPushFeedback("هذا المتصفح أو وضع التصفح لا يدعم إشعارات الويب. جرّب تثبيت وصل كتطبيق من المتصفح أو استخدم متصفحاً حديثاً.","error");return false;}
+const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+if(isIOS&&!standalone){showPushFeedback("على الآيفون: افتح صفحة وصل في Safari، اختر مشاركة ثم إضافة إلى الشاشة الرئيسية. افتح وصل من الأيقونة وبعدها فعّل الإشعارات.","warning");return false;}
+if(Notification.permission==="denied"){showPushFeedback("الإشعارات محظورة من إعدادات الجهاز أو المتصفح. افتح إعدادات الموقع وغيّر الإشعارات إلى سماح، ثم حاول مجدداً.","error");return false;}
+let permission=Notification.permission;
+if(permission!=="granted")permission=await Notification.requestPermission();
+if(permission!=="granted"){showPushFeedback("لم يتم منح إذن الإشعارات. اختر سماح من نافذة المتصفح ثم أعد المحاولة.","warning");return false;}
+const registration=await registerCallServiceWorker();
+if(!registration){showPushFeedback("تعذر تجهيز خدمة الإشعارات على هذا الجهاز. حدّث الصفحة وحاول مرة أخرى.","error");return false;}
+const keyData=await api("/api/push/public-key");
+let subscription=await registration.pushManager.getSubscription();
+if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(keyData.publicKey)});
+await api("/api/push/subscribe",{method:"POST",body:JSON.stringify({subscription:subscription.toJSON()})});
+showPushFeedback("تم تفعيل الإشعارات بنجاح على هذا الجهاز. ستصلك تنبيهات الرسائل والمكالمات عندما يسمح النظام بذلك.","success");
+return true;
+}catch(error){console.warn("Push activation failed",error);showPushFeedback(error.message||"تعذر تفعيل الإشعارات. تحقق من اتصال الإنترنت وأذونات الجهاز ثم حاول مجدداً.","error");return false;}}
+const enablePushButton=$("enablePushNotificationsButton");
+if(enablePushButton)enablePushButton.addEventListener("click",async()=>{
+enablePushButton.disabled=true;enablePushButton.textContent="جارٍ تفعيل الإشعارات…";
+try{
+let nativeResult=null;
+if(window.syncNativePushToken){try{nativeResult=await window.syncNativePushToken();}catch(nativeError){console.warn("Native push setup:",nativeError);}}
+if(nativeResult&&nativeResult.success){showPushFeedback("تم تفعيل إشعارات أندرويد لهذا الجهاز. ستصلك التنبيهات عند إغلاق التطبيق إذا سمح النظام بذلك.","success");return;}
+await enableCallNotifications();
+}finally{enablePushButton.disabled=false;enablePushButton.textContent="تفعيل إشعارات الخلفية";}
+});
 window.addEventListener("ibrahim:push-open",()=>{loadPendingCalls();});
 async function loadPendingCalls(){try{const calls=await api("/api/calls/pending");if(calls.length){const call=calls[0];incomingCall({callerId:call.callerId,callerName:call.callerName,callerAvatar:call.callerAvatar,callType:call.callType,callId:call.callId});}}catch(error){console.warn("Pending calls unavailable",error);}}
 async function loadPrivacy(){try{const u=await api("/api/me");$("allowMessages").checked=u.allowMessages!==false;$("messagePrivacy").value=u.messagePrivacy==="everyone"?"everyone":"friends";$("privateEnabled").checked=u.privateEnabled!==false;}catch(e){toast(e.message);}}
