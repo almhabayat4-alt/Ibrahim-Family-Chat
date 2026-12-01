@@ -387,6 +387,8 @@ io.use(async (socket, next) => {
 // SOCKET EVENTS
 // ============================================================
 
+const generalPresence = new Map();
+
 io.on("connection", (socket) => {
   const user = socket.user;
   const userId = String(user.id);
@@ -395,6 +397,16 @@ io.on("connection", (socket) => {
 
   socket.join(`user:${userId}`);
   socket.join("family:general");
+
+  socket.on("general:presence:join", () => {
+    generalPresence.set(userId, { userId, username: user.username, avatar: user.avatar || null });
+    io.to("family:general").emit("general:presence:update", Array.from(generalPresence.values()));
+  });
+
+  socket.on("general:presence:leave", () => {
+    generalPresence.delete(userId);
+    io.to("family:general").emit("general:presence:update", Array.from(generalPresence.values()));
+  });
 
   socket.emit("socket:ready", {
     user: safeUser(user),
@@ -605,6 +617,8 @@ io.on("connection", (socket) => {
   // ----------------------------------------------------------
 
   socket.on("disconnect", () => {
+    generalPresence.delete(userId);
+    io.to("family:general").emit("general:presence:update", Array.from(generalPresence.values()));
     markOffline(userId, socket.id);
 
     if (!isOnline(userId)) {
