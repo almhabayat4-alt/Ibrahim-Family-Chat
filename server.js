@@ -124,6 +124,8 @@ function safeUser(user) {
   return {
     id: user.id,
     username: user.username,
+    userNumber: user.user_number || null,
+    hasPassword: Boolean(user.password_hash || user.password),
     avatar: user.avatar || null,
     background: user.background || null,
     bio: user.bio || "",
@@ -208,6 +210,15 @@ async function getUserByName(username) {
   return result.rows[0] || null;
 }
 
+async function createUniqueUserNumber() {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const number = "IV-" + String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+    const exists = await pool.query("SELECT 1 FROM users WHERE user_number = $1 LIMIT 1", [number]);
+    if (!exists.rowCount) return number;
+  }
+  throw new Error("تعذر إنشاء رقم عضوية فريد");
+}
+
 async function areFriends(a, b) {
   const result = await pool.query(
     `SELECT 1 FROM friendships
@@ -265,6 +276,7 @@ async function initDatabase() {
     ALTER TABLE users
       ALTER COLUMN id SET DEFAULT gen_random_uuid(),
       ADD COLUMN IF NOT EXISTS password_hash TEXT,
+      ADD COLUMN IF NOT EXISTS user_number VARCHAR(9),
       ADD COLUMN IF NOT EXISTS background TEXT,
       ADD COLUMN IF NOT EXISTS bio TEXT,
       ADD COLUMN IF NOT EXISTS allow_messages BOOLEAN NOT NULL DEFAULT TRUE,
@@ -294,6 +306,20 @@ async function initDatabase() {
       ADD COLUMN IF NOT EXISTS media_public_id TEXT,
       ADD COLUMN IF NOT EXISTS media_type VARCHAR(20);
 
+    DO $
+    DECLARE member RECORD;
+    DECLARE candidate TEXT;
+    BEGIN
+      FOR member IN SELECT id FROM users WHERE user_number IS NULL LOOP
+        LOOP
+          candidate := 'IV-' || LPAD((FLOOR(RANDOM() * 1000000))::BIGINT::TEXT, 6, '0');
+          EXIT WHEN NOT EXISTS (SELECT 1 FROM users WHERE user_number = candidate);
+        END LOOP;
+        UPDATE users SET user_number = candidate WHERE id = member.id;
+      END LOOP;
+    END $;
+
+    CREATE UNIQUE INDEX IF NOT EXISTS users_user_number_uidx ON users(user_number);
     CREATE INDEX IF NOT EXISTS messages_created_idx ON messages(created_at DESC);
     CREATE INDEX IF NOT EXISTS messages_sender_idx ON messages(sender_id);
     CREATE INDEX IF NOT EXISTS messages_receiver_idx ON messages(receiver_id);
@@ -682,10 +708,11 @@ app.post("/api/register", async (req, res) => {
     if (!validUsername(username)) return res.status(400).json({ error: "اسم المستخدم يجب أن يكون من 3 إلى 24 حرفًا" });
     if (password.length < 6 || password.length > 200) return res.status(400).json({ error: "كلمة المرور يجب ألا تقل عن 6 أحرف" });
     const passwordHash = await bcrypt.hash(password, 12);
+    const userNumber = await createUniqueUserNumber();
     const result = await pool.query(
-      `INSERT INTO users(username, password, password_hash)
-       VALUES ($1, $2, $2) RETURNING *`,
-      [username, passwordHash]
+      `INSERT INTO users(username, password, password_hash, user_number)
+       VALUES ($1, $2, $2, $3) RETURNING *`,
+      [username, passwordHash, userNumber]
     );
     const user = result.rows[0];
     return res.status(201).json({ success: true, token: createToken(user), user: safeUser(user) });
@@ -712,43 +739,39 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-app.post("/api/join", async (req, res) => {
+app.post("/api/join", (req, res) => {
+  return res.status(410).json({
+    error: "تسجيل الدخول بالاسم فقط لم يعد متاحاً. استخدم اسم المستخدم وكلمة المرور."
+  });
+});
+
+app.patch("/api/account/password", authMiddleware, async (req, res) => {
   try {
-    const username = String(req.body.username || "").trim();
+    const currentPassword = String(req.body.currentPassword || "");
+    const newPassword = String(req.body.newPassword || "");
+    const confirmPassword = String(req.body.confirmPassword || "");
 
-    if (!validUsername(username)) {
-      return res.status(400).json({
-        error: "الاسم يجب أن يكون 3 إلى 24 حرفًا ويحتوي على حروف أو أرقام",
-      });
+    if (newPassword.length < 8 || newPassword.length > 200) {
+      return res.status(400).json({ error: "كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل" });
+    }
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ error: "تأكيد كلمة المرور غير مطابق" });
     }
 
-    // Password-free sign-in. Anyone who knows a username can enter it.
-    const existing = await getUserByName(username);
-    if (existing) {
-      return res.json({
-        success: true,
-        token: createToken(existing),
-        user: safeUser(existing),
-      });
+    const storedHash = req.user.password_hash || req.user.password;
+    if (storedHash && !(await bcrypt.compare(currentPassword, storedHash))) {
+      return res.status(401).json({ error: "كلمة المرور الحالية غير صحيحة" });
     }
 
+    const passwordHash = await bcrypt.hash(newPassword, 12);
     const result = await pool.query(
-      `INSERT INTO users(username)
-       VALUES($1)
-       RETURNING *`,
-      [username]
+      "UPDATE users SET password = $2, password_hash = $2 WHERE id = $1 RETURNING *",
+      [req.user.id, passwordHash]
     );
-
-    const user = result.rows[0];
-
-    res.json({
-      success: true,
-      token: createToken(user),
-      user: safeUser(user),
-    });
+    return res.json({ success: true, user: safeUser(result.rows[0]) });
   } catch (err) {
-    console.error("Join:", err.message);
-    res.status(500).json({ error: "تعذر تسجيل الدخول" });
+    console.error("Password update:", err.message);
+    return res.status(500).json({ error: "تعذر تحديث كلمة المرور" });
   }
 });
 
@@ -758,6 +781,24 @@ app.post("/api/join", async (req, res) => {
 
 app.get("/api/me", authMiddleware, (req, res) => {
   res.json(safeUser(req.user));
+});
+
+app.get("/api/members/by-number/:number", authMiddleware, async (req, res) => {
+  try {
+    const number = String(req.params.number || "").trim().toUpperCase();
+    if (!/^IV-\\d{6}$/.test(number)) {
+      return res.status(400).json({ error: "اكتب رقم العضوية بالشكل IV-123456" });
+    }
+    const result = await pool.query(
+      "SELECT * FROM users WHERE user_number = $1 AND id <> $2 LIMIT 1",
+      [number, req.user.id]
+    );
+    if (!result.rowCount) return res.status(404).json({ error: "ما لقينا عضواً بهذا الرقم" });
+    return res.json({ ...safeUser(result.rows[0]), online: isOnline(result.rows[0].id) });
+  } catch (err) {
+    console.error("Member number search:", err.message);
+    return res.status(500).json({ error: "تعذر البحث عن رقم العضوية" });
+  }
 });
 
 // ============================================================
