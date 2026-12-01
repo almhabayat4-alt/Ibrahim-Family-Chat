@@ -948,31 +948,48 @@ app.get("/api/members", authMiddleware, async (req, res) => {
 
 app.patch("/api/profile", authMiddleware, async (req, res) => {
   try {
+    const username = req.body.username;
     const avatar = req.body.avatar;
     const background = req.body.background;
     const bio = req.body.bio;
+    if (username !== undefined) {
+      if (!validUsername(username)) {
+        return res.status(400).json({ error: "الاسم يجب أن يكون من 3 إلى 24 حرفًا، ويسمح بالحروف والأرقام والمسافة والشرطة السفلية فقط" });
+      }
+      const duplicate = await pool.query(
+        "SELECT id FROM users WHERE LOWER(username) = LOWER($1) AND id <> $2 LIMIT 1",
+        [username.trim(), req.user.id]
+      );
+      if (duplicate.rowCount) return res.status(409).json({ error: "هذا الاسم مستخدم بالفعل، اختر اسماً آخر" });
+    }
     if (bio !== undefined && (typeof bio !== "string" || bio.length > 280)) {
       return res.status(400).json({ error: "الوصف يجب ألا يتجاوز 280 حرفًا" });
     }
 
     const result = await pool.query(
       `UPDATE users
-       SET avatar = CASE
+       SET username = CASE
              WHEN $2::boolean THEN $3
+             ELSE username
+           END,
+           avatar = CASE
+             WHEN $4::boolean THEN $5
              ELSE avatar
            END,
            background = CASE
-             WHEN $4::boolean THEN $5
+             WHEN $6::boolean THEN $7
              ELSE background
            END,
            bio = CASE
-             WHEN $6::boolean THEN $7
+             WHEN $8::boolean THEN $9
              ELSE bio
            END
        WHERE id = $1
        RETURNING *`,
       [
         req.user.id,
+        username !== undefined,
+        username !== undefined ? username.trim() : null,
         avatar !== undefined,
         avatar ?? null,
         background !== undefined,
