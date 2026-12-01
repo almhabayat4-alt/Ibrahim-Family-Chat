@@ -194,6 +194,11 @@ async function requestCallPictureInPicture(){if(!state.activeCall||state.activeC
 function restoreCallPanel(){const panel=$("callPanel");panel.classList.remove("call-minimized","call-compact");$("callExpand").innerHTML=callIcon("expand");$("callExpand").title="تصغير نافذة الاتصال";if(document.pictureInPictureElement&&document.exitPictureInPicture)document.exitPictureInPicture().catch(()=>{});}
 $("callExpand").onclick=async()=>{const panel=$("callPanel");if(panel.classList.contains("call-minimized")){restoreCallPanel();return;}panel.classList.add("call-minimized");$("callExpand").innerHTML=callIcon("restore");$("callExpand").title="العودة إلى المكالمة";if(state.activeCall&&state.activeCall.type==="video"){const pip=await requestCallPictureInPicture();if(!pip)toast("تم تصغير المكالمة داخل التطبيق؛ دعم النافذة العائمة خارج التطبيق يعتمد على المتصفح والجهاز");}};
 $("callPanel").addEventListener("click",e=>{if($("callPanel").classList.contains("call-minimized")&&!e.target.closest("button"))restoreCallPanel();});
+let callDrag=null;
+$("callPanel").addEventListener("pointerdown",e=>{const panel=$("callPanel");if(!panel.classList.contains("call-minimized")||e.target.closest("button"))return;const r=panel.getBoundingClientRect();callDrag={x:e.clientX-r.left,y:e.clientY-r.top};panel.setPointerCapture&&panel.setPointerCapture(e.pointerId);});
+$("callPanel").addEventListener("pointermove",e=>{const panel=$("callPanel");if(!callDrag||!panel.classList.contains("call-minimized"))return;const x=Math.max(6,Math.min(window.innerWidth-panel.offsetWidth-6,e.clientX-callDrag.x));const y=Math.max(6,Math.min(window.innerHeight-panel.offsetHeight-6,e.clientY-callDrag.y));panel.style.left=x+"px";panel.style.top=y+"px";panel.style.right="auto";panel.style.bottom="auto";});
+["pointerup","pointercancel","lostpointercapture"].forEach(type=>$("callPanel").addEventListener(type,()=>{callDrag=null;}));
+
 setupRingtoneSettings();
  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 $("headerProfileButton").onclick=()=>showView("profile");
