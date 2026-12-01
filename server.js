@@ -388,6 +388,14 @@ io.use(async (socket, next) => {
 // ============================================================
 
 const generalPresence = new Map();
+let councilGame = null;
+const councilQuiz = [
+ {question:"كم عدد أيام الأسبوع؟",options:["5","7","10"],answer:1},
+ {question:"ما عاصمة المملكة العربية السعودية؟",options:["جدة","الرياض","مكة"],answer:1},
+ {question:"كم عدد ألوان قوس قزح؟",options:["5","6","7"],answer:2},
+ {question:"أي كوكب يُعرف بالكوكب الأحمر؟",options:["المريخ","الزهرة","زحل"],answer:0}
+];
+function publicCouncilGame(){if(!councilGame)return null;const {answer,target,...visible}=councilGame;return visible;}
 
 io.on("connection", (socket) => {
   const user = socket.user;
@@ -406,6 +414,31 @@ io.on("connection", (socket) => {
   socket.on("general:presence:leave", () => {
     generalPresence.delete(userId);
     io.to("family:general").emit("general:presence:update", Array.from(generalPresence.values()));
+  });
+
+  socket.on("council:game:get",()=>socket.emit("council:game:state",publicCouncilGame()));
+  socket.on("council:game:start",(payload={},callback)=>{
+    const type=payload.type==="quiz"?"quiz":"number";
+    if(type==="quiz"){
+      const q=councilQuiz[Math.floor(Math.random()*councilQuiz.length)];
+      councilGame={type,question:q.question,options:q.options,answer:q.answer,startedBy:userId,startedByName:user.username,winner:null,status:"playing"};
+    }else{
+      councilGame={type,question:"خمن رقمًا من 1 إلى 20",target:Math.floor(Math.random()*20)+1,startedBy:userId,startedByName:user.username,winner:null,status:"playing",guesses:0};
+    }
+    io.to("family:general").emit("council:game:state",publicCouncilGame());callback?.({success:true});
+  });
+  socket.on("council:game:answer",(payload={},callback)=>{
+    if(!councilGame||councilGame.status!=="playing")return callback?.({success:false,error:"ما فيه لعبة شغالة الآن"});
+    let correct=false;
+    if(councilGame.type==="quiz"){const choice=Number(payload.choice);correct=Number.isInteger(choice)&&choice===councilGame.answer;}
+    else{
+      const guess=Number(payload.guess);
+      if(!Number.isInteger(guess)||guess<1||guess>20)return callback?.({success:false,error:"اختر رقمًا من 1 إلى 20"});
+      councilGame.guesses+=1;correct=guess===councilGame.target;
+    }
+    if(correct){councilGame.status="finished";councilGame.winner={id:userId,name:user.username};}
+    io.to("family:general").emit("council:game:state",publicCouncilGame());
+    callback?.({success:true,correct,hint:councilGame.type==="number"&&!correct?(Number(payload.guess)<councilGame.target?"الرقم أكبر":"الرقم أصغر"):null});
   });
 
   socket.emit("socket:ready", {
