@@ -805,6 +805,43 @@ app.get("/api/members/by-number/:number", authMiddleware, async (req, res) => {
   }
 });
 
+app.post("/api/friends/add-by-number", authMiddleware, async (req, res) => {
+  try {
+    const number = String(req.body.userNumber || "").trim().toUpperCase();
+    if (!/^IV-\d{6}$/.test(number)) {
+      return res.status(400).json({ error: "رقم العضوية غير صحيح" });
+    }
+    const targetResult = await pool.query("SELECT * FROM users WHERE user_number = $1 LIMIT 1", [number]);
+    const target = targetResult.rows[0];
+    if (!target || String(target.id) === String(req.user.id)) {
+      return res.status(404).json({ error: "ما لقينا عضواً بهذا الرقم" });
+    }
+    if (await isBlocked(req.user.id, target.id)) {
+      return res.status(403).json({ error: "لا يمكن إضافة هذا العضو" });
+    }
+    const existing = await pool.query(
+      `SELECT id, status FROM friendships
+       WHERE (requester_id = $1 AND addressee_id = $2)
+          OR (requester_id = $2 AND addressee_id = $1)
+       LIMIT 1`,
+      [req.user.id, target.id]
+    );
+    if (existing.rowCount) {
+      await pool.query("UPDATE friendships SET status = 'accepted' WHERE id = $1", [existing.rows[0].id]);
+    } else {
+      await pool.query(
+        "INSERT INTO friendships(requester_id, addressee_id, status) VALUES ($1, $2, 'accepted')",
+        [req.user.id, target.id]
+      );
+    }
+    io.to(`user:${target.id}`).emit("friend:request:response", { userId: req.user.id, accepted: true });
+    return res.json({ success: true, friend: { ...safeUser(target), online: isOnline(target.id) } });
+  } catch (err) {
+    console.error("Add friend by number:", err.message);
+    return res.status(500).json({ error: "تعذرت إضافة العضو" });
+  }
+});
+
 // ============================================================
 // MEMBERS
 // ============================================================
