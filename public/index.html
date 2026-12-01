@@ -495,6 +495,13 @@ input,textarea,select{font-size:17px;font-weight:700}
   window.onNativePushOpened = function(payload){
     window.dispatchEvent(new CustomEvent("ibrahim:push-open",{detail:payload||{}}));
   };
+  // استقبال رمز FCM من غلاف AppCreator إذا كان التطبيق يعمل داخل iframe.
+  window.addEventListener("message", function(event){
+    if (event.source !== window.parent) return;
+    const data = event.data || {};
+    if (data.type !== "APP_CREATOR_FCM_TOKEN" || typeof data.token !== "string" || !data.token) return;
+    window.registerNativePushToken(data.token).catch(function(error){ console.error("AppCreator FCM link:", error); });
+  });
 })();
 </script>
 </body></html>
