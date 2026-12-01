@@ -1,0 +1,56 @@
+name: Build and publish Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "capacitor.config.json"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Capacitor
+        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Sync Android project
+        run: npx cap sync android
+
+      - name: Build APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: "تطبيق اتصال بدون رقم - إصدار ${{ github.run_number }}"
+          make_latest: true
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          body: |
+            نسخة Android قابلة للتثبيت مباشرة.
+            ملاحظة: التطبيق يعمل كنسخة Android مستقلة التثبيت، ويتطلب اتصالاً بالإنترنت للوصول إلى خدمات الحسابات والدردشة والمكالمات.
