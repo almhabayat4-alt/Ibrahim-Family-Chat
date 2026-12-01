@@ -182,6 +182,82 @@ body{background:radial-gradient(ellipse at 50% -18%,#4b391b66,transparent 46%),l
 }
 @media(max-width:390px){.you-hero{height:150px;grid-template-columns:1fr 108px}.you-logo{font-size:48px}.hero-features span{font-size:7px}.sidebar .nav button:before{font-size:16px}.sidebar .nav button:after{font-size:7px}}
 
+
+/* === IV WhatsApp-style black & gold rebuild === */
+:root{--bg:#080807;--panel:#11110f;--line:#9c7a3b66;--text:#f7f0df;--muted:#b7aa8d;--purple:#c49a43;--cyan:#e7c777;--shadow:0 12px 36px #000b}
+html,body{width:100%;height:100%;min-height:100%;margin:0;background:#080807;color:var(--text)}
+body{font-family:Tahoma,Arial,sans-serif;background:radial-gradient(ellipse at 50% -20%,#3a2a1055,transparent 48%),#080807}
+#app.wrap{width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+#app>.topbar{height:68px;flex:0 0 68px;margin:0;padding:8px 22px;border-radius:0;border-width:0 0 1px;background:#11110f;box-shadow:0 4px 20px #0008}
+.topbar strong{font-size:19px!important;color:#f2d58e!important}
+.layout{display:flex;flex:1;min-height:0;overflow:hidden;gap:0}
+.sidebar{width:270px;min-width:240px;position:relative;top:auto;align-self:stretch;overflow-y:auto;padding:15px;border:0;border-left:1px solid var(--line);border-radius:0;background:#10100e;box-shadow:none}
+.nav{display:grid;gap:5px}
+.nav button{padding:13px 14px;text-align:right;border:1px solid transparent;border-radius:11px;color:#d9cfb9;font-size:14px}
+.nav button.active,.nav button:hover{background:#c49a431b;border-color:#c49a4388;color:#ffe5a4}
+.content{flex:1;min-width:0;min-height:0;overflow:hidden;padding:0;background:#0b0b09}
+.view{height:100%;min-height:0;overflow-y:auto;padding:20px 22px;overscroll-behavior:contain}
+.viewhead{min-height:48px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #a27c3b55}
+.viewhead h2{font-size:21px;color:#f1d38b}
+.glass,.profile,.membercard{background:#141411;border:1px solid #9c7a3b66;border-radius:14px;box-shadow:0 8px 25px #0007}
+.chatbox{height:calc(100% - 62px);min-height:360px;border-radius:14px;background:#0d0d0b;display:flex;flex-direction:column}
+.chathead{flex:0 0 auto;padding:14px 18px;border-bottom:1px solid #9c7a3b55;color:#f1d38b;background:#15140f}
+.chatmessages{flex:1;min-height:0;overflow-y:auto;padding:18px 20px;background:radial-gradient(ellipse at center,#c49a4308,transparent 70%),#0d0d0b}
+.msg{max-width:min(76%,680px)}
+.bubble{padding:11px 15px;border-radius:13px;background:#1b1a15;border:1px solid #9c7a3b55;color:#fff5df;font-size:15px;line-height:1.6}
+.msg.mine .bubble{background:#3a2d17;border-color:#c49a4388}
+.msgname{color:#f0d18a}.msgtime{color:#b7a77e}
+.composer{flex:0 0 auto;padding:12px;border-top:1px solid #9c7a3b55;background:#12120f}
+.composer input{min-height:46px;border-radius:24px!important;padding:11px 18px!important;background:#080807!important;border:1px solid #80632f!important}
+.composer button{min-width:84px;border-radius:24px}
+.media-tools{padding:0 12px 12px;background:#12120f}
+.btn{border:1px solid #9c7a3b88;background:#201c13;color:#f5dfad;border-radius:10px}
+.primary{background:linear-gradient(120deg,#98702a,#e7c777 55%,#a47a30);color:#171108;border:1px solid #f0d58d}
+.field input,.search,.field select,textarea{background:#090908!important;border:1px solid #80632f!important;color:#fff3d7!important}
+.auth{background:radial-gradient(ellipse at center,#49351455,transparent 60%),#080807}
+.authcard{background:linear-gradient(145deg,#1a1914,#0b0b09);border:1px solid #d3ad60;box-shadow:0 18px 60px #000b}
+.brand,.iv-title{color:#f0d28d!important}
+.iv-mark{background:linear-gradient(145deg,#695126,#17130b);border-color:#e4c477}
+.you-hero,.welcome{background:linear-gradient(125deg,#201b10,#0c0c0a 70%);border:1px solid #b9913e;box-shadow:inset 0 0 28px #c49a4310}
+.you-logo,.crown,.you-by,.hero-kicker{color:#f0d28d}
+.shortcut,.group-tile,.hero-features span,.hero-ribbon{background:linear-gradient(145deg,#211d13,#0d0d0b);border:1px solid #a78342;color:#f4dfac}
+.home-groups{gap:10px}
+.membercard{padding:13px;gap:14px}
+.membercard .avatar{width:72px;height:72px;min-width:72px;border:2px solid #e0bd70}
+.membercard .info strong{font-size:16px;color:#f4dda6}
+.toast{background:#1b1810;border:1px solid #d0a64e;color:#fff0c9}
+@media(max-width:850px){
+ html,body{overflow:hidden}
+ #app.wrap{height:100dvh}
+ #app>.topbar{height:58px;flex-basis:58px;padding:6px 12px}
+ #app>.topbar strong{font-size:14px!important}
+ .layout{display:flex;flex-direction:column}
+ .sidebar{position:fixed!important;z-index:30;left:0;right:0;bottom:0;width:100%;min-width:0;height:72px;padding:4px 3px calc(4px + env(safe-area-inset-bottom));border:0;border-top:1px solid #c49a43;background:#10100e;box-shadow:0 -6px 24px #000b}
+ .sidebar>hr,.sidebar>.muted,.sidebar>#friendSidebar,.sidebar>#onlineSidebar{display:none!important}
+ .sidebar .nav{height:100%;display:flex;flex-direction:row;gap:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+ .sidebar .nav::-webkit-scrollbar{display:none}
+ .sidebar .nav button{flex:1 0 66px;min-width:66px;height:60px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font-size:10px;white-space:nowrap}
+ .content{flex:1;min-height:0;padding:0 0 78px;overflow:hidden}
+ .view{height:100%;padding:12px 10px 16px;overflow-y:auto}
+ .viewhead{margin-bottom:10px;padding-bottom:9px}
+ .viewhead h2{font-size:17px}
+ .chatbox{height:calc(100% - 52px);min-height:0;border-radius:11px}
+ .chathead{padding:10px 12px;font-size:13px}
+ .chatmessages{padding:12px 10px}
+ .msg{max-width:90%}
+ .bubble{font-size:14px;padding:9px 12px}
+ .composer{padding:8px;gap:6px}
+ .composer button{min-width:66px;padding:8px}
+ .media-tools{padding:0 8px 8px}
+ .you-hero{height:155px;min-height:0;grid-template-columns:1fr 112px;padding:8px;margin-bottom:9px}
+ .you-logo{font-size:48px}.crown{font-size:21px}.you-by{font-size:15px}.hero-kicker{font-size:9px}
+ .hero-ribbon{font-size:9px;padding:4px 6px;margin-top:5px}
+ .hero-features{min-width:0;gap:5px}.hero-features span{font-size:8px;white-space:normal;padding:5px 3px;text-align:center}
+ .home-shortcuts{margin:8px 0 12px;gap:6px}.shortcut{padding:8px 2px}.shortcut span{font-size:20px}.shortcut b{font-size:10px}
+ .membercard{min-height:82px;padding:9px;gap:10px}.membercard .avatar{width:58px;height:58px;min-width:58px}
+}
+@media(max-width:390px){.sidebar .nav button{flex-basis:58px;min-width:58px;font-size:9px}.you-hero{grid-template-columns:1fr 100px}.you-logo{font-size:43px}.hero-features span{font-size:7px}}
+
 </style></head><body>
 <section id="auth" class="auth"><div class="glass authcard"><div class="brand"><div class="iv-mark"><span class="iv-crown">♛</span><b>إبراهيم</b></div><div class="iv-title">مجلس إبراهيم فيجن</div><div class="iv-online"><i></i> علامة اتصال</div></div><h2>مرحباً بك في مجلس إبراهيم فيجن</h2><p>اختر اسمك وخلفية حسابك لإكمال التسجيل</p><form id="authForm"><div class="field"><label>اسم المستخدم</label><input id="username" required minlength="3" maxlength="24" autocomplete="username"></div><div class="field"><label>خلفية حسابك — مطلوبة عند التسجيل</label><input id="backgroundFile" type="file" accept="image/*"></div><p class="small muted">لن يكتمل التسجيل بدون اختيار صورة خلفية.</p><button class="btn primary" style="width:100%;margin-top:10px">دخول المجلس</button></form></div></section>
 <div id="app" class="hidden wrap"><header class="glass topbar"><strong class="top-brand"><span class="top-crown">♛</span> مجلس إبراهيم فيجن</strong><div><span id="myName"></span> <span id="connectionState" class="pill">غير متصل</span> <button id="logout" class="btn">خروج</button></div></header><div class="layout"><aside class="glass sidebar"><nav class="nav"><button data-view="home" class="active">🏠 الرئيسية</button><button data-view="general">💬 الشات العام</button><button data-view="friends">🤝 الأصدقاء</button><button data-view="blocked">🚫 الحظر</button><button data-view="voice">🎙️ الغرفة الصوتية</button><button data-view="calls">📞 المكالمات</button><button data-view="profile">🪪 ملفي</button><button data-view="privacy">🔒 الخصوصية</button></nav><hr style="border-color:var(--line)"><div class="muted small">الأصدقاء المتصلون</div><div id="friendSidebar"></div><div id="onlineSidebar" class="small muted"></div></aside><main class="content">
