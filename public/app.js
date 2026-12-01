@@ -113,22 +113,23 @@ if("serviceWorker" in navigator){navigator.serviceWorker.addEventListener("contr
 registerCallServiceWorker();
 function showPushFeedback(message,kind="info"){const box=$("pushStatus");if(!box)return;box.textContent=message;box.hidden=false;box.className="push-status "+kind;box.setAttribute("role",kind==="success"?"status":"alert");box.scrollIntoView({block:"nearest",behavior:"smooth"});}
 async function enableCallNotifications(){try{
-if(!window.isSecureContext){showPushFeedback("يلزم فتح وصل عبر اتصال آمن HTTPS لتفعيل الإشعارات.","error");return false;}
-if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){showPushFeedback("هذا المتصفح أو وضع التصفح لا يدعم إشعارات الويب. جرّب تثبيت وصل كتطبيق من المتصفح أو استخدم متصفحاً حديثاً.","error");return false;}
 const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
 const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
-if(isIOS&&!standalone){showPushFeedback("على الآيفون: افتح صفحة وصل في Safari، اختر مشاركة ثم إضافة إلى الشاشة الرئيسية. افتح وصل من الأيقونة وبعدها فعّل الإشعارات.","warning");return false;}
-if(Notification.permission==="denied"){showPushFeedback("الإشعارات محظورة من إعدادات الجهاز أو المتصفح. افتح إعدادات الموقع وغيّر الإشعارات إلى سماح، ثم حاول مجدداً.","error");return false;}
+if(isIOS&&!standalone){showPushFeedback("لتفعيل الإشعارات على الآيفون، افتح وصل في Safari ثم اضغط مشاركة ← إضافة إلى الشاشة الرئيسية. بعد الإضافة افتح وصل من أيقونته على الشاشة الرئيسية، ثم اضغط تفعيل الإشعارات. فتح الرابط داخل تطبيق آخر أو تبويب المتصفح لا يكفي على الآيفون.","warning");return false;}
+if(!window.isSecureContext){showPushFeedback("يلزم فتح وصل عبر اتصال آمن HTTPS لتفعيل الإشعارات.","error");return false;}
+if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){showPushFeedback(isIOS?"متصفح الآيفون الحالي لا يوفّر إشعارات الويب في هذا الوضع. افتح نسخة وصل المضافة إلى الشاشة الرئيسية من أيقونتها، وتأكد من تحديث iOS.":"هذا المتصفح لا يدعم إشعارات الويب. استخدم متصفحاً حديثاً يدعم Service Worker وPush API.","error");return false;}
+if(Notification.permission==="denied"){showPushFeedback("الإشعارات محظورة من إعدادات الجهاز. افتح إعدادات الإشعارات لوصل واسمح بها، ثم حاول مجدداً.","error");return false;}
 let permission=Notification.permission;
 if(permission!=="granted")permission=await Notification.requestPermission();
-if(permission!=="granted"){showPushFeedback("لم يتم منح إذن الإشعارات. اختر سماح من نافذة المتصفح ثم أعد المحاولة.","warning");return false;}
+if(permission!=="granted"){showPushFeedback("لم يتم منح إذن الإشعارات. اختر سماح من نافذة النظام ثم أعد المحاولة.","warning");return false;}
 const registration=await registerCallServiceWorker();
-if(!registration){showPushFeedback("تعذر تجهيز خدمة الإشعارات على هذا الجهاز. حدّث الصفحة وحاول مرة أخرى.","error");return false;}
+if(!registration||!registration.pushManager){showPushFeedback("تعذر تجهيز خدمة الإشعارات على هذا الجهاز. حدّث وصل وأعد المحاولة.","error");return false;}
 const keyData=await api("/api/push/public-key");
+if(!keyData||!keyData.publicKey){showPushFeedback("خدمة الإشعارات غير مهيأة على الخادم حالياً. يلزم إكمال إعداد مفاتيح الإشعارات أولاً.","error");return false;}
 let subscription=await registration.pushManager.getSubscription();
 if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(keyData.publicKey)});
 await api("/api/push/subscribe",{method:"POST",body:JSON.stringify({subscription:subscription.toJSON()})});
-showPushFeedback("تم تفعيل الإشعارات بنجاح على هذا الجهاز. ستصلك تنبيهات الرسائل والمكالمات عندما يسمح النظام بذلك.","success");
+showPushFeedback("تم تسجيل هذا الجهاز لاستقبال إشعارات وصل. سنختبر الآن وصول تنبيه المكالمة عند خروجك من التطبيق.","success");
 return true;
 }catch(error){console.warn("Push activation failed",error);showPushFeedback(error.message||"تعذر تفعيل الإشعارات. تحقق من اتصال الإنترنت وأذونات الجهاز ثم حاول مجدداً.","error");return false;}}
 const enablePushButton=$("enablePushNotificationsButton");
