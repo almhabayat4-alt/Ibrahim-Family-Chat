@@ -766,6 +766,10 @@ app.patch("/api/profile", authMiddleware, async (req, res) => {
            background = CASE
              WHEN $4::boolean THEN $5
              ELSE background
+           END,
+           bio = CASE
+             WHEN $6::boolean THEN $7
+             ELSE bio
            END
        WHERE id = $1
        RETURNING *`,
