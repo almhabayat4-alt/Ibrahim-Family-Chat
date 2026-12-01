@@ -486,6 +486,7 @@ input,textarea,select{font-size:17px;font-weight:700}
     if(status) status.textContent="تم ربط إشعارات أندرويد بهذا الجهاز. جرّب إرسال مكالمة من جهاز آخر.";
     return data;
   };
+  window.onAppCreatorFcmToken = function(token){ return window.registerNativePushToken(token); };
   window.syncNativePushToken = async function(){
     const token=localStorage.getItem("ipf_native_push_token");
     if(token) return window.registerNativePushToken(token);
