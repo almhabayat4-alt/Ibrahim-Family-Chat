@@ -654,7 +654,7 @@ io.on("connection", (socket) => {
       const receiverId = String(payload.receiverId || "");
       const callType = payload.callType === "video" ? "video" : "audio";
 
-      if (!receiverId || receiverId === userId) {
+      if (!isUuid(receiverId) || receiverId === userId) {
         return callback?.({ success: false, error: "مستخدم غير صالح" });
       }
 
