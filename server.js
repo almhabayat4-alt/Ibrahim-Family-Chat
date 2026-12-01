@@ -418,7 +418,7 @@ async function sendNativePush(userId, payload) {
     tokens: result.rows.map(row => row.token),
     notification: { title: payload.title || "إبراهيم فيجن", body: payload.body || "لديك إشعار جديد" },
     data: Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? "")])),
-    android: { priority: payload.kind === "call" ? "high" : "normal", notification: { channelId: "ibrahim_calls", sound: "default" } }
+    android: { priority: ["call","friend"].includes(payload.kind) ? "high" : "normal", notification: { channelId: "ibrahim_calls", sound: "default" } }
   });
   const invalid=[];
   response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(result.rows[index].id); });
@@ -888,37 +888,32 @@ app.get("/api/members/by-number/:number", authMiddleware, async (req, res) => {
 app.post("/api/friends/add-by-number", authMiddleware, async (req, res) => {
   try {
     const number = String(req.body.userNumber || "").trim().toUpperCase().replace(/^LV-/, "");
-    if (!/^\d{6}$/.test(number)) {
-      return res.status(400).json({ error: "رمز العضوية غير صحيح" });
-    }
+    if (!/^\d{6}$/.test(number)) return res.status(400).json({ error: "رمز العضوية غير صحيح" });
     const targetResult = await pool.query("SELECT * FROM users WHERE user_number = $1 LIMIT 1", [number]);
     const target = targetResult.rows[0];
-    if (!target || String(target.id) === String(req.user.id)) {
-      return res.status(404).json({ error: "ما لقينا عضواً بهذا الرقم" });
+    if (!target || String(target.id) === String(req.user.id)) return res.status(404).json({ error: "ما لقينا عضواً بهذا الرقم" });
+    if (await isBlocked(req.user.id, target.id)) return res.status(403).json({ error: "لا يمكن إضافة هذا العضو" });
+    if (await areFriends(req.user.id, target.id)) return res.status(400).json({ error: "أنتم أصدقاء بالفعل" });
+    const reverse = await pool.query("SELECT id FROM friendships WHERE requester_id=$1 AND addressee_id=$2 AND status='pending'", [target.id, req.user.id]);
+    if (reverse.rowCount) {
+      await pool.query("UPDATE friendships SET status='accepted' WHERE id=$1", [reverse.rows[0].id]);
+      io.to(`user:${target.id}`).emit("friend:request:response", { userId: req.user.id, accepted: true });
+      return res.json({ success: true, accepted: true });
     }
-    if (await isBlocked(req.user.id, target.id)) {
-      return res.status(403).json({ error: "لا يمكن إضافة هذا العضو" });
-    }
-    const existing = await pool.query(
-      `SELECT id, status FROM friendships
-       WHERE (requester_id = $1 AND addressee_id = $2)
-          OR (requester_id = $2 AND addressee_id = $1)
-       LIMIT 1`,
-      [req.user.id, target.id]
-    );
-    if (existing.rowCount) {
-      await pool.query("UPDATE friendships SET status = 'accepted' WHERE id = $1", [existing.rows[0].id]);
-    } else {
-      await pool.query(
-        "INSERT INTO friendships(requester_id, addressee_id, status) VALUES ($1, $2, 'accepted')",
-        [req.user.id, target.id]
-      );
-    }
-    io.to(`user:${target.id}`).emit("friend:request:response", { userId: req.user.id, accepted: true });
-    return res.json({ success: true, friend: { ...safeUser(target), online: isOnline(target.id) } });
+    const existing = await pool.query("SELECT id FROM friendships WHERE requester_id=$1 AND addressee_id=$2 AND status='pending'", [req.user.id, target.id]);
+    if (existing.rowCount) return res.status(409).json({ error: "الطلب مرسل مسبقًا" });
+    const result = await pool.query("INSERT INTO friendships(requester_id,addressee_id,status) VALUES ($1,$2,'pending') RETURNING id", [req.user.id, target.id]);
+    io.to(`user:${target.id}`).emit("friend:request:new", { requestId: result.rows[0].id, userId: req.user.id, username: req.user.username });
+    try {
+      const subscriptions = await pool.query("SELECT id,subscription FROM push_subscriptions WHERE user_id=$1", [target.id]);
+      const payload = JSON.stringify({kind:"friend",id:result.rows[0].id,senderId:req.user.id,title:"طلب صداقة جديد",body:req.user.username+" أرسل لك طلب صداقة"});
+      await Promise.allSettled(subscriptions.rows.map(async item => { try { await webpush.sendNotification(item.subscription,payload,{TTL:86400,urgency:"high"}); } catch(error) { if(error.statusCode===404||error.statusCode===410) await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[item.id]); throw error; } }));
+    } catch(error) { console.warn("Friend request web push:",error.message); }
+    try { await sendNativePush(target.id,{kind:"friend",id:result.rows[0].id,senderId:req.user.id,title:"طلب صداقة جديد",body:req.user.username+" أرسل لك طلب صداقة"}); } catch(error) { console.warn("Native friend push:",error.message); }
+    return res.json({ success: true, requestId: result.rows[0].id, pending: true });
   } catch (err) {
     console.error("Add friend by number:", err.message);
-    return res.status(500).json({ error: "تعذرت إضافة العضو" });
+    return res.status(500).json({ error: "تعذر إرسال طلب الصداقة" });
   }
 });
 
