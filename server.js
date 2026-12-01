@@ -125,7 +125,7 @@ function createToken(user) {
   return jwt.sign(
     { userId: user.id, username: user.username },
     JWT_SECRET,
-    { expiresIn: "30d" }
+    { expiresIn: "3650d" }
   );
 }
 
