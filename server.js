@@ -626,7 +626,15 @@ io.on("connection", (socket) => {
 
       io.to(`user:${userId}`).emit("private:new-message", outgoing);
       io.to(`user:${receiverId}`).emit("private:new-message", outgoing);
-
+      try {
+        const subscriptions = await pool.query("SELECT id, subscription FROM push_subscriptions WHERE user_id = $1", [receiverId]);
+        const notificationBody = message ? (message.length > 110 ? message.slice(0,107)+"…" : message) : "أرسل لك صورة أو مقطع فيديو";
+        const notificationPayload = JSON.stringify({kind:"message",id:row.id,senderId:userId,title:"رسالة جديدة من "+user.username,body:notificationBody});
+        await Promise.allSettled(subscriptions.rows.map(async item => {
+          try { await webpush.sendNotification(item.subscription, notificationPayload, {TTL:86400,urgency:"normal"}); }
+          catch(error) { if(error.statusCode===404||error.statusCode===410) await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[item.id]); throw error; }
+        }));
+      } catch(pushError) { console.warn("Private message push:", pushError.message); }
       callback?.({ success: true, message: outgoing });
     } catch (err) {
       console.error("Private message:", err.message);
@@ -1062,6 +1070,14 @@ app.post("/api/friends/request", authMiddleware, async (req, res) => {
     io.to(`user:${targetId}`).emit("friend:request:new", {
       requestId: result.rows[0].id, userId: req.user.id, username: req.user.username
     });
+    try {
+      const subscriptions = await pool.query("SELECT id, subscription FROM push_subscriptions WHERE user_id = $1", [targetId]);
+      const notificationPayload = JSON.stringify({kind:"friend",id:result.rows[0].id,senderId:req.user.id,title:"طلب صداقة جديد",body:req.user.username+" أرسل لك طلب صداقة"});
+      await Promise.allSettled(subscriptions.rows.map(async item => {
+        try { await webpush.sendNotification(item.subscription, notificationPayload, {TTL:86400,urgency:"normal"}); }
+        catch(error) { if(error.statusCode===404||error.statusCode===410) await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[item.id]); throw error; }
+      }));
+    } catch(pushError) { console.warn("Friend request push:", pushError.message); }
     res.json({ success: true, request: result.rows[0] });
   } catch (err) {
     console.error("Friend request:", err.message);
