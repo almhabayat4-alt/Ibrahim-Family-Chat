@@ -1,0 +1,20 @@
+{
+  "name": "wasool-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wasool Android app with Firebase Cloud Messaging",
+  "scripts": {
+    "build": "cap sync android",
+    "android:add": "cap add android",
+    "android:open": "cap open android",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/push-notifications": "^7.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
