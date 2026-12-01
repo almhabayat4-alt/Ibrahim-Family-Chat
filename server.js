@@ -1335,7 +1335,7 @@ app.post("/api/voice/room-token", authMiddleware, async (req, res) => {
 
     res.json({
       success: true,
-      serverUrl: process.env.LIVEKIT_URL,
+      serverUrl: process.env.LIVEKIT_URL.trim().replace(/^https:/i, "wss:").replace(/^http:/i, "ws:").replace(/\/$/, ""),
       token,
       roomName,
     });
