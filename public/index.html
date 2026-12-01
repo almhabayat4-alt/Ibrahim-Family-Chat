@@ -82,10 +82,20 @@ body{background:radial-gradient(ellipse at 50% -15%,#55208b 0,transparent 43%),r
  .content{padding-bottom:78px!important}
 }
 
+
+/* مجلس إبراهيم YOU VISION — large gold-framed member avatars */
+.council-title{margin:8px 0 14px;text-align:center;padding:12px 14px;border:2px solid #e8c46c;border-radius:999px;background:linear-gradient(120deg,#241039,#10071d);color:#f7d98f;font-size:clamp(21px,4vw,30px);font-weight:900;text-shadow:0 0 14px #e2b85b88;box-shadow:0 0 18px #b47aff44,inset 0 0 15px #d8ad5522}
+.membercard{min-height:104px;padding:14px 16px;gap:15px;border:1px solid #d9b45b88}
+.membercard .avatar{width:76px;height:76px;min-width:76px;border-radius:50%;display:grid;place-items:center;overflow:hidden;border:3px solid #e6c16a;background:linear-gradient(145deg,#8b35ff,#2a0c4c);color:#fff4cf;font-size:25px;font-weight:800;box-shadow:0 0 0 3px #8e50ce44,0 0 18px #d7a94e55}
+.membercard .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.membercard .info strong{font-size:17px;color:#ffe8b3;cursor:pointer}
+.membercard .info .small{font-size:13px}
+@media(max-width:600px){.membercard{min-height:96px;padding:10px 12px}.membercard .avatar{width:68px;height:68px;min-width:68px;font-size:22px}.membercard .info strong{font-size:16px}.council-title{font-size:21px;padding:10px}}
 </style></head><body>
 <section id="auth" class="auth"><div class="glass authcard"><div class="brand"><img src="/icon.svg" alt="" style="width:34px;height:34px;vertical-align:middle;margin-inline-end:8px"> YOU <span style="color:#e9c46a">by</span> إبراهيم فيجن</div><h2>مرحباً بك في عالم YOU ✨</h2><p>سجّل دخولك للمتابعة إلى محادثاتك</p><form id="authForm"><div class="field"><label>اسم المستخدم</label><input id="username" required minlength="3" maxlength="24" autocomplete="username"></div><button class="btn primary" style="width:100%;margin-top:10px">دخول</button></form></div></section>
 <div id="app" class="hidden wrap"><header class="glass topbar"><strong><img src="/icon.svg" alt="" style="width:34px;height:34px;vertical-align:middle;margin-inline-end:8px"> YOU <span style="color:#e9c46a">by</span> إبراهيم فيجن</strong><div><span id="myName"></span> <span id="connectionState" class="pill">غير متصل</span> <button id="logout" class="btn">خروج</button></div></header><div class="layout"><aside class="glass sidebar"><nav class="nav"><button data-view="home" class="active">🏠 الرئيسية</button><button data-view="general">💬 الشات العام</button><button data-view="friends">🤝 الأصدقاء</button><button data-view="members">👨‍👩‍👧 الأعضاء</button><button data-view="blocked">🚫 الحظر</button><button data-view="voice">🎙️ الغرفة الصوتية</button><button data-view="calls">📞 المكالمات</button><button data-view="profile">🪪 ملفي</button><button data-view="privacy">🔒 الخصوصية</button></nav><hr style="border-color:var(--line)"><div class="muted small">الأصدقاء المتصلون</div><div id="friendSidebar"></div><div id="onlineSidebar" class="small muted"></div></aside><main class="content">
 <section id="homeView" class="view">
+<div class="council-title">♛ مجلس إبراهيم YOU VISION ♛</div>
 <div class="you-hero glass">
  <div class="hero-copy"><div class="hero-kicker">تواصل بلا حدود</div><div class="you-logo"><span class="crown">♛</span>Y<span class="playmark">▶</span>U</div><div class="you-by">by إبراهيم فيجن</div><div class="hero-ribbon">أكثر من مجرد دردشة ... إنه عالمك الخاص</div></div>
  <div class="hero-features"><span>💬 دردشة ومجموعات</span><span>📞 مكالمات صوتية ومرئية</span><span>🛡️ حفظ الرسائل</span><span>💎 تصميم فاخر ومميز</span></div>
