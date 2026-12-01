@@ -787,7 +787,7 @@ app.get("/api/me", authMiddleware, (req, res) => {
 app.get("/api/members/by-number/:number", authMiddleware, async (req, res) => {
   try {
     const number = String(req.params.number || "").trim().toUpperCase();
-    if (!/^IV-\\d{6}$/.test(number)) {
+    if (!/^IV-\d{6}$/.test(number)) {
       return res.status(400).json({ error: "اكتب رقم العضوية بالشكل IV-123456" });
     }
     const result = await pool.query(
