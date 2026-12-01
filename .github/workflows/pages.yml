@@ -37,3 +37,9 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Notify IndexNow search engines
+        if: success()
+        run: |
+          curl -sS -X POST 'https://api.indexnow.org/indexnow' \\
+            -H 'Content-Type: application/json; charset=utf-8' \\
+            -d '{"host":"almhabayat4-alt.github.io","key":"5d81dd6b578914f080811741f8fc3795","keyLocation":"https://almhabayat4-alt.github.io/Ibrahim-Family-Chat/5d81dd6b578914f080811741f8fc3795.txt","urlList":["https://almhabayat4-alt.github.io/Ibrahim-Family-Chat/"]}'
