@@ -811,9 +811,19 @@ app.post("/api/login", async (req, res) => {
   try {
     const username = String(req.body.username || "").trim();
     const password = String(req.body.password || "");
-    const user = await getUserByName(username);
-    const storedHash = user?.password_hash || user?.password;
-    if (!user || !storedHash || !(await bcrypt.compare(password, storedHash))) {
+    const matches = await pool.query(
+      "SELECT * FROM users WHERE LOWER(username) = LOWER($1) ORDER BY created_at ASC",
+      [username]
+    );
+    let user = null;
+    for (const candidate of matches.rows) {
+      const storedHash = candidate.password_hash || candidate.password;
+      if (storedHash && await bcrypt.compare(password, storedHash)) {
+        user = candidate;
+        break;
+      }
+    }
+    if (!user) {
       return res.status(401).json({ error: "اسم المستخدم أو كلمة المرور غير صحيحة" });
     }
     return res.json({ success: true, token: createToken(user), user: safeUser(user) });
@@ -956,11 +966,6 @@ app.patch("/api/profile", authMiddleware, async (req, res) => {
       if (!validUsername(username)) {
         return res.status(400).json({ error: "الاسم يجب أن يكون من 3 إلى 24 حرفًا، ويسمح بالحروف والأرقام والمسافة والشرطة السفلية فقط" });
       }
-      const duplicate = await pool.query(
-        "SELECT id FROM users WHERE LOWER(username) = LOWER($1) AND id <> $2 LIMIT 1",
-        [username.trim(), req.user.id]
-      );
-      if (duplicate.rowCount) return res.status(409).json({ error: "هذا الاسم مستخدم بالفعل، اختر اسماً آخر" });
     }
     if (bio !== undefined && (typeof bio !== "string" || bio.length > 280)) {
       return res.status(400).json({ error: "الوصف يجب ألا يتجاوز 280 حرفًا" });
