@@ -470,4 +470,30 @@ input,textarea,select{font-size:17px;font-weight:700}
 <div id="mediaGalleryModal" class="modalback hidden"><div class="glass modal gallery-modal"><div class="gallery-head"><h3 id="galleryTitle">الصور المحفوظة</h3><button class="btn" id="closeGallery" type="button">إغلاق</button></div><div id="friendMediaGrid" class="friend-media-grid"></div></div></div>
 <div id="imageViewerModal" class="modalback hidden"><div class="glass image-viewer"><div class="feature-actions"><button class="btn" id="downloadViewerImage" type="button">حفظ الصورة</button><button class="btn" id="closeImageViewer" type="button">إغلاق</button></div><img id="viewerImage" alt="الصورة المحددة"></div></div>
 <div id="incomingCall" class="modalback hidden"><div class="glass modal"><h3>مكالمة واردة</h3><p id="incomingText"></p><div class="feature-actions"><button id="acceptCall" class="btn primary">قبول</button><button id="rejectCall" class="btn danger">رفض</button></div></div></div><div id="toast" class="toast hidden"></div>
-<script src="/socket.io/socket.io.js"></script><script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script><script src="/app.js"></script></body></html>
+<script src="/socket.io/socket.io.js"></script><script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script><script src="/app.js"></script>
+<script>
+/* Android AppCreator bridge: call window.registerNativePushToken(token) from the native FCM callback. */
+(function(){
+  window.registerNativePushToken = async function(token){
+    if(!token || typeof token !== "string") return {success:false,error:"رمز الجهاز غير صالح"};
+    localStorage.setItem("ipf_native_push_token", token);
+    const auth = localStorage.getItem("ipf_token");
+    if(!auth) return {success:false,pendingLogin:true};
+    const response = await fetch("/api/push/native-token", {method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth},body:JSON.stringify({token:token,platform:"android"})});
+    const data = await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error || "تعذر ربط إشعارات الجهاز");
+    const status=document.getElementById("pushStatus");
+    if(status) status.textContent="تم ربط إشعارات أندرويد بهذا الجهاز. جرّب إرسال مكالمة من جهاز آخر.";
+    return data;
+  };
+  window.syncNativePushToken = async function(){
+    const token=localStorage.getItem("ipf_native_push_token");
+    if(token) return window.registerNativePushToken(token);
+    return {success:false,missingToken:true};
+  };
+  window.onNativePushOpened = function(payload){
+    window.dispatchEvent(new CustomEvent("ibrahim:push-open",{detail:payload||{}}));
+  };
+})();
+</script>
+</body></html>
