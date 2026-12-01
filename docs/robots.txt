@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://almhabayat4-alt.github.io/Ibrahim-Family-Chat/sitemap.xml
