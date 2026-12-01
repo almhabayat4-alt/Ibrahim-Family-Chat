@@ -286,6 +286,11 @@ async function initDatabase() {
   // Add compatibility fields to the existing UUID-based database.
   // Existing users, friendships, blocks and messages are preserved.
   await pool.query(`
+    -- Usernames are display names, not unique account identifiers.
+    -- Account identity remains the immutable UUID and login password.
+    ALTER TABLE users
+      DROP CONSTRAINT IF EXISTS users_username_key;
+
     ALTER TABLE users
       ALTER COLUMN id SET DEFAULT gen_random_uuid(),
       ADD COLUMN IF NOT EXISTS password_hash TEXT,
