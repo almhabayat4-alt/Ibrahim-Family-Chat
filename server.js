@@ -290,6 +290,8 @@ async function initDatabase() {
     -- Account identity remains the immutable UUID and login password.
     ALTER TABLE users
       DROP CONSTRAINT IF EXISTS users_username_key;
+    DROP INDEX IF EXISTS users_username_lower_unique;
+    DROP INDEX IF EXISTS users_username_lower_idx;
 
     ALTER TABLE users
       ALTER COLUMN id SET DEFAULT gen_random_uuid(),
