@@ -57,6 +57,21 @@ body{background:radial-gradient(ellipse at 50% -15%,#55208b 0,transparent 43%),r
 }
 @media(max-width:390px){.you-hero{height:155px;grid-template-columns:1fr 112px}.you-logo{font-size:48px}.you-by{font-size:14px}.hero-features span{font-size:7px}.nav button{font-size:9px!important}}
 
+
+/* Separate app destinations: home and public chat are independent tabs */
+@media(max-width:850px){
+ .sidebar .nav{display:flex!important;flex-direction:row!important;align-items:stretch!important;justify-content:flex-start!important;gap:4px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important}
+ .sidebar .nav::-webkit-scrollbar{display:none}
+ .sidebar .nav button{flex:0 0 66px!important;min-width:66px!important;height:54px!important;border-radius:11px!important;background:transparent!important;border:1px solid transparent!important}
+ .sidebar .nav button.active{background:linear-gradient(180deg,#7c2ce955,#e5b95722)!important;border-color:#d9b45b77!important}
+ .sidebar .nav button[data-view="home"]:after{content:"الرئيسية"}
+ .sidebar .nav button[data-view="general"]:after{content:"الشات العام"}
+ .sidebar .nav button[data-view="home"],.sidebar .nav button[data-view="general"]{font-size:0!important}
+ .sidebar .nav button[data-view="home"]:before{content:"⌂";font-size:22px;line-height:23px}
+ .sidebar .nav button[data-view="general"]:before{content:"▤";font-size:21px;line-height:23px}
+ .sidebar .nav button[data-view="home"]:after,.sidebar .nav button[data-view="general"]:after{font-size:10px;line-height:14px}
+}
+
 </style></head><body>
 <section id="auth" class="auth"><div class="glass authcard"><div class="brand"><img src="/icon.svg" alt="" style="width:34px;height:34px;vertical-align:middle;margin-inline-end:8px"> YOU <span style="color:#e9c46a">by</span> إبراهيم فيجن</div><h2>مرحباً بك في عالم YOU ✨</h2><p>سجّل دخولك للمتابعة إلى محادثاتك</p><form id="authForm"><div class="field"><label>اسم المستخدم</label><input id="username" required minlength="3" maxlength="24" autocomplete="username"></div><button class="btn primary" style="width:100%;margin-top:10px">دخول</button></form></div></section>
 <div id="app" class="hidden wrap"><header class="glass topbar"><strong><img src="/icon.svg" alt="" style="width:34px;height:34px;vertical-align:middle;margin-inline-end:8px"> YOU <span style="color:#e9c46a">by</span> إبراهيم فيجن</strong><div><span id="myName"></span> <span id="connectionState" class="pill">غير متصل</span> <button id="logout" class="btn">خروج</button></div></header><div class="layout"><aside class="glass sidebar"><nav class="nav"><button data-view="home" class="active">🏠 الرئيسية</button><button data-view="general">💬 الشات العام</button><button data-view="friends">🤝 الأصدقاء</button><button data-view="members">👨‍👩‍👧 الأعضاء</button><button data-view="blocked">🚫 الحظر</button><button data-view="voice">🎙️ الغرفة الصوتية</button><button data-view="calls">📞 المكالمات</button><button data-view="profile">🪪 ملفي</button><button data-view="privacy">🔒 الخصوصية</button></nav><hr style="border-color:var(--line)"><div class="muted small">الأصدقاء المتصلون</div><div id="friendSidebar"></div><div id="onlineSidebar" class="small muted"></div></aside><main class="content">
