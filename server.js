@@ -16,6 +16,7 @@ const { Server } = require("socket.io");
 const multer = require("multer");
 const cloudinary = require("cloudinary").v2;
 const { AccessToken } = require("livekit-server-sdk");
+const webpush = require("web-push");
 const crypto = require("crypto");
 const path = require("path");
 
@@ -324,6 +325,35 @@ async function initDatabase() {
     END $body$;
 
     CREATE UNIQUE INDEX IF NOT EXISTS users_user_number_uidx ON users(user_number);
+
+    CREATE TABLE IF NOT EXISTS push_config (
+      id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id = TRUE),
+      public_key TEXT NOT NULL,
+      private_key TEXT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      endpoint TEXT NOT NULL UNIQUE,
+      subscription JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS pending_calls (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      caller_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      receiver_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      call_type VARCHAR(10) NOT NULL DEFAULT 'audio',
+      status VARCHAR(20) NOT NULL DEFAULT 'pending',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '90 seconds')
+    );
+    CREATE INDEX IF NOT EXISTS pending_calls_receiver_idx ON pending_calls(receiver_id, status, expires_at);
+    CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions(user_id);
+
     CREATE INDEX IF NOT EXISTS messages_created_idx ON messages(created_at DESC);
     CREATE INDEX IF NOT EXISTS messages_sender_idx ON messages(sender_id);
     CREATE INDEX IF NOT EXISTS messages_receiver_idx ON messages(receiver_id);
@@ -632,10 +662,6 @@ io.on("connection", (socket) => {
         return callback?.({ success: false, error: "المكالمات للأصدقاء فقط" });
       }
 
-      if (!isOnline(receiverId)) {
-        return callback?.({ success: false, error: "العضو غير متصل حالياً" });
-      }
-
       if (!livekitConfigured()) {
         return callback?.({ success: false, error: "خدمة المكالمات غير مهيأة على الخادم" });
       }
@@ -645,16 +671,57 @@ io.on("connection", (socket) => {
       }
 
       const roomName = callRoomName(userId, receiverId);
-
-      io.to(`user:${receiverId}`).emit("call:incoming", {
+      const incoming = {
         callerId: userId,
         callerName: user.username,
         callerAvatar: user.avatar || null,
         callType,
         roomName,
-      });
+      };
 
-      callback?.({ success: true, roomName });
+      if (isOnline(receiverId)) {
+        io.to(`user:${receiverId}`).emit("call:incoming", incoming);
+        callback?.({ success: true, roomName });
+        return;
+      }
+
+      const subscriptions = await pool.query(
+        "SELECT id, subscription FROM push_subscriptions WHERE user_id = $1",
+        [receiverId]
+      );
+      if (!subscriptions.rowCount) {
+        return callback?.({ success: false, error: "العضو غير متصل ولم يفعّل إشعارات المكالمات على جهازه" });
+      }
+
+      const pending = await pool.query(
+        `INSERT INTO pending_calls(caller_id, receiver_id, call_type)
+         VALUES ($1, $2, $3) RETURNING id`,
+        [userId, receiverId, callType]
+      );
+      const callId = pending.rows[0].id;
+      const payload = JSON.stringify({
+        title: "مكالمة واردة — إبراهيم العائلي",
+        body: user.username + (callType === "video" ? " يتصل بك فيديو" : " يتصل بك صوتياً"),
+        callId,
+        callerName: user.username,
+        callType,
+      });
+      const deliveries = await Promise.allSettled(subscriptions.rows.map(async row => {
+        try {
+          await webpush.sendNotification(row.subscription, payload, { TTL: 90, urgency: "high" });
+          return true;
+        } catch (pushError) {
+          if (pushError.statusCode === 404 || pushError.statusCode === 410) {
+            await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [row.id]);
+          }
+          throw pushError;
+        }
+      }));
+      if (!deliveries.some(result => result.status === "fulfilled")) {
+        await pool.query("DELETE FROM pending_calls WHERE id = $1", [callId]);
+        return callback?.({ success: false, error: "تعذر إرسال إشعار المكالمة إلى جهاز العضو" });
+      }
+      callback?.({ success: true, pending: true, callId });
     } catch (err) {
       console.error("Call invite:", err.message);
       callback?.({ success: false, error: "تعذر بدء المكالمة" });
@@ -1408,6 +1475,96 @@ app.post(
 );
 
 // ============================================================
+// WEB PUSH & OFFLINE INCOMING CALLS
+// ============================================================
+
+app.get("/api/push/public-key", authMiddleware, async (req, res) => {
+  try {
+    const result = await pool.query("SELECT public_key FROM push_config WHERE id = TRUE");
+    if (!result.rowCount) return res.status(503).json({ error: "إعداد إشعارات المكالمات غير جاهز" });
+    res.json({ publicKey: result.rows[0].public_key });
+  } catch (err) {
+    res.status(500).json({ error: "تعذر تجهيز إشعارات المكالمات" });
+  }
+});
+
+app.post("/api/push/subscribe", authMiddleware, async (req, res) => {
+  try {
+    const subscription = req.body.subscription;
+    if (!subscription || typeof subscription.endpoint !== "string" || !subscription.keys?.p256dh || !subscription.keys?.auth) {
+      return res.status(400).json({ error: "بيانات الإشعارات غير مكتملة" });
+    }
+    await pool.query(
+      `INSERT INTO push_subscriptions(user_id, endpoint, subscription)
+       VALUES ($1, $2, $3::jsonb)
+       ON CONFLICT(endpoint) DO UPDATE
+       SET user_id = EXCLUDED.user_id,
+           subscription = EXCLUDED.subscription,
+           updated_at = NOW()`,
+      [req.user.id, subscription.endpoint, JSON.stringify(subscription)]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Push subscribe:", err.message);
+    res.status(500).json({ error: "تعذر تفعيل إشعارات المكالمات" });
+  }
+});
+
+app.post("/api/push/unsubscribe", authMiddleware, async (req, res) => {
+  try {
+    const endpoint = String(req.body.endpoint || "");
+    await pool.query("DELETE FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2", [req.user.id, endpoint]);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: "تعذر إيقاف إشعارات المكالمات" });
+  }
+});
+
+app.get("/api/calls/pending", authMiddleware, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT pc.id AS "callId", pc.call_type AS "callType",
+              pc.caller_id AS "callerId", u.username AS "callerName",
+              u.avatar AS "callerAvatar"
+       FROM pending_calls pc
+       JOIN users u ON u.id = pc.caller_id
+       WHERE pc.receiver_id = $1 AND pc.status = 'pending'
+         AND pc.expires_at > NOW()
+       ORDER BY pc.created_at DESC
+       LIMIT 5`,
+      [req.user.id]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Pending calls:", err.message);
+    res.status(500).json({ error: "تعذر تحميل المكالمات الواردة" });
+  }
+});
+
+app.post("/api/calls/respond", authMiddleware, async (req, res) => {
+  try {
+    const callId = String(req.body.callId || "");
+    const accept = Boolean(req.body.accept);
+    if (!isUuid(callId)) return res.status(400).json({ error: "مكالمة غير صالحة" });
+    const result = await pool.query(
+      `SELECT * FROM pending_calls
+       WHERE id = $1 AND receiver_id = $2 AND status = 'pending'
+         AND expires_at > NOW()
+       LIMIT 1`,
+      [callId, req.user.id]
+    );
+    if (!result.rowCount) return res.status(404).json({ error: "انتهت صلاحية المكالمة" });
+    const call = result.rows[0];
+    await pool.query("UPDATE pending_calls SET status = $2 WHERE id = $1", [callId, accept ? "accepted" : "rejected"]);
+    io.to(`user:${call.caller_id}`).emit(accept ? "call:accepted" : "call:rejected", { userId: req.user.id });
+    res.json({ success: true, callerId: call.caller_id });
+  } catch (err) {
+    console.error("Respond pending call:", err.message);
+    res.status(500).json({ error: "تعذر الرد على المكالمة" });
+  }
+});
+
+// ============================================================
 // LIVEKIT TOKENS
 // ============================================================
 
@@ -1560,9 +1717,25 @@ app.use((err, req, res, next) => {
 // START
 // ============================================================
 
+async function ensureWebPushConfig() {
+  let result = await pool.query("SELECT public_key, private_key FROM push_config WHERE id = TRUE");
+  if (!result.rowCount) {
+    const generated = webpush.generateVAPIDKeys();
+    await pool.query(
+      `INSERT INTO push_config(id, public_key, private_key)
+       VALUES (TRUE, $1, $2) ON CONFLICT(id) DO NOTHING`,
+      [generated.publicKey, generated.privateKey]
+    );
+    result = await pool.query("SELECT public_key, private_key FROM push_config WHERE id = TRUE");
+  }
+  const keys = result.rows[0];
+  webpush.setVapidDetails("https://ibrahim-family-chat.onrender.com", keys.public_key, keys.private_key);
+}
+
 async function start() {
   try {
     await initDatabase();
+    await ensureWebPushConfig();
 
     server.listen(PORT, () => {
       console.log("");
@@ -1574,6 +1747,7 @@ async function start() {
       console.log(" Socket.IO: Ready");
       console.log(` Cloudinary: ${cloudinaryReady ? "Ready" : "Not configured"}`);
       console.log(` LiveKit: ${livekitConfigured() ? "Ready" : "Not configured"}`);
+      console.log(" Web Push: Ready");
       console.log("======================================");
       console.log("");
     });
