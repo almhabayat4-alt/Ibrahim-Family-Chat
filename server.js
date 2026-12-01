@@ -1254,6 +1254,44 @@ app.get("/api/messages/:userId", authMiddleware, async (req, res) => {
   }
 });
 
+app.get("/api/messages/:userId/media", authMiddleware, async (req, res) => {
+  try {
+    const otherId = String(req.params.userId || "");
+    if (!isUuid(otherId) || otherId === String(req.user.id)) {
+      return res.status(400).json({ error: "مستخدم غير صالح" });
+    }
+    if (await isBlocked(req.user.id, otherId)) {
+      return res.status(403).json({ error: "المحادثة محظورة" });
+    }
+    if (!(await areFriends(req.user.id, otherId))) {
+      return res.status(403).json({ error: "الوسائط متاحة للأصدقاء فقط" });
+    }
+    const result = await pool.query(
+      `SELECT m.id, m.sender_id, u.username AS sender_name, m.media_url,
+              m.media_type, m.created_at
+       FROM messages m
+       JOIN users u ON u.id = m.sender_id
+       WHERE ((m.sender_id = $1 AND m.receiver_id = $2)
+           OR (m.sender_id = $2 AND m.receiver_id = $1))
+         AND m.media_url IS NOT NULL
+       ORDER BY m.created_at DESC
+       LIMIT 300`,
+      [req.user.id, otherId]
+    );
+    res.json(result.rows.map(row => ({
+      id: row.id,
+      senderId: row.sender_id,
+      senderName: row.sender_name,
+      mediaUrl: row.media_url,
+      mediaType: row.media_type,
+      createdAt: row.created_at,
+    })));
+  } catch (err) {
+    console.error("Private media:", err.message);
+    res.status(500).json({ error: "تعذر تحميل الصور والوسائط المحفوظة" });
+  }
+});
+
 // ============================================================
 // UPLOAD
 // ============================================================
