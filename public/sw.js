@@ -27,13 +27,7 @@ self.addEventListener("push", event => {
     data: { url: "/" }
   };
 
-  event.waitUntil((async () => {
-    const openClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    const visibleClient = openClients.some(client => client.visibilityState === "visible");
-    if (!visibleClient) {
-      await self.registration.showNotification(title, options);
-    }
-  })());
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener("notificationclick", event => {
