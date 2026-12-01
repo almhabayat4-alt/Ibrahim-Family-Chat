@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><meta name="description" content="تطبيق اتصال بدون رقم — دردشة ومكالمات صوتية ومرئية باستخدام رمز العضوية"><link rel="icon" type="image/svg+xml" href="/icon.svg"><title>تطبيق اتصال بدون رقم</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Changa:wght@500;600;700;800&display=swap" rel="stylesheet"><style>
+:root{--bg:#080b18;--panel:#151b30;--line:#ffffff18;--text:#f4f5ff;--muted:#a7aecb;--purple:#9275ff;--cyan:#64e5ed;--danger:#ff6c91;--shadow:0 22px 70px #0007}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,sans-serif;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer;color:inherit}.hidden{display:none!important}.wrap{max-width:1320px;margin:auto;padding:18px}.glass{background:#151b30dd;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:22px}.btn{padding:9px 14px;border-radius:12px;background:#ffffff10;border:1px solid var(--line)}.primary{background:linear-gradient(110deg,#8061ed,#4acbd6);color:#07121d;font-weight:800}.danger{color:#ff92ac}.muted{color:var(--muted)}.small{font-size:12px}.pill{border-radius:99px;padding:4px 10px;background:#8b70f322;color:#c5b9ff}.auth{min-height:100vh;display:grid;place-items:center;padding:18px}.authcard{width:min(430px,100%);padding:28px}.authcard h2{text-align:center}.authcard p{text-align:center;color:var(--muted)}.field{margin:12px 0}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}.field input,.search,.composer input,.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#ffffff0a;color:white}.brand{font-size:20px;font-weight:800;text-align:center;margin-bottom:20px;color:#fff}.brand img{filter:drop-shadow(0 0 12px #35bfff88)}.switch{text-align:center;margin-top:14px;color:var(--muted)}.switch a{color:var(--cyan);cursor:pointer}.topbar{padding:12px 18px;display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px}.layout{display:grid;grid-template-columns:245px 1fr;gap:16px}.sidebar{padding:14px;align-self:start;position:sticky;top:12px}.nav{display:grid;gap:6px}.nav button{text-align:right;padding:11px;border:0;border-radius:12px;background:transparent;color:var(--muted)}.nav button.active,.nav button:hover{background:#9275ff24;color:white}.content{min-width:0}.view{animation:fade .2s}@keyframes fade{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}.viewhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.viewhead h2{margin:0;font-size:20px}.welcome{padding:22px;margin-bottom:14px;background:linear-gradient(120deg,#8062ec44,#39c6d644);border-radius:20px}.welcome h2{margin:0 0 5px}.gridcards,.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.membercard{padding:14px;display:flex;align-items:center;gap:10px}.membercard .info{min-width:0}.membercard strong{display:block}.feature-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chatbox{height:min(65vh,620px);min-height:380px;display:flex;flex-direction:column;overflow:hidden}.chathead{padding:13px;border-bottom:1px solid var(--line)}.chatmessages{padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto;flex:1}.msg{max-width:80%;display:flex}.msg.mine{align-self:flex-start}.msg.other{align-self:flex-end}.bubble{background:#ffffff10;border:1px solid var(--line);padding:10px 13px;border-radius:15px;overflow-wrap:anywhere}.mine .bubble{background:#8062ec33}.msgname{font-size:11px;color:var(--cyan);margin-bottom:3px}.msgtime{font-size:10px;color:var(--muted);margin-top:5px}.composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}.composer input{flex:1;min-width:0}.profile{padding:18px}.empty{text-align:center;padding:20px;color:var(--muted)}.person{padding:7px;border-radius:10px;cursor:pointer}.online{display:inline-block;width:7px;height:7px;border-radius:50%;background:#48df9a;margin:0 6px}.toast{position:fixed;bottom:20px;left:20px;background:#202743;border:1px solid var(--line);padding:12px 16px;border-radius:12px;z-index:30}.profile-save-notice{margin:10px 0 12px;padding:12px 14px;border-radius:12px;font-size:14px;font-weight:700;line-height:1.7;text-align:center;overflow-wrap:anywhere}.profile-save-notice.success{background:#123b2b;color:#baf5d4;border:1px solid #2f9b68}.profile-save-notice.error{background:#4a1d24;color:#ffd4d8;border:1px solid #c65360}#profileSaveButton:disabled{opacity:.7;cursor:wait}.modalback{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:40;padding:16px}.modal{padding:20px;width:min(420px,100%)}.call-videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}.call-videos video,.chat-image{max-width:100%;border-radius:12px}.media-tools{display:flex;gap:8px;padding:0 10px 10px;flex-wrap:wrap}.media-preview{padding:8px 12px;color:var(--muted);font-size:12px}.media-preview img,.media-preview video{max-width:160px;max-height:120px;border-radius:10px}.voice-status{text-align:center;padding:18px}.voice-controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:850px){.layout{grid-template-columns:1fr}.sidebar{position:static}.nav{grid-template-columns:repeat(3,1fr)}.nav button{text-align:center;font-size:12px}}@media(max-width:560px){.wrap{padding:9px}.topbar{padding:10px}.chatbox{height:60vh;min-height:340px}.msg{max-width:94%}.nav{grid-template-columns:repeat(3,1fr)}.nav button{padding:8px}.viewhead h2{font-size:17px}}
+/* YOU royal violet gold */
+:root{--bg:#090414;--panel:#160d2d;--line:#d9b45b66;--text:#fff8ef;--muted:#c5b5dc;--purple:#8b35ff;--cyan:#d9a94e;--shadow:0 18px 60px #000b}
+body{background:radial-gradient(ellipse at 50% -15%,#55208b 0,transparent 43%),radial-gradient(ellipse at 100% 30%,#35105b88 0,transparent 36%),#08030f;color:var(--text)}
+.glass{background:linear-gradient(145deg,#21113f,#10091f);border:1px solid #d9b45b66;box-shadow:0 12px 40px #0009,inset 0 1px #ffffff12;border-radius:22px}
+.btn{border-color:#d9b45b66;background:linear-gradient(145deg,#291746,#160b29)}
+.primary{background:linear-gradient(110deg,#8d32ff,#bd75ff 52%,#e7bd62);color:#160a22;box-shadow:0 0 22px #a34dff55;font-weight:800}
+.auth{background:radial-gradient(ellipse at center,#36105d 0,transparent 65%)}
+.authcard{position:relative;overflow:hidden;padding:30px 26px;border:1px solid #edc66f99;background:linear-gradient(155deg,#25103f,#0b0617 72%);box-shadow:0 0 50px #8b35ff55,0 25px 70px #000b}
+.authcard:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,transparent,#f4d58a,#a13fff,#f4d58a,transparent)}
+.brand{font-size:23px;letter-spacing:.3px;color:#f2cf83;text-shadow:0 0 20px #b77aff66}
+.brand:after{content:"أكثر من مجرد دردشة… إنه عالمك الخاص";display:block;color:#d8c6f0;font-size:12px;font-weight:600;margin-top:8px}
+.authcard h2{font-size:19px;color:#fff2d3;margin-top:24px}.authcard p{font-size:13px}
+.field input,.search,.composer input,.field select{background:#0b0718;border-color:#9e72d866;color:#fff}
+.topbar{background:linear-gradient(100deg,#24113f,#10091e);border-color:#d9b45b88}.topbar strong{color:#f0cf83;font-size:17px}
+.sidebar{background:linear-gradient(180deg,#1c1033,#0d0819)}
+.nav button{color:#ddcdea}.nav button.active,.nav button:hover{background:linear-gradient(100deg,#7c2ce955,#e5b95722);border:1px solid #d9b45b77;color:#ffe8b2}
+.welcome{background:linear-gradient(115deg,#39145fdd,#160d2ddd 58%,#5a2a5b99);border:1px solid #e4bd6b99;box-shadow:inset 0 0 35px #a044ff22}.welcome h2{color:#ffe5a6}
+.profile,.membercard{background:linear-gradient(145deg,#21123c,#10091e);border-color:#c89a4d66}
+.pill{background:#8d35ff2e;color:#f0d6ff;border:1px solid #c48aff55}
+.chatbox{border-color:#c69a55aa;background:linear-gradient(160deg,#130a24,#090512)}
+.bubble{background:#24143b;border-color:#a875d455}.mine .bubble{background:linear-gradient(120deg,#6320a9,#321451);border-color:#c18aff77}.msgtime{color:#c7aee2}
+
+/* YOU reference-inspired premium mobile interface */
+.you-hero{position:relative;overflow:hidden;min-height:255px;padding:18px 20px;margin-bottom:16px;display:grid;grid-template-columns:1fr auto;align-items:center;background:radial-gradient(ellipse at 46% 40%,#7b20e9aa 0,transparent 43%),linear-gradient(125deg,#170628,#080311 60%,#26094b);border:1px solid #e8bd66;box-shadow:0 0 30px #8a28e955,inset 0 0 35px #9b4aff22}
+.you-hero:before,.you-hero:after{content:"";position:absolute;pointer-events:none;border:2px solid #bd7aff66;border-radius:50%;width:310px;height:310px;filter:blur(1px);transform:rotate(-24deg);top:-210px;left:-85px;box-shadow:0 0 24px #b94dff88}
+.you-hero:after{width:240px;height:240px;top:auto;left:auto;right:-140px;bottom:-170px;border-color:#f1ca7955}
+.hero-copy{text-align:center;position:relative;z-index:1}.hero-kicker{font-size:14px;color:#ffe5a1;letter-spacing:2px}.you-logo{font-family:Georgia,serif;font-size:clamp(64px,10vw,104px);font-weight:900;line-height:1;color:#f6d48c;letter-spacing:4px;text-shadow:0 2px 0 #8c4d14,0 5px 0 #5b2b0c,0 0 22px #ffcf68,0 0 42px #a33bff}.crown{display:block;font-size:38px;line-height:1;margin-bottom:-2px;color:#ffdf8c;text-shadow:0 0 15px #ffcf65}.playmark{display:inline-grid;place-items:center;vertical-align:middle;margin:0 -5px;width:.72em;height:.72em;border-radius:50%;font-family:Arial,sans-serif;font-size:.35em;color:#fff;background:linear-gradient(145deg,#b94dff,#5100a5);border:2px solid #f6d48c;box-shadow:0 0 18px #a72dff}.you-by{font-family:Georgia,serif;font-style:italic;font-size:clamp(20px,3vw,30px);color:#f8dfaa;text-shadow:0 0 14px #c78aff}.hero-ribbon{display:inline-block;margin-top:13px;padding:7px 20px;border:1px solid #d9a94e;border-radius:5px 18px;background:linear-gradient(90deg,#43116f,#170525,#43116f);font-size:14px;color:#fff4d7;box-shadow:0 0 18px #9c3cff55}
+.hero-features{position:relative;z-index:1;display:grid;gap:9px;min-width:205px}.hero-features span{border:1px solid #e3bc6d;border-radius:22px;padding:8px 12px;background:#0c061dcc;color:#fff3d5;font-size:13px;white-space:nowrap;box-shadow:0 0 12px #8d39df33}
+.home-shortcuts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 20px}.shortcut{display:grid;justify-items:center;gap:5px;padding:13px 6px;border:1px solid #c99b55;border-radius:16px;background:linear-gradient(145deg,#321452,#12091f);box-shadow:0 7px 20px #0008;color:#f7dfa7}.shortcut span{font-size:27px;filter:drop-shadow(0 0 8px #b95aff)}.shortcut b{font-size:12px;font-weight:700}.home-section-head{display:flex;align-items:center;justify-content:space-between;margin:5px 2px 10px}.home-section-head h2{font-size:18px;color:#f4d38c;margin:0}.text-action{border:0;background:none;color:#dca8ff;font:inherit;font-size:12px}.home-groups{display:grid;gap:9px}.group-tile{width:100%;display:flex;align-items:center;gap:12px;text-align:right;padding:12px 14px;border:1px solid #a879d966;border-radius:17px;background:linear-gradient(110deg,#1d1033,#0d081a);color:#fff;box-shadow:0 8px 22px #0007}.group-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;font-size:25px;background:linear-gradient(145deg,#8d35ff,#3b0870);box-shadow:0 0 17px #9d3dff77;border:1px solid #e0b75e}.group-tile span:nth-child(2){display:grid;gap:2px;flex:1}.group-tile b{font-size:14px}.group-tile small{font-size:11px;color:#c6b4dc}.group-tile i{font-size:24px;color:#e7c16e;font-style:normal}
+@media(max-width:700px){.you-hero{grid-template-columns:1fr;gap:14px;padding:18px 12px;min-height:0}.hero-features{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.hero-features span{white-space:normal;text-align:center;font-size:11px;padding:7px 5px}.you-logo{font-size:76px}.you-by{font-size:23px}.hero-ribbon{font-size:12px;padding:6px 12px}.home-shortcuts{gap:7px}.shortcut{padding:10px 3px}.shortcut span{font-size:24px}.shortcut b{font-size:11px}}
+
+
+/* Full-screen app layout: fixed shell, bottom tabs, only inner screens scroll */
+@media(max-width:850px){
+ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
+ #app.wrap{width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+ #app>.topbar{flex:0 0 56px;margin:0;border-radius:0;padding:6px 12px;border-left:0;border-right:0;border-top:0}
+ #app>.topbar strong{font-size:14px}#app>.topbar img{width:28px!important;height:28px!important}#app>.topbar #connectionState{display:none}
+ .layout{display:flex;flex:1;min-height:0;overflow:hidden;gap:0}
+ .sidebar{position:fixed;z-index:20;bottom:0;left:0;right:0;height:68px;padding:5px 4px calc(5px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;border:0;border-top:1px solid #d9b45b88;background:linear-gradient(90deg,#160b29f7,#25103cf7);box-shadow:0 -8px 28px #0009}
+ .sidebar>hr,.sidebar>.muted,.sidebar>#friendSidebar,.sidebar>#onlineSidebar{display:none!important}
+ .nav{height:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;align-items:center}
+ .nav button{height:52px;padding:3px 1px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center!important;font-size:10px!important;line-height:1.2;border:1px solid transparent}
+ .nav button.active{border-color:#d9b45b77;background:linear-gradient(180deg,#7c2ce955,#e5b95722)}
+ .content{flex:1;min-height:0;overflow:hidden;padding:9px 9px 76px}
+ .view{height:100%;overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px}.view.hidden{display:none!important}
+ .you-hero{min-height:0;height:170px;padding:8px 10px;margin-bottom:8px;grid-template-columns:1fr 126px;gap:6px}
+ .hero-kicker{font-size:9px}.you-logo{font-size:54px}.crown{font-size:22px}.you-by{font-size:16px}.hero-ribbon{font-size:9px;margin-top:6px;padding:4px 6px}
+ .hero-features{min-width:0;gap:5px}.hero-features span{font-size:8px;padding:5px 5px;white-space:normal}
+ .home-shortcuts{margin:7px 0 8px;gap:5px}.shortcut{padding:6px 2px;gap:2px;border-radius:11px}.shortcut span{font-size:19px}.shortcut b{font-size:9px}
+ .home-section-head{margin:2px 2px 5px}.home-section-head h2{font-size:13px}
+ .home-groups{gap:5px}.group-tile{padding:6px 8px;gap:7px;border-radius:12px}.group-icon{width:32px;height:32px;font-size:17px}.group-tile b{font-size:11px}.group-tile small{font-size:9px}
+ .chatbox{height:calc(100% - 48px);min-height:0}
+}
+@media(max-width:390px){.you-hero{height:155px;grid-template-columns:1fr 112px}.you-logo{font-size:48px}.you-by{font-size:14px}.hero-features span{font-size:7px}.nav button{font-size:9px!important}}
+
+
+/* Separate app destinations: home and public chat are independent tabs */
+@media(max-width:850px){
+ .sidebar .nav{display:flex!important;flex-direction:row!important;align-items:stretch!important;justify-content:flex-start!important;gap:4px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important}
+ .sidebar .nav::-webkit-scrollbar{display:none}
+ .sidebar .nav button{flex:0 0 66px!important;min-width:66px!important;height:54px!important;border-radius:11px!important;background:transparent!important;border:1px solid transparent!important}
+ .sidebar .nav button.active{background:linear-gradient(180deg,#7c2ce955,#e5b95722)!important;border-color:#d9b45b77!important}
+ .sidebar .nav button[data-view="home"]:after{content:"الرئيسية"}
+ .sidebar .nav button[data-view="general"]:after{content:"الشات العام"}
+ .sidebar .nav button[data-view="home"],.sidebar .nav button[data-view="general"]{font-size:0!important}
+ .sidebar .nav button[data-view="home"]:before{content:"⌂";font-size:22px;line-height:23px}
+ .sidebar .nav button[data-view="general"]:before{content:"▤";font-size:21px;line-height:23px}
+ .sidebar .nav button[data-view="home"]:after,.sidebar .nav button[data-view="general"]:after{font-size:10px;line-height:14px}
+}
+
+
+/* WhatsApp-like horizontal bottom tab bar */
+@media(max-width:850px){
+ .sidebar{height:70px!important;left:0!important;right:0!important;bottom:0!important;padding:4px 3px calc(4px + env(safe-area-inset-bottom))!important}
+ .sidebar .nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:2px!important;overflow:visible!important;align-items:center!important}
+ .sidebar .nav button{width:100%!important;min-width:0!important;flex:initial!important;height:56px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:3px 0!important;border-radius:10px!important;font-size:10px!important;white-space:nowrap!important}
+ .sidebar .nav button:before,.sidebar .nav button:after{content:none!important}
+ .content{padding-bottom:78px!important}
+}
+
+
+/* مجلس إبراهيم YOU VISION — large gold-framed member avatars */
+.council-title{margin:8px 0 14px;text-align:center;padding:12px 14px;border:2px solid #e8c46c;border-radius:999px;background:linear-gradient(120deg,#241039,#10071d);color:#f7d98f;font-size:clamp(21px,4vw,30px);font-weight:900;text-shadow:0 0 14px #e2b85b88;box-shadow:0 0 18px #b47aff44,inset 0 0 15px #d8ad5522}
+.membercard{min-height:104px;padding:14px 16px;gap:15px;border:1px solid #d9b45b88}
+.membercard .avatar{width:76px;height:76px;min-width:76px;border-radius:50%;display:grid;place-items:center;overflow:hidden;border:3px solid #e6c16a;background:linear-gradient(145deg,#8b35ff,#2a0c4c);color:#fff4cf;font-size:25px;font-weight:800;box-shadow:0 0 0 3px #8e50ce44,0 0 18px #d7a94e55}
+.membercard .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.membercard .info strong{font-size:17px;color:#ffe8b3;cursor:pointer}
+.membercard .info .small{font-size:13px}
+@media(max-width:600px){.membercard{min-height:96px;padding:10px 12px}.membercard .avatar{width:68px;height:68px;min-width:68px;font-size:22px}.membercard .info strong{font-size:16px}.council-title{font-size:21px;padding:10px}}
+
+/* IBRAHIM VISION */
+:root{--bg:#090412;--panel:#1d1030;--purple:#8738bd;--cyan:#e8c56d}
+body{background:radial-gradient(ellipse at 50% -10%,#51236f 0,transparent 48%),#090412}
+.authcard{border:1px solid #edc66f;background:linear-gradient(155deg,#2b1642,#0b0617 78%)}
+.brand{display:grid;justify-items:center;gap:10px;color:#f2cf83}
+.iv-mark{width:118px;height:118px;border:4px solid #edc66f;border-radius:50%;position:relative;display:grid;place-items:center;background:linear-gradient(145deg,#70458f,#1b0c2a);box-shadow:0 0 25px #d9ad5a55;margin-top:32px}
+.iv-mark b{font-size:26px;color:#ffe7a7}
+.iv-crown{position:absolute;top:-45px;left:50%;transform:translateX(-50%);font-size:70px;line-height:1;color:#f7d889;text-shadow:0 0 16px #e6b84e}
+.iv-title{font-size:25px;color:#f5d78f;font-weight:900}
+.iv-online{color:#55df98;font-size:14px}
+.iv-online i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#55df98;margin-left:5px;box-shadow:0 0 9px #55df98}
+.top-brand{color:#f5d78f!important;font-size:20px!important}
+.top-crown{font-size:28px;color:#f5d78f;margin-left:8px}
+#backgroundFile{width:100%;padding:10px;background:#10091c;color:#f4e5bd;border:1px dashed #d9b45b;border-radius:12px}
+.general-presence{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.presence-chip{padding:5px 10px;border:1px solid #d9b45b88;border-radius:30px;background:#32194b;font-size:12px}
+@media(max-width:560px){.iv-title{font-size:21px}.top-brand{font-size:15px!important}}
+
+/* IBRAHIM VISION — BLACK & GOLD UI REFRESH */
+:root{--bg:#070707;--panel:#15130f;--line:#b9913e66;--text:#f7f1e4;--muted:#b8ad96;--purple:#c49a43;--cyan:#e5c16b;--shadow:0 18px 55px #000c}
+html,body{background:#070707;color:var(--text)}
+body{background:radial-gradient(ellipse at 50% -18%,#4b391b66,transparent 46%),linear-gradient(145deg,#080808,#11100d 55%,#050505)}
+.glass,.sidebar,.profile,.membercard{background:linear-gradient(145deg,#1b1914,#0d0d0c 76%);border:1px solid #b9913e70;box-shadow:0 12px 34px #0009,inset 0 1px #f8e4ad0c;border-radius:18px}
+.topbar{background:linear-gradient(100deg,#211b10,#0b0b0a);border:1px solid #d4ad5c99}
+.top-brand,.viewhead h2,.home-section-head h2,.council-title{color:#f1d28a!important}
+.btn{background:linear-gradient(145deg,#242016,#100f0c);border:1px solid #b9913e88;color:#f6e6bd;border-radius:12px}
+.primary{background:linear-gradient(115deg,#9b7128,#e7c979 55%,#a77b2e);color:#17120a;border:1px solid #f5d98d;font-weight:900;box-shadow:0 5px 20px #b9913e30}
+.nav button{color:#d8cbb0;border-radius:12px}
+.nav button.active,.nav button:hover{background:linear-gradient(100deg,#b88b362b,#f2d38c14);border:1px solid #d6ad5e99;color:#ffe8ae}
+.welcome,.you-hero{background:radial-gradient(ellipse at 50% 0,#5c451b66,transparent 55%),linear-gradient(130deg,#1c1912,#090909 68%);border:1px solid #d5ae60;box-shadow:0 12px 35px #000b,inset 0 0 25px #c99b3b12}
+.you-logo,.crown,.you-by,.hero-kicker{color:#f0d28d;text-shadow:0 0 18px #c49a4355}
+.hero-ribbon,.hero-features span,.shortcut,.group-tile,.group-icon{background:linear-gradient(145deg,#282114,#0c0b09);border-color:#c49a43;color:#f4dfac}
+.shortcut span{filter:none}
+.chatbox{background:linear-gradient(160deg,#11100d,#080808);border:1px solid #b9913e88}
+.chathead{border-bottom:1px solid #b9913e55;color:#f1d28a}
+.bubble{background:#211d14;border:1px solid #b9913e55;color:#fff6df}
+.mine .bubble{background:linear-gradient(120deg,#4b3818,#2b2110);border-color:#d6ad5e}
+.msgname{color:#f0d28d}
+.field input,.search,.composer input,.field select,textarea{background:#0b0b09!important;border:1px solid #9e7a3b99!important;color:#fff5dc!important}
+.pill{background:#c49a4320;border:1px solid #c49a4377;color:#f3d994}
+.membercard{background-color:#14120e;background-size:cover;background-position:center}
+.membercard .info strong{color:#f5dda4}
+.avatar{border-color:#d8b35e!important}
+.council-title{background:linear-gradient(100deg,#211a0d,#0a0a09);border-color:#d9b45b}
+.toast,.modal{background:#17140e;border:1px solid #d0a64e;color:#fff0c9}
+.online{background:#4ade91}
+@media(min-width:851px){
+ #app.wrap{max-width:1500px;padding:22px}
+ .layout{grid-template-columns:255px minmax(0,1fr);gap:20px}
+ .sidebar{padding:16px;background:linear-gradient(180deg,#1b1811,#0a0a09)}
+ .nav{gap:9px}.nav button{padding:13px 14px;font-size:14px;border:1px solid transparent}
+ .content{min-width:0}.viewhead{padding:4px 2px 12px;border-bottom:1px solid #b9913e44}
+ .chatbox{height:min(72vh,760px)}
+ .membercard{transition:transform .18s,border-color .18s}
+ .membercard:hover{transform:translateY(-2px);border-color:#edcf83}
+}
+@media(max-width:850px){
+ html,body{width:100%;height:100%;overflow:hidden}
+ #app.wrap{padding:0!important;height:100dvh;max-width:none;display:flex;flex-direction:column}
+ #app>.topbar{height:58px;flex:0 0 58px;margin:0;border-radius:0;border-left:0;border-right:0;border-top:0;padding:6px 11px}
+ .layout{display:flex;flex:1;min-height:0;overflow:hidden}
+ .content{padding:10px 9px 76px!important;min-height:0;overflow:hidden}
+ .view{height:100%;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px}
+ .sidebar{position:fixed!important;z-index:30;left:0;right:0;bottom:0;height:68px!important;padding:4px 3px calc(4px + env(safe-area-inset-bottom))!important;border-radius:16px 16px 0 0;border:0;border-top:1px solid #d5ae60;background:linear-gradient(90deg,#15120c,#080808);box-shadow:0 -8px 26px #000c}
+ .sidebar>hr,.sidebar>.muted,.sidebar>#friendSidebar,.sidebar>#onlineSidebar{display:none!important}
+ .sidebar .nav{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:1px!important;height:100%;align-items:center}
+ .sidebar .nav button{min-width:0!important;width:100%;height:56px!important;padding:3px 0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:0!important;line-height:1;border:1px solid transparent}
+ .sidebar .nav button:before{font-size:18px;line-height:21px}
+ .sidebar .nav button:after{font-size:8px;line-height:12px;content:""}
+ .sidebar .nav button[data-view="home"]:before{content:"⌂"}.sidebar .nav button[data-view="home"]:after{content:"الرئيسية"}
+ .sidebar .nav button[data-view="general"]:before{content:"▤"}.sidebar .nav button[data-view="general"]:after{content:"العام"}
+ .sidebar .nav button[data-view="friends"]:before{content:"♧"}.sidebar .nav button[data-view="friends"]:after{content:"الأصدقاء"}
+ .sidebar .nav button[data-view="blocked"]:before{content:"⊘"}.sidebar .nav button[data-view="blocked"]:after{content:"الحظر"}
+ .sidebar .nav button[data-view="voice"]:before{content:"♫"}.sidebar .nav button[data-view="voice"]:after{content:"الصوت"}
+ .sidebar .nav button[data-view="calls"]:before{content:"☎"}.sidebar .nav button[data-view="calls"]:after{content:"المكالمات"}
+ .sidebar .nav button[data-view="profile"]:before{content:"◉"}.sidebar .nav button[data-view="profile"]:after{content:"ملفي"}
+ .sidebar .nav button[data-view="privacy"]:before{content:"⚙"}.sidebar .nav button[data-view="privacy"]:after{content:"الإعدادات"}
+ .sidebar .nav button.active{background:linear-gradient(180deg,#c49a4333,#c49a430c);border-color:#d5ae6088;color:#ffedbd}
+ .you-hero{height:165px;min-height:0;grid-template-columns:1fr 120px;padding:8px;margin-bottom:8px}
+ .you-logo{font-size:53px}.crown{font-size:22px}.you-by{font-size:16px}.hero-kicker{font-size:9px}.hero-ribbon{font-size:9px;padding:4px 7px;margin-top:5px}
+ .hero-features{min-width:0;gap:5px}.hero-features span{font-size:8px;white-space:normal;padding:5px 3px;text-align:center}
+ .home-shortcuts{margin:7px 0 10px;gap:6px}.shortcut{padding:8px 2px}.shortcut span{font-size:21px}.shortcut b{font-size:9px}
+ .home-section-head h2{font-size:14px}.group-tile{padding:8px 9px}.group-icon{width:38px;height:38px;font-size:20px}
+ .chatbox{height:calc(100% - 46px);min-height:0}
+ .membercard{min-height:82px;padding:9px;gap:10px}
+ .membercard .avatar{width:58px;height:58px;min-width:58px}
+ .membercard .info strong{font-size:14px}
+}
+@media(max-width:390px){.you-hero{height:150px;grid-template-columns:1fr 108px}.you-logo{font-size:48px}.hero-features span{font-size:7px}.sidebar .nav button:before{font-size:16px}.sidebar .nav button:after{font-size:7px}}
+
+
+/* === IV WhatsApp-style black & gold rebuild === */
+:root{--bg:#080807;--panel:#11110f;--line:#9c7a3b66;--text:#f7f0df;--muted:#b7aa8d;--purple:#c49a43;--cyan:#e7c777;--shadow:0 12px 36px #000b}
+html,body{width:100%;height:100%;min-height:100%;margin:0;background:#080807;color:var(--text)}
+body{font-family:Tahoma,Arial,sans-serif;background:radial-gradient(ellipse at 50% -20%,#3a2a1055,transparent 48%),#080807}
+#app.wrap{width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+#app>.topbar{height:68px;flex:0 0 68px;margin:0;padding:8px 22px;border-radius:0;border-width:0 0 1px;background:#11110f;box-shadow:0 4px 20px #0008}
+.topbar strong{font-size:19px!important;color:#f2d58e!important}
+.layout{display:flex;flex:1;min-height:0;overflow:hidden;gap:0}
+.sidebar{width:270px;min-width:240px;position:relative;top:auto;align-self:stretch;overflow-y:auto;padding:15px;border:0;border-left:1px solid var(--line);border-radius:0;background:#10100e;box-shadow:none}
+.nav{display:grid;gap:5px}
+.nav button{padding:13px 14px;text-align:right;border:1px solid transparent;border-radius:11px;color:#d9cfb9;font-size:14px}
+.nav button.active,.nav button:hover{background:#c49a431b;border-color:#c49a4388;color:#ffe5a4}
+.request-count{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:20px;background:#e53935;color:#fff;font:800 11px/18px Arial,sans-serif;text-align:center;box-shadow:0 0 0 2px #10100e;vertical-align:middle}.request-count:not(:empty){display:inline-block}.nav button[data-view="requests"] .request-count{margin-right:5px}
+.content{flex:1;min-width:0;min-height:0;overflow:hidden;padding:0;background:#0b0b09}
+.view{height:100%;min-height:0;overflow-y:auto;padding:20px 22px;overscroll-behavior:contain}
+.viewhead{min-height:48px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #a27c3b55}
+.viewhead h2{font-size:21px;color:#f1d38b}
+.glass,.profile,.membercard{background:#141411;border:1px solid #9c7a3b66;border-radius:14px;box-shadow:0 8px 25px #0007}
+.chatbox{height:calc(100% - 62px);min-height:360px;border-radius:14px;background:#0d0d0b;display:flex;flex-direction:column}
+.chathead{flex:0 0 auto;padding:14px 18px;border-bottom:1px solid #9c7a3b55;color:#f1d38b;background:#15140f}
+.chatmessages{flex:1;min-height:0;overflow-y:auto;padding:18px 20px;background:radial-gradient(ellipse at center,#c49a4308,transparent 70%),#0d0d0b}
+.msg{max-width:min(76%,680px)}
+.bubble{padding:11px 15px;border-radius:13px;background:#1b1a15;border:1px solid #9c7a3b55;color:#fff5df;font-size:15px;line-height:1.6}
+.msg.mine .bubble{background:#3a2d17;border-color:#c49a4388}
+.msgname{color:#f0d18a}.msgtime{color:#b7a77e}
+.composer{flex:0 0 auto;padding:12px;border-top:1px solid #9c7a3b55;background:#12120f}
+.composer input{min-height:46px;border-radius:24px!important;padding:11px 18px!important;background:#080807!important;border:1px solid #80632f!important}
+.composer button{min-width:84px;border-radius:24px}
+.media-tools{padding:0 12px 12px;background:#12120f}
+.btn{border:1px solid #9c7a3b88;background:#201c13;color:#f5dfad;border-radius:10px}
+.primary{background:linear-gradient(120deg,#98702a,#e7c777 55%,#a47a30);color:#171108;border:1px solid #f0d58d}
+.field input,.search,.field select,textarea{background:#090908!important;border:1px solid #80632f!important;color:#fff3d7!important}
+.auth{background:radial-gradient(ellipse at center,#49351455,transparent 60%),#080807}
+.authcard{background:linear-gradient(145deg,#1a1914,#0b0b09);border:1px solid #d3ad60;box-shadow:0 18px 60px #000b}
+.brand,.iv-title{color:#f0d28d!important}
+.iv-mark{background:linear-gradient(145deg,#695126,#17130b);border-color:#e4c477}
+.you-hero,.welcome{background:linear-gradient(125deg,#201b10,#0c0c0a 70%);border:1px solid #b9913e;box-shadow:inset 0 0 28px #c49a4310}
+.you-logo,.crown,.you-by,.hero-kicker{color:#f0d28d}
+.shortcut,.group-tile,.hero-features span,.hero-ribbon{background:linear-gradient(145deg,#211d13,#0d0d0b);border:1px solid #a78342;color:#f4dfac}
+.home-groups{gap:10px}
+.membercard{padding:13px;gap:14px}
+.membercard .avatar{width:72px;height:72px;min-width:72px;border:2px solid #e0bd70}
+.membercard .info strong{font-size:16px;color:#f4dda6}
+.toast{background:#1b1810;border:1px solid #d0a64e;color:#fff0c9}
+.voice-videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.voice-videos video{width:100%;max-height:260px;object-fit:cover;border-radius:14px;border:1px solid #c49a43;background:#000}
+.council-games{margin-top:14px}.game-board{margin-top:12px;padding:14px;border:1px solid #9c7a3b66;border-radius:14px;background:#0b0b09}.game-board strong{color:#f1d28a}.game-board p{font-size:17px;color:#fff1cb}.game-board input{min-width:130px;padding:10px;border-radius:10px;background:#080807;color:#fff;border:1px solid #9c7a3b}
+@media(max-width:850px){
+ html,body{overflow:hidden}
+ #app.wrap{height:100dvh}
+ #app>.topbar{height:58px;flex-basis:58px;padding:6px 12px}
+ #app>.topbar strong{font-size:14px!important}
+ .layout{display:flex;flex-direction:column}
+ .sidebar{position:fixed!important;z-index:30;left:0;right:0;bottom:0;width:100%;min-width:0;height:72px;padding:4px 3px calc(4px + env(safe-area-inset-bottom));border:0;border-top:1px solid #c49a43;background:#10100e;box-shadow:0 -6px 24px #000b}
+ .sidebar>hr,.sidebar>.muted,.sidebar>#friendSidebar,.sidebar>#onlineSidebar{display:none!important}
+ .sidebar .nav{height:100%;display:flex;flex-direction:row;gap:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+ .sidebar .nav::-webkit-scrollbar{display:none}
+ .sidebar .nav button{flex:1 0 66px;min-width:66px;height:60px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font-size:10px;white-space:nowrap}
+ .content{flex:1;min-height:0;padding:0 0 78px;overflow:hidden}
+ .view{height:100%;padding:12px 10px 16px;overflow-y:auto}
+ .viewhead{margin-bottom:10px;padding-bottom:9px}
+ .viewhead h2{font-size:17px}
+ .chatbox{height:calc(100% - 52px);min-height:0;border-radius:11px}
+ .chathead{padding:10px 12px;font-size:13px}
+ .chatmessages{padding:12px 10px}
+ .msg{max-width:90%}
+ .bubble{font-size:14px;padding:9px 12px}
+ .composer{padding:8px;gap:6px}
+ .composer button{min-width:66px;padding:8px}
+ .media-tools{padding:0 8px 8px}
+ .you-hero{height:155px;min-height:0;grid-template-columns:1fr 112px;padding:8px;margin-bottom:9px}
+ .you-logo{font-size:48px}.crown{font-size:21px}.you-by{font-size:15px}.hero-kicker{font-size:9px}
+ .hero-ribbon{font-size:9px;padding:4px 6px;margin-top:5px}
+ .hero-features{min-width:0;gap:5px}.hero-features span{font-size:8px;white-space:normal;padding:5px 3px;text-align:center}
+ .home-shortcuts{margin:8px 0 12px;gap:6px}.shortcut{padding:8px 2px}.shortcut span{font-size:20px}.shortcut b{font-size:10px}
+ .membercard{min-height:82px;padding:9px;gap:10px}.membercard .avatar{width:58px;height:58px;min-width:58px}
+}
+@media(max-width:390px){.sidebar .nav button{flex-basis:58px;min-width:58px;font-size:9px}.you-hero{grid-template-columns:1fr 100px}.you-logo{font-size:43px}.hero-features span{font-size:7px}}
+
+
+/* Ibrahim Family chat refinements */
+.family-welcome{padding:14px 18px;margin:0 0 14px;border:1px solid #d9b45b;border-radius:16px;background:linear-gradient(110deg,#25102f,#110a1c 65%,#39230d);color:#ffe2a0;font-size:clamp(19px,3vw,27px);font-weight:900;text-align:center;box-shadow:0 8px 28px #0008}
+.family-welcome span{display:block;margin-top:3px;color:#e7c777;font-size:12px;font-weight:600}
+.private-chatbox{height:calc(100% - 52px);min-height:390px}
+.private-chathead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 13px;border-bottom:1px solid #d9b45b66;background:linear-gradient(100deg,#10091b,#28153b)}
+.friend-head-profile{display:flex;align-items:center;gap:10px;min-width:0;padding:0;border:0;background:none;text-align:right;color:inherit}
+.friend-head-profile .avatar{width:44px;height:44px;min-width:44px;border:2px solid #e3c274;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#3a2351;font-weight:900}
+.friend-head-profile .avatar img{width:100%;height:100%;object-fit:cover}
+.friend-head-profile strong,.friend-head-profile small{display:block}
+.friend-head-profile strong{font-size:15px;color:#ffe2a0}
+.friend-head-profile small{font-size:10px;color:#cdbbdc;margin-top:2px}
+.private-call-actions{display:flex;gap:8px;direction:ltr}
+.call-icon{width:40px;height:40px;border-radius:50%;border:1px solid #d9b45b;background:linear-gradient(145deg,#493014,#1a1023);color:#ffe3a1;font-size:20px;display:grid;place-items:center}
+.call-icon.video{background:linear-gradient(145deg,#6c2690,#241033)}
+.friend-row .info{flex:1}
+.friend-avatar-button,.friend-name-button{border:0;padding:0;background:none;color:inherit;text-align:right}
+.friend-avatar-button .avatar{width:66px;height:66px;min-width:66px;border-radius:50%;overflow:hidden;border:2px solid #d9b45b}
+.friend-avatar-button .avatar img{width:100%;height:100%;object-fit:cover}
+.friend-name-button{font-weight:900;font-size:16px;color:#f5d995}
+.profile-background-preview{height:115px;margin:10px 0;border:1px solid #d9b45b66;border-radius:14px;background-size:cover;background-position:center;background-color:#10091b}
+.friend-profile-modal{position:relative;max-height:90dvh;overflow:auto}
+.modal-close{position:absolute;top:10px;left:10px;z-index:2;border:1px solid #d9b45b;background:#160d20;color:#ffe3a1;border-radius:50%;width:34px;height:34px}
+.friend-profile-cover{height:125px;border-radius:14px;background-color:#130b20;background-size:cover;background-position:center;border:1px solid #d9b45b66}
+.friend-profile-main{text-align:center;padding:0 8px 8px}
+.friend-profile-main>.avatar{width:88px;height:88px;margin:-42px auto 8px;border-radius:50%;border:3px solid #f0d18a;background:#241333;position:relative;overflow:hidden;display:grid;place-items:center;font-size:26px}
+.friend-profile-main>.avatar img{width:100%;height:100%;object-fit:cover}
+.friend-profile-main h2{margin:5px 0;color:#ffe1a0}
+.friend-profile-main .member-number{display:inline-block;color:#e7c777;letter-spacing:2px}
+.friend-profile-main p{color:#d5c5df;white-space:pre-wrap}
+.gallery-modal{width:min(720px,100%);max-height:88dvh;overflow:auto}
+.gallery-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gallery-head h3{margin:0;color:#f3d38d}
+.friend-media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:9px;margin-top:14px}
+.saved-photo{padding:0;overflow:hidden;border:1px solid #cba35c;border-radius:12px;background:#10091b;color:#f6e4bd;text-align:right}
+.saved-photo img{display:block;width:100%;height:115px;object-fit:cover}
+.saved-photo small{display:block;padding:5px;font-size:10px}
+.friend-media-grid video{width:100%;height:130px;object-fit:cover;border-radius:12px;background:#000}
+.image-viewer{width:min(94vw,900px);max-height:94dvh;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.image-viewer img{max-width:100%;max-height:82dvh;object-fit:contain;align-self:center}
+@media(max-width:850px){.private-chatbox{height:calc(100% - 42px);min-height:0}.private-chathead{padding:7px 9px}.call-icon{width:37px;height:37px}.friend-avatar-button .avatar{width:56px;height:56px;min-width:56px}.family-welcome{margin-bottom:9px;padding:11px;font-size:19px}}
+
+.private-back{width:34px;height:38px;flex:0 0 34px;border:1px solid #d9b45b77;border-radius:10px;background:#1a1026;color:#ffe3a1;font-size:27px;line-height:1}.private-chathead{direction:rtl}
+#privatePanel{height:70vh;margin-top:0!important}.private-chatbox{height:100%;min-height:390px}
+@media(max-width:850px){#privatePanel{height:100%;min-height:0}.private-chatbox{height:100%;min-height:0}}
+
+/* White WhatsApp-like vertical contact app */
+:root{--bg:#f6f7f8;--panel:#fff;--line:#e8eaed;--text:#202124;--muted:#707780;--purple:#168c74;--cyan:#168c74;--shadow:0 2px 12px #0000000b}
+html,body{background:#f6f7f8!important;color:#202124!important;font-family:Cairo,Arial,sans-serif}
+#app.wrap{width:100%;max-width:900px;height:100dvh;min-height:0;margin:0 auto;padding:0;display:flex;flex-direction:column;overflow:hidden;background:#fff}
+#app>.topbar{height:58px;flex:0 0 58px;margin:0;padding:8px 16px;background:#fff;border:0;border-bottom:1px solid #eceff1;border-radius:0;box-shadow:none}
+#app>.topbar strong,.top-brand{color:#168c74!important;font-size:18px!important}
+.layout{display:flex;flex:1;min-height:0;overflow:hidden;gap:0}
+.sidebar{position:fixed!important;z-index:50;left:0;right:0;bottom:0;width:100%;min-width:0;height:68px!important;padding:5px 8px calc(5px + env(safe-area-inset-bottom))!important;border:0;border-top:1px solid #e8eaed;border-radius:0;background:#fff;box-shadow:0 -2px 12px #0000000a}
+.sidebar>hr,.sidebar>.muted,.sidebar>#friendSidebar,.sidebar>#onlineSidebar{display:none!important}
+.sidebar .nav{height:100%;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;align-items:center}
+.sidebar .nav button{height:56px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#687078!important;font-size:11px!important}
+.sidebar .nav button[data-view="profile"]{grid-column:4;grid-row:1}
+.sidebar .nav button[data-view="requests"]{grid-column:3;grid-row:1}
+.sidebar .nav button[data-view="calls"]{grid-column:2;grid-row:1}
+.sidebar .nav button[data-view="friends"]{grid-column:1;grid-row:1}
+.sidebar .nav button[data-view="profile"]:before{content:"♙";font-size:23px;line-height:25px}
+.sidebar .nav button[data-view="calls"]:before{content:"☎";font-size:22px;line-height:25px}
+.sidebar .nav button[data-view="friends"]:before{content:"●";font-size:21px;line-height:25px}
+  .sidebar .nav button[data-view="requests"]:before{content:"🤝";font-size:19px;line-height:25px}.sidebar .nav button[data-view="requests"]{font-size:10px!important;white-space:nowrap}
+.sidebar .nav button.active{color:#168c74!important;background:#e9f5f2!important}
+.content{flex:1;min-width:0;min-height:0;overflow:hidden;padding:0 0 72px!important;background:#fff}
+.view{height:100%;min-height:0;overflow-y:auto;padding:14px 14px 18px!important;background:#fff;overscroll-behavior:contain}
+#homeView,#generalView,#blockedView,#voiceView,#privacyView{display:none!important}
+#friendsView{display:block!important}#friendsView.hidden{display:none!important}
+.viewhead{margin:8px 2px 14px;padding:0 0 8px;border:0}
+.viewhead h2{font-size:21px!important;color:#202124!important}
+.glass,.profile,.membercard{background:#fff!important;border:1px solid #edf0f2!important;border-radius:14px!important;box-shadow:0 2px 10px #00000008!important;color:#202124!important}
+#friendsView .profile{padding:12px 0!important;border:0!important;box-shadow:none!important}
+#friendsView #requestsCard{display:none!important}
+#friendsList{display:flex;flex-direction:column;gap:0!important}
+#friendsList .friend-row{min-height:76px;padding:10px 4px!important;border:0!important;border-bottom:1px solid #eff1f2!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}
+#friendsList .friend-row .avatar{width:54px!important;height:54px!important;min-width:54px!important;border:0!important;background:#d9eee8!important;color:#168c74!important;box-shadow:none!important}
+#friendsList .friend-row .info{flex:1;min-width:0}
+#friendsList .friend-row .info strong,#friendsList .friend-name-button{font-size:16px!important;color:#202124!important;font-weight:700}
+#friendsList .friend-row .muted{font-size:12px;color:#8a9299!important}
+#friendsList .feature-actions{margin-top:4px!important}
+#friendsList .feature-actions .btn{display:none!important}
+#friendsList .feature-actions [data-open-chat]{display:inline-flex!important;padding:0!important;border:0!important;background:transparent!important;color:#168c74!important;font-size:12px!important}
+.friend-name-button,.friend-avatar-button{background:none;border:0;padding:0;text-align:right}
+.contact-search-wrap{height:48px;display:flex;align-items:center;gap:9px;padding:0 13px;margin:2px 0 16px;border:1px solid #edf0f2;border-radius:13px;background:#f5f6f7}
+.contact-search-wrap input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:#202124!important;font-size:15px!important}
+.contact-search-icon{font-size:24px;color:#8b9299}
+.contact-add{width:34px;height:34px;border:0;border-radius:50%;background:#168c74;color:white;font-size:24px;line-height:1}
+.empty{padding:38px 15px!important;color:#8a9299!important;text-align:center}
+#privatePanel{position:absolute!important;inset:58px 0 68px!important;margin:0!important;padding:0!important;background:#fff;z-index:5}
+.private-chatbox{height:100%!important;min-height:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#efeae2!important}
+.private-chathead{background:#fff!important;border-bottom:1px solid #e8eaed!important;color:#202124!important}
+#privateHeadName{color:#202124!important}#privateHeadStatus{color:#7a838a!important}
+#privateMessages{background:#efeae2!important;padding:14px!important}
+#privateMessages .bubble{background:#fff!important;color:#202124!important;border:0!important;border-radius:12px!important;box-shadow:0 1px 2px #0000000d}
+#privateMessages .msg.mine .bubble{background:#d9fdd3!important}
+#privateMessages .msgtime{color:#8b9299!important}
+#privateForm{background:#fff!important;border-top:1px solid #e8eaed!important}
+#privateInput{background:#f5f6f7!important;color:#202124!important;border:0!important}
+#privateForm .btn{background:#168c74!important;color:#fff!important;border:0!important}
+#privatePanel .media-tools{background:#fff!important}
+#privatePanel .btn{background:#f5f6f7!important;color:#168c74!important;border:1px solid #e5e8ea!important}
+#callsView,#profileView{background:#fff!important}
+#callsView .membercard{padding:12px!important}
+#profileView .profile{padding:16px!important;margin-bottom:12px}
+#profileView h3,#profileView label{color:#30363b!important}
+#profileView input,#profileView textarea{background:#f7f8f9!important;color:#202124!important;border:1px solid #e3e7e9!important}
+#profileView .btn{background:#f2f5f5!important;color:#168c74!important;border:1px solid #dce6e3!important}
+#profileView .primary{background:#168c74!important;color:#fff!important}
+#memberNumberSearch{background:#f6f7f8!important;color:#202124!important;border:1px solid #e1e5e7!important}
+.toast{background:#202124!important;color:white!important}
+@media(min-width:851px){#app.wrap{height:100dvh}.view{max-width:760px;margin:0 auto;width:100%}}
+
+#friendsList .feature-actions [data-rename-contact]{display:inline-flex!important;padding:0 6px!important;border:0!important;background:transparent!important;color:#168c74!important;font-size:12px!important}
+
+/* Header: international service label replaces logout control */
+.international-service{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:112px;max-width:126px;min-height:25px;padding:4px 7px;border:1px solid #d9b45b;border-radius:5px;background:linear-gradient(135deg,#21180b,#090909);color:#e8c875;font-family:inherit;font-size:9px;font-weight:600;line-height:1.2;text-align:center;white-space:nowrap;box-shadow:0 0 8px #d9b45b22}
+@media(max-width:560px){.international-service{min-width:100px;max-width:108px;min-height:23px;padding:3px 5px;font-size:8px}}
+
+</style>
+<style id="ibrahim-bold-font">
+/* Ibrahim International — extra-bold Arabic typography */
+body,body *,button,input,select,textarea{font-family:'Changa',sans-serif!important}
+body{font-size:19px;font-weight:700}
+button{font-size:17px;font-weight:800}
+.nav button{font-size:15px!important;font-weight:800}
+.viewhead h2,.welcome h2,.authcard h2,.profile h3,.brand,.topbar strong,.group-tile b,.shortcut b,.membercard strong{font-weight:800!important}
+.viewhead h2{font-size:24px!important}
+.bubble{font-size:19px;font-weight:700}
+.msgname{font-size:14px;font-weight:800}
+.msgtime,.small,.muted.small{font-size:13px;font-weight:600}
+.field label{font-size:15px;font-weight:800}
+input,textarea,select{font-size:17px;font-weight:700}
+#myUserNumber{font-family:'Changa',sans-serif!important;font-size:38px!important;font-weight:900!important;letter-spacing:3px!important}
+@media(max-width:560px){body{font-size:18px}.nav button{font-size:13px!important}.viewhead h2{font-size:22px!important}.bubble{font-size:18px}#myUserNumber{font-size:36px!important}}
+</style>
+
+<style id="profile-scroll-settings">#profileView{height:100%;min-height:0;overflow-y:auto!important;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}#profileView .profile{overflow:visible}#profileView #ringtoneSelect{width:100%;min-height:48px;padding:10px;border-radius:12px;font-size:17px;font-weight:700}</style><style id="avatar-profile-editor-style">.avatar-profile-editor{text-align:center;padding:8px 0 16px}.my-avatar-button{position:relative;width:116px;height:116px;border-radius:50%;padding:0;border:3px solid #d8b35e;background:linear-gradient(145deg,#3b3322,#111);box-shadow:0 0 0 5px #c49a4322,0 8px 24px #0008;overflow:visible;margin:10px auto;display:grid;place-items:center}.my-avatar-preview{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:48px;background:#211d14}.my-avatar-preview img{width:100%;height:100%;object-fit:cover;border-radius:50%}.avatar-camera-icon{position:absolute;bottom:0;right:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#c49a43;color:#080807;border:2px solid #f0d58d;font-size:17px}.avatar-profile-editor p{max-width:340px;margin:8px auto}</style><style id="compact-app-header">
+#app>.topbar.app-topbar{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:54px;padding:5px 10px!important;background:#fff!important;border:0!important;border-bottom:1px solid #e8eeee!important;box-shadow:none!important;border-radius:0!important;margin:0!important;direction:rtl}
+.app-topbar .header-profile-button{grid-column:1;justify-self:start;width:108px;height:38px;padding:2px;border:1px solid #d5b45f;border-radius:9px;background:linear-gradient(135deg,#fffdf6,#f2ead6);box-shadow:0 2px 7px #8e743022;display:grid;place-items:center;cursor:pointer}
+.header-brand-square{width:100%;height:100%;border-radius:6px;border:1px solid #c7a34c;background:linear-gradient(145deg,#263d36,#14251f);color:#f4d47c;display:flex;align-items:center;justify-content:center;gap:5px;direction:rtl;white-space:nowrap}
+.header-brand-square b{font-family:Changa,sans-serif;font-size:15px;font-weight:900;line-height:1}
+.header-brand-square small{font-family:Arial,sans-serif;font-size:11px;font-weight:900;letter-spacing:1px;color:#fff1c5;line-height:1}
+.app-topbar .header-user{grid-column:2;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;flex-direction:column;text-align:center}
+.app-topbar #myName{font-size:14px!important;font-weight:800;color:#263b36;white-space:nowrap;max-width:45vw;overflow:hidden;text-overflow:ellipsis}
+.app-topbar #connectionState{font-size:8px;padding:0 6px;background:#e9f5f1;color:#168c74}
+.app-topbar .header-logout{grid-column:3;justify-self:end;padding:5px 10px;border:1px solid #f1d8dc;background:#fff5f6;color:#c64d5c;font-size:12px;border-radius:9px}
+@media(max-width:560px){#app>.topbar.app-topbar{min-height:48px}.app-topbar .header-profile-button{width:96px;height:34px}.header-brand-square b{font-size:14px}.header-brand-square small{font-size:10px}.app-topbar #myName{font-size:13px!important}}
+
+/* Android WebView scrolling and video-call improvements */
+@media(max-width:850px){
+ html,body{height:100%;min-height:100%;overflow:hidden}
+ #app.wrap{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+ .layout{flex:1 1 auto;min-height:0;overflow:hidden}
+ .content{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden;padding-bottom:78px!important}
+ .view:not(.hidden){display:block;flex:1 1 auto;height:auto;min-height:0;max-height:100%;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+ #profileView{padding-bottom:calc(80px + env(safe-area-inset-bottom))!important}
+ #profileView .profile{overflow:visible}
+ #membersView{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+ .chatbox.private-chatbox{height:calc(100% - 48px);min-height:0}
+ .private-chatbox .chatmessages{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .friend-profile-modal,.gallery-modal{max-height:calc(100vh - 24px);overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+}
+#callPanel.call-panel-active{position:fixed!important;inset:12px!important;z-index:10050!important;margin:0!important;max-height:calc(100vh - 24px);overflow-y:auto!important;overscroll-behavior:contain;box-shadow:0 18px 80px #000e;background:linear-gradient(145deg,#21113f,#10091f)}
+#callPanel.call-panel-active.hidden{display:none!important}
+#callPanel .call-stage-tools{display:flex;justify-content:flex-end;gap:8px;margin:5px 0}
+#callPanel .call-videos{position:relative;min-height:220px}
+#callPanel .call-videos video{width:100%;max-height:72vh;object-fit:contain;background:#050505;border-radius:16px}
+#callPanel .call-videos video.local-video{position:absolute;right:12px;top:12px;width:25%;height:auto;max-height:170px;aspect-ratio:3/4;object-fit:cover;z-index:3;border:2px solid #e7c777;border-radius:14px}
+#callPanel.call-expanded{inset:0!important;max-height:100vh;border-radius:0;padding:12px}
+#callPanel.call-expanded .call-videos video.remote-video{max-height:86vh}
+.member-add-button{width:38px;height:38px;min-width:38px;padding:0!important;border-radius:50%!important;font-size:24px!important;line-height:1}
+.contact-add{font-size:26px!important}
+.contact-add-hint{display:block;margin:3px 10px 9px;text-align:right;font-size:11px;color:#8a7650}
+ .logout-profile-card{margin-top:14px!important;margin-bottom:28px!important;padding:16px!important;border:1px solid #f0d4d8!important}.logout-profile-button{width:100%;min-height:46px;background:#fff0f1!important;border:1px solid #e7aeb5!important;color:#b42332!important;font-weight:800!important;border-radius:12px!important}
+
+/* Full-screen WhatsApp-style private calling UI */
+.call-overlay{position:fixed!important;inset:0!important;z-index:10060!important;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#2b1b42,#08070d 72%);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 20px);}
+.call-overlay.hidden{display:none!important}.call-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;direction:ltr;z-index:4}.call-identity{display:flex;align-items:center;gap:10px;direction:rtl;min-width:0}.call-peer-avatar{width:42px;height:42px;min-width:42px;border-radius:50%;overflow:hidden;border:1px solid #ffffff55;display:grid;place-items:center;background:#39234e}.call-peer-avatar img,.call-audio-avatar img,.incoming-avatar img{width:100%;height:100%;object-fit:cover}.call-identity h3{font-size:16px;margin:0 0 3px}.call-type-label{font-size:11px;color:#d0c5db}.call-expand{width:34px;height:34px;border-radius:50%;border:1px solid #ffffff55;background:#ffffff20;color:#fff;font-size:19px;display:grid;place-items:center}.call-videos{position:absolute!important;inset:0!important;display:block!important;min-height:0!important;z-index:1;background:#09070d}.call-videos video.remote-video{position:absolute;inset:0;width:100%;height:100%;max-height:none!important;object-fit:cover!important;border-radius:0!important;background:#09070d}.call-videos video.local-video{position:absolute;right:18px;top:74px;width:clamp(92px,25vw,150px);height:clamp(125px,30vh,205px);max-height:none!important;aspect-ratio:3/4;object-fit:cover;z-index:3;border:2px solid #ffffffaa;border-radius:16px}.call-audio-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;background:radial-gradient(circle,#352344,#100c18 65%);z-index:2}.call-audio-fallback.hidden{display:none!important}.call-audio-avatar{width:clamp(105px,28vw,150px);height:clamp(105px,28vw,150px);border-radius:50%;overflow:hidden;border:3px solid #d9b45b;display:grid;place-items:center;background:#39234e;font-size:44px;box-shadow:0 0 35px #d9b45b33}.call-audio-fallback strong{font-size:21px}.call-audio-fallback small{color:#d1c4df}.call-controls{position:relative;z-index:5;display:flex;justify-content:center;align-items:center;gap:18px;padding:12px 0}.call-control{width:54px;height:54px;border:0;border-radius:50%;display:grid;place-items:center;background:#ffffff26;color:white;font-size:23px;box-shadow:0 5px 20px #0006}.call-control.is-off{background:#665d69}.call-control.call-end{background:#e53945;color:white;width:62px;height:62px;font-size:27px;transform:rotate(135deg)}
+.call-overlay.call-compact{inset:auto!important;width:min(390px,calc(100vw - 24px));height:min(680px,calc(100dvh - 36px));left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%);border:1px solid #d9b45b;border-radius:22px;padding:12px;box-shadow:0 18px 80px #000e}.call-overlay.call-compact .call-videos{border-radius:18px!important;overflow:hidden}.call-overlay.call-compact .call-videos video.remote-video{border-radius:18px!important}.call-overlay.call-compact .call-videos video.local-video{top:62px;right:10px;width:90px;height:120px}.call-overlay.call-compact .call-controls{padding-bottom:6px}
+.incoming-call-backdrop{z-index:10070!important;background:#05030bdc!important;backdrop-filter:blur(12px)}.incoming-call-card{width:min(360px,100%);padding:30px 22px 24px;border:1px solid #d9b45b99;border-radius:28px;text-align:center;background:linear-gradient(160deg,#28133e,#0d0916);box-shadow:0 20px 80px #000c}.incoming-avatar{width:112px;height:112px;margin:0 auto 16px;border:3px solid #e2c477;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#39234e;font-size:38px}.incoming-call-card h3{font-size:23px;margin:8px 0;color:#ffe5a4}.incoming-call-card p{color:#e2d8eb;margin:0 0 25px}.incoming-call-card small{display:block;margin-top:20px;color:#bda9cf}.incoming-call-actions{display:flex;justify-content:center;gap:34px;direction:ltr}.incoming-action{width:62px;height:62px;border:0;border-radius:50%;color:#fff;font-size:27px;box-shadow:0 7px 25px #0008}.incoming-action.reject{background:#e53945;transform:rotate(135deg)}.incoming-action.accept{background:#20b85a;transform:rotate(-45deg)}
+@media(max-width:560px){.call-overlay{padding-left:10px;padding-right:10px}.call-controls{gap:22px}.call-control{width:52px;height:52px}.call-overlay.call-compact{height:min(620px,calc(100dvh - 24px))}}
+
+/* Call controls refresh + reliable minimize/restore */
+.call-overlay .call-topbar{position:relative;z-index:8;flex:0 0 auto;padding:4px 2px}
+.call-overlay .call-controls{position:absolute;z-index:9;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;justify-content:center;align-items:center;gap:22px;padding:12px 16px}
+.call-overlay .call-control{width:56px;height:56px;border:1px solid #ffffff45;background:rgba(255,255,255,.20);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 28px #0007;color:#fff;font-size:20px;transition:transform .18s ease,background .18s ease}
+.call-overlay .call-control:active{transform:scale(.93)}
+.call-overlay .call-control svg,.call-overlay .call-expand svg{width:23px;height:23px;display:block}
+.call-overlay .call-control.is-off{background:rgba(130,110,140,.48);border-color:#ffffff55}
+.call-overlay .call-control.call-end{width:64px;height:64px;background:#e53945;border-color:#ff9aa1;color:#fff;transform:none}
+.call-overlay .call-control.call-end svg{transform:rotate(135deg);width:27px;height:27px}
+.call-overlay .call-expand{width:40px;height:40px;background:rgba(255,255,255,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer}
+.call-overlay.call-minimized{inset:auto!important;left:auto!important;right:14px!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 16px)!important;width:min(250px,calc(100vw - 28px))!important;height:78px!important;min-height:78px!important;max-height:78px!important;transform:none!important;border:1px solid #ffffff55;border-radius:20px!important;padding:10px 12px!important;background:rgba(28,18,43,.91)!important;box-shadow:0 12px 42px #000b;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);justify-content:center;cursor:pointer}
+.call-overlay.call-minimized .call-videos,.call-overlay.call-minimized .call-controls{display:none!important}
+.call-overlay.call-minimized .call-topbar{width:100%;height:100%;align-items:center}
+.call-overlay.call-minimized .call-identity{flex:1;min-width:0}
+.call-overlay.call-minimized .call-identity h3{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.call-overlay.call-minimized .call-type-label{font-size:10px}
+.call-overlay.call-minimized .call-peer-avatar{width:44px;height:44px;min-width:44px}
+.call-overlay.call-minimized .call-expand{width:42px;height:42px;flex:0 0 42px}
+@media(max-width:560px){.call-overlay .call-controls{bottom:calc(env(safe-area-inset-bottom) + 22px);gap:20px}.call-overlay .call-control{width:54px;height:54px}.call-overlay .call-control.call-end{width:62px;height:62px}}
+
+#callPanel.call-panel-active.call-minimized{position:fixed!important;inset:auto!important;left:auto!important;right:14px!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 16px)!important;width:min(250px,calc(100vw - 28px))!important;height:78px!important;min-height:78px!important;max-height:78px!important;overflow:hidden!important}
+
+/* وصل: glass call controls and lightweight visual effects */
+.call-effects-row{position:relative;z-index:6;display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin:0 auto 2px;padding:9px 12px;border:1px solid #ffffff30;border-radius:22px;background:rgba(18,15,24,.62);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 32px #0008;width:max-content;max-width:100%}
+.call-effects-row .call-control{width:43px;height:43px;font-size:19px;background:rgba(255,255,255,.14);border:1px solid #ffffff25;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.call-filter{height:40px;max-width:118px;padding:0 8px;border:1px solid #ffffff35;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;font-size:12px;outline:none}.call-filter option{background:#20182a;color:#fff}
+.call-controls{gap:15px;padding:10px 0 4px}.call-controls .call-control{border:1px solid #ffffff28;background:rgba(255,255,255,.16);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
+.call-controls .call-control.call-end{background:#e53945;border-color:#ff8b91}
+.call-reaction-toast{position:absolute;z-index:7;top:24%;left:50%;transform:translateX(-50%);font-size:44px;pointer-events:none;text-shadow:0 5px 18px #000b;min-height:48px}
+.call-videos video.filter-soft{filter:brightness(1.08) saturate(.9) contrast(.94)}.call-videos video.filter-warm{filter:sepia(.22) saturate(1.25) hue-rotate(-8deg)}.call-videos video.filter-mono{filter:grayscale(1)}.call-videos video.filter-vivid{filter:saturate(1.45) contrast(1.08)}
+.call-overlay.call-minimized .call-effects-row{display:none!important}
+@media(max-width:560px){.call-effects-row{gap:7px;padding:7px 9px}.call-effects-row .call-control{width:39px;height:39px}.call-filter{max-width:104px;height:38px}}
+
+.push-status{display:block!important;margin:12px 0 10px;padding:12px 14px;border-radius:13px;font-size:13px;line-height:1.8;font-weight:700;position:relative;z-index:2;scroll-margin:24px}.push-status.info{background:rgba(120,140,170,.14);border:1px solid rgba(150,170,200,.32);color:var(--text,#fff)}.push-status.success{background:rgba(22,163,74,.16);border:1px solid rgba(34,197,94,.55);color:#25c56a}.push-status.warning{background:rgba(217,145,20,.15);border:1px solid rgba(245,180,50,.5);color:#f4c15c}.push-status.error{background:rgba(220,38,38,.14);border:1px solid rgba(248,113,113,.5);color:#ff8585}#pushSettingsCard{overflow:visible}#enablePushNotificationsButton:disabled{opacity:.7;cursor:wait}
+</style></head><body>
+<section id="auth" class="auth"><div class="glass authcard"><div class="brand"><div class="iv-mark"><span class="iv-crown">♛</span><b>إبراهيم</b></div><div class="iv-title">مجلس إبراهيم فيجن</div><div class="iv-online"><i></i> تواصل بلا حدود</div></div><h2>مرحباً بك في مجلس إبراهيم فيجن</h2><p id="authIntro">سجّل الدخول باسم المستخدم وكلمة المرور</p><form id="authForm"><div class="field"><label>اسم المستخدم</label><input id="username" required minlength="3" maxlength="24" autocomplete="username"></div><div class="field"><label>كلمة المرور <span class="muted">— احفظها لتتمكن من الدخول لاحقاً</span></label><input id="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password"></div><button id="authSubmit" class="btn primary" type="submit" style="width:100%;margin-top:10px">تسجيل الدخول</button></form><button id="authModeToggle" class="btn" type="button" style="width:100%;margin-top:12px">عضو جديد؟ قم بإنشاء حساب</button></div></section>
+<div id="app" class="hidden wrap"><header class="glass topbar app-topbar"><button id="headerProfileButton" class="header-profile-button" type="button" aria-label="إبراهيم PLUS - الملف الشخصي"><span class="header-brand-square"><b>إبراهيم</b><small>PLUS</small></span></button><div class="header-user"><strong id="myName"></strong><span id="connectionState" class="pill">غير متصل</span></div><div class="international-service" aria-label="يخدم الاتصال الدولي">يخدم الاتصال الدولي</div></header><div class="layout"><aside class="glass sidebar"><nav class="nav"><button data-view="profile">👤 ملفي الشخصي</button><button data-view="calls">☎ المكالمات</button><button data-view="friends" class="active">💬 الدردشة</button><button data-view="requests">🤝 طلبات الصداقة <span class="request-count"></span></button></nav><hr style="border-color:var(--line)"><div class="muted small">الأصدقاء المتصلون</div><div id="friendSidebar"></div><div id="onlineSidebar" class="small muted"></div></aside><main class="content">
+<section id="homeView" class="view">
+<div class="family-welcome">نورت تطبيق إبراهيم العائلي <span>أهلاً بك في مجلسنا 💛</span></div><div class="council-title">♛ مجلس إبراهيم YOU VISION ♛</div>
+<div class="you-hero glass">
+ <div class="hero-copy"><div class="hero-kicker">تواصل بلا حدود</div><div class="you-logo"><span class="crown">♛</span>Y<span class="playmark">▶</span>U</div><div class="you-by">by إبراهيم فيجن</div><div class="hero-ribbon">أكثر من مجرد دردشة ... إنه عالمك الخاص</div></div>
+ <div class="hero-features"><span>💬 دردشة ومجموعات</span><span>📞 مكالمات صوتية ومرئية</span><span>🛡️ حفظ الرسائل</span><span>💎 تصميم فاخر ومميز</span></div>
+</div>
+<div class="home-shortcuts">
+ <button class="shortcut" onclick="setView('members')"><span>👥</span><b>الأعضاء</b></button>
+ <button class="shortcut" onclick="setView('friends')"><span>🤝</span><b>الأصدقاء</b></button>
+ <button class="shortcut" onclick="setView('calls')"><span>📞</span><b>المكالمات</b></button>
+ <button class="shortcut" onclick="setView('privacy')"><span>⚙️</span><b>الإعدادات</b></button>
+</div>
+<div class="home-section-head"><h2>مجموعاتي</h2><button class="text-action" onclick="setView('general')">عرض الكل ←</button></div>
+<div class="home-groups">
+ <button class="group-tile" onclick="setView('general')"><span class="group-icon">👨‍👩‍👧‍👦</span><span><b>عائلة إبراهيم</b><small>مجلس العائلة العام</small></span><i>›</i></button>
+ <button class="group-tile" onclick="setView('friends')"><span class="group-icon">💜</span><span><b>دردشة الأصدقاء</b><small>تواصل مع أصدقائك</small></span><i>›</i></button>
+ <button class="group-tile" onclick="setView('voice')"><span class="group-icon">🎙️</span><span><b>مجلس الصوت</b><small>اجتمعوا بالصوت</small></span><i>›</i></button>
+</div>
+</section>
+
+<section id="generalView" class="view hidden"><div class="viewhead"><h2>💬 مجلس العائلة العام</h2><span class="pill">رسائل مباشرة</span></div><div class="glass chatbox"><div class="chathead">👑 مجلس إبراهيم فيجن — الموجودون الآن<div id="generalPresence" class="general-presence"><span class="muted small">لا يوجد أعضاء ظاهرون حالياً</span></div></div><div id="generalMessages" class="chatmessages"></div><form id="generalForm" class="composer"><input id="generalInput" maxlength="5000" placeholder="اكتب رسالة للعائلة…" autocomplete="off"><button class="btn primary">إرسال</button></form><div class="media-tools"><label class="btn small">📎 صورة/فيديو<input type="file" id="generalFile" accept="image/*,video/mp4,video/webm,video/quicktime" hidden></label><button type="button" class="btn small" id="generalBgBtn">🎨 خلفية المحادثة</button></div><div id="generalPreview" class="media-preview hidden"></div></div></section>
+<section id="friendsView" class="view"><div class="contact-search-wrap"><span class="contact-search-icon">⌕</span><input id="contactSearch" type="search" autocomplete="off" placeholder="ابحث في جهات اتصالك"><button id="addFriendBtn" class="contact-add" type="button" aria-label="إضافة عضو" title="لإضافة عضو جديد اضغط +">＋</button></div><small class="contact-add-hint">لإضافة الأعضاء اضغط علامة + 👆</small><div class="viewhead" id="friendsViewHead"><h2>الدردشات</h2><span class="muted small" id="contactsCount"></span></div><div class="glass profile" id="requestsCard"><h3>الطلبات الواردة</h3><div id="requestsList" class="gridcards"></div></div><div class="glass profile" style="margin-top:12px"><h3>أصدقائي</h3><div id="friendsList" class="gridcards"></div></div><div id="privatePanel" class="hidden" style="margin-top:12px"><div class="glass chatbox private-chatbox"><div class="private-chathead"><button class="private-back" type="button" id="privateBackBtn" aria-label="رجوع">‹</button><button class="friend-head-profile" id="privateHeadProfile" type="button"><span id="privateHeadAvatar" class="avatar">؟</span><span><strong id="privateHeadName">المحادثة الخاصة</strong><small id="privateHeadStatus">اضغط لعرض الملف الشخصي</small></span></button><div class="private-call-actions"><button class="call-icon" id="privateAudioCall" type="button" title="اتصال صوتي" aria-label="اتصال صوتي">☎</button><button class="call-icon video" id="privateVideoCall" type="button" title="اتصال فيديو" aria-label="اتصال فيديو">📹</button></div></div><div id="privateMessages" class="chatmessages"></div><form id="privateForm" class="composer"><input id="privateInput" maxlength="5000" placeholder="اكتب رسالة…" autocomplete="off"><button class="btn primary">إرسال</button></form><div class="media-tools"><label class="btn small">📎 صورة/فيديو<input type="file" id="privateFile" accept="image/*,video/mp4,video/webm,video/quicktime" hidden></label><button type="button" class="btn small" id="privateBgBtn">🎨 تغيير الخلفية</button><input id="privateBgFile" type="file" accept="image/*" hidden><button type="button" class="btn small" id="privateGalleryBtn">🖼️ الصور المحفوظة</button></div><div id="privatePreview" class="media-preview hidden"></div></div></div></section>
+<section id="requestsView" class="view hidden"><div class="viewhead"><h2>🤝 طلبات الصداقة</h2><span class="muted small">اقبل الطلب لبدء المحادثة أو ارفضه</span></div><div id="requestsPageList" class="gridcards"></div></section>
+<section id="membersView" class="view hidden"><div class="viewhead"><h2>إضافة جهة اتصال</h2><button id="backToContacts" class="btn" type="button">رجوع للدردشات</button></div><div class="glass profile" style="margin-bottom:12px"><h2>إضافة جهة اتصال</h2><label class="small muted" for="memberNumberSearch">اكتب رقم العضوية لإضافة شخص محدد</label><div class="feature-actions"><input id="memberNumberSearch" class="search" placeholder="LV-123456" style="flex:1;min-width:150px"><button id="memberNumberSearchBtn" class="btn primary">بحث</button></div><div id="memberNumberResult"></div></div><p class="muted small" style="margin:10px 0 0">خصوصية الأعضاء مفعّلة: لن يظهر أي عضو هنا. ابحث فقط برمز العضوية الصحيح LV-123456 لإظهار الشخص الذي تريد إضافته.</p><div id="membersList" class="gridcards hidden"></div></section>
+<section id="blockedView" class="view hidden"><div class="viewhead"><h2>🚫 إدارة الحظر</h2><button class="btn" onclick="setView('blocked')">تحديث</button></div><div class="glass profile"><form id="blockForm"><div class="field"><label>اختر عضواً</label><select id="blockMember" class="search"></select></div><button class="btn danger">حظر العضو</button></form></div><div class="glass profile" style="margin-top:12px"><h3>قائمة المحظورين</h3><div id="blockedList" class="gridcards"></div></div></section>
+<section id="voiceView" class="view hidden"><div class="viewhead"><h2>🎙️ مجلس الصوت العائلي</h2><span class="pill">جماعي</span></div><div class="glass profile"><div class="voice-status"><div style="font-size:38px">🎧</div><strong id="voiceStatus">غير متصل</strong><p class="muted small">ادخل للتحدث مع الموجودين في الغرفة</p></div><div class="voice-controls"><button id="joinVoice" class="btn primary">دخول صوتي</button><button id="joinVideoVoice" class="btn">دخول صوت وصورة</button><button id="toggleVoiceCamera" class="btn" disabled>تشغيل الكاميرا</button><button id="muteVoice" class="btn" disabled>كتم المايك</button><button id="leaveVoice" class="btn danger" disabled>مغادرة المجلس</button></div><p id="voiceMembers" class="muted small"></p><div id="voiceVideos" class="call-videos voice-videos"></div><div id="voiceAudio"></div></div><div class="glass profile council-games"><h3>🎮 ألعاب المجلس المباشرة</h3><p class="muted small">ابدأ لعبة وراح تظهر عند جميع الموجودين في المجلس.</p><div class="feature-actions"><button id="startNumberGame" class="btn primary">🔢 خمن الرقم</button><button id="startQuizGame" class="btn">🧠 سؤال سريع</button></div><div class="game-board"><strong id="gameStatus">لا توجد لعبة نشطة</strong><p id="gameQuestion"></p><div id="gameQuizOptions" class="feature-actions"></div><form id="gameNumberForm" class="feature-actions hidden"><input id="gameGuess" type="number" min="1" max="20" placeholder="رقم من 1 إلى 20" required><button class="btn primary">إرسال التخمين</button></form></div></div></section>
+<section id="callsView" class="view hidden"><div class="viewhead"><h2>📞 المكالمات الخاصة</h2></div><div class="glass profile"><p class="muted small">اختر صديقاً لطلب مكالمة صوتية أو فيديو.</p><div id="callFriends" class="gridcards"></div></div><div id="callPanel" class="call-overlay hidden"><div class="call-topbar"><div class="call-identity"><span id="callPeerAvatar" class="call-peer-avatar">👤</span><div><h3 id="callTitle">المكالمة</h3><span id="callType" class="call-type-label">اتصال صوتي</span></div></div><button id="callExpand" class="call-expand" type="button" title="تصغير نافذة الاتصال" aria-label="تصغير أو تكبير">⤢</button></div><div id="callVideos" class="call-videos"><div id="callAudioFallback" class="call-audio-fallback"><span id="callAudioAvatar" class="call-audio-avatar">👤</span><strong id="callAudioName"></strong><small id="callConnectionStatus">جارٍ الاتصال…</small></div></div><div id="callReactionToast" class="call-reaction-toast" aria-live="polite"></div><div class="call-effects-row"><button id="callRaiseHand" class="call-control call-extra" type="button" title="رفع اليد" aria-label="رفع اليد">✋</button><button id="callReaction" class="call-control call-extra" type="button" title="تفاعل" aria-label="تفاعل">❤️</button><select id="callFilter" class="call-filter" aria-label="فلتر الكاميرا"><option value="none">بدون فلتر</option><option value="soft">ناعم</option><option value="warm">دافئ</option><option value="mono">أبيض وأسود</option><option value="vivid">حيوي</option></select><button id="callFlip" class="call-control call-extra" type="button" title="تبديل الكاميرا" aria-label="تبديل الكاميرا">🔄</button></div><div class="call-controls"><button id="callMic" class="call-control" type="button" title="كتم الصوت" aria-label="كتم الصوت">🎙</button><button id="callCamera" class="call-control" type="button" title="إيقاف الكاميرا" aria-label="إيقاف الكاميرا">📹</button><button id="endCall" class="call-control call-end" type="button" title="إنهاء المكالمة" aria-label="إنهاء المكالمة">☎</button></div></div></section>
+ <section id="profileView" class="view hidden"><div class="viewhead"><h2>🪪 ملفي الشخصي</h2></div><div class="glass profile" style="margin-bottom:12px;text-align:center"><h3>رمز العضوية</h3><div id="myUserNumber" style="font-family:Cairo,sans-serif;font-size:30px;font-weight:900;letter-spacing:2px;color:#e7c777" dir="ltr">جارٍ تجهيز الرمز</div><div class="avatar-profile-editor"><h3>الصورة الشخصية</h3><button id="myAvatarButton" class="my-avatar-button" type="button" aria-label="تغيير الصورة الشخصية"><span id="myAvatarPreview" class="my-avatar-preview">👤</span><span class="avatar-camera-icon">📷</span></button><input id="myAvatarFile" type="file" accept="image/*" hidden><p class="muted small">اضغط على الصورة لاختيار صورة تظهر عند أصدقائك.</p></div><form id="profileForm" style="text-align:right"><div class="field"><label for="profileUsername">اسم العضو (من 3 إلى 24 حرفًا)</label><input id="profileUsername" type="text" minlength="3" maxlength="24" autocomplete="nickname" required placeholder="اكتب اسمك الذي يظهر للأعضاء" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#ffffff0a;color:inherit"></div><div class="field"><label for="bioText">الوصف الشخصي (حتى 280 حرفًا)</label><textarea id="bioText" maxlength="280" rows="3" placeholder="اكتب نبذة بسيطة عن نفسك..." style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#ffffff0a;color:inherit;resize:vertical"></textarea></div><div id="profileSaveNotice" class="profile-save-notice" role="status" aria-live="polite" hidden></div><button id="profileSaveButton" class="btn primary" type="submit">حفظ الاسم والوصف</button></form><p class="muted small" style="font-family:Cairo,sans-serif;font-size:11px;line-height:1.8">هذا رقمك في التطبيق؛ انسخه وشاركه مع أقاربك لتتواصلوا معًا من أنحاء العالم.</p><div class="feature-actions" style="justify-content:center"><button id="copyUserNumber" class="btn primary" type="button">📋 نسخ الرقم</button><button id="shareUserNumber" class="btn" type="button">↗ مشاركة الرقم</button></div></div><div class="glass profile" style="margin-bottom:12px"><h3>نغمة رنين المكالمات</h3><p class="muted small">اختر نغمة تسمعها عندما يكون التطبيق مفتوحاً. عند إغلاق التطبيق، يستخدم الجهاز صوت إشعار النظام.</p><div class="field"><label for="ringtoneSelect">اختيار النغمة</label><select id="ringtoneSelect"><option value="classic">نغمة الآيفون الكلاسيكية (Marimba)</option></select></div><button id="previewRingtoneBtn" class="btn" type="button">▶ تجربة النغمة</button></div><div class="glass profile" id="pushSettingsCard" style="margin-bottom:12px"><h3>🔔 إشعارات التطبيق</h3><p class="muted small">فعّل الإشعارات لتصلك الرسائل وطلبات الصداقة والمكالمات حتى عندما يكون التطبيق في الخلفية، إذا كانت خدمة الإشعارات مهيأة على جهازك.</p><button id="enablePushNotificationsButton" class="btn primary" type="button" style="width:100%;min-height:46px">تفعيل إشعارات الخلفية</button><div id="pushStatus" class="push-status info" role="status" aria-live="polite">الإشعارات غير مفعّلة على هذا الجهاز.</div></div><div class="glass profile" style="margin-bottom:12px"><h3>مشاركة التطبيق</h3><p class="muted small">شارك تطبيق وصل مع أهلك وأصدقائك ليتمكنوا من تحميله والتواصل معك.</p><button id="shareAppButton" class="btn primary" type="button" style="width:100%;min-height:46px">↗ مشاركة التطبيق</button></div><div class="glass profile" style="margin-bottom:12px"><h3>أمان الحساب</h3><p id="accountPasswordStatus" class="muted small">كلمة المرور غير مفعلة</p><form id="accountPasswordForm"><div class="field" id="currentPasswordWrap"><label>كلمة المرور الحالية</label><input id="currentPassword" type="password" autocomplete="current-password"></div><div class="field"><label>كلمة المرور الجديدة</label><input id="newPassword" type="password" minlength="8" maxlength="200" required autocomplete="new-password"></div><div class="field"><label>تأكيد كلمة المرور</label><input id="confirmPassword" type="password" minlength="8" maxlength="200" required autocomplete="new-password"></div><button class="btn primary">حفظ كلمة المرور</button></form></div><div class="glass profile logout-profile-card"><h3>إدارة الجلسة</h3><p class="muted small">تسجيل الخروج من هذا الجهاز فقط. سيُطلب منك تسجيل الدخول مجدداً عند فتح التطبيق.</p><button id="logout" class="btn danger logout-profile-button" type="button">تسجيل الخروج</button></div></section>
+<section id="privacyView" class="view hidden"><div class="viewhead"><h2>🔒 الخصوصية</h2></div><div class="glass profile"><form id="privacyForm"><label><input id="privateEnabled" type="checkbox"> تفعيل استقبال المحادثات الخاصة</label><div class="field"><label><input id="allowMessages" type="checkbox"> السماح بالرسائل</label></div><div class="field"><label>من يستطيع مراسلتي؟</label><select id="messagePrivacy" class="search"><option value="friends">الأصدقاء فقط</option><option value="everyone">الجميع</option></select></div><button class="btn primary">حفظ الخصوصية</button></form></div></section>
+</main></div></div>
+<div id="friendProfileModal" class="modalback hidden"><div class="glass modal friend-profile-modal"><button class="modal-close" id="closeFriendProfile" type="button">✕</button><div id="friendProfileContent"></div></div></div>
+<div id="mediaGalleryModal" class="modalback hidden"><div class="glass modal gallery-modal"><div class="gallery-head"><h3 id="galleryTitle">الصور المحفوظة</h3><button class="btn" id="closeGallery" type="button">إغلاق</button></div><div id="friendMediaGrid" class="friend-media-grid"></div></div></div>
+<div id="imageViewerModal" class="modalback hidden"><div class="glass image-viewer"><div class="feature-actions"><button class="btn" id="downloadViewerImage" type="button">حفظ الصورة</button><button class="btn" id="closeImageViewer" type="button">إغلاق</button></div><img id="viewerImage" alt="الصورة المحددة"></div></div>
+<div id="incomingCall" class="modalback incoming-call-backdrop hidden"><div class="incoming-call-card"><div id="incomingAvatar" class="incoming-avatar">👤</div><h3 id="incomingCallerName">اتصال وارد</h3><p id="incomingText">يتصل بك الآن</p><div class="incoming-call-actions"><button id="rejectCall" class="incoming-action reject" type="button" aria-label="رفض المكالمة" title="رفض">☎</button><button id="acceptCall" class="incoming-action accept" type="button" aria-label="قبول المكالمة" title="قبول">☎</button></div><small>مجلس إبراهيم فيجن</small></div></div><div id="toast" class="toast hidden"></div>
+<script src="https://ibrahim-family-chat.onrender.com/socket.io/socket.io.js"></script><script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script><script src="./app.js"></script>
+<script>
+/* Android AppCreator bridge: call window.registerNativePushToken(token) from the native FCM callback. */
+(function(){
+  window.registerNativePushToken = async function(token){
+    if(!token || typeof token !== "string") return {success:false,error:"رمز الجهاز غير صالح"};
+    localStorage.setItem("ipf_native_push_token", token);
+    const auth = localStorage.getItem("ipf_token");
+    if(!auth) return {success:false,pendingLogin:true};
+    const response = await fetch("/api/push/native-token", {method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth},body:JSON.stringify({token:token,platform:"android"})});
+    const data = await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error || "تعذر ربط إشعارات الجهاز");
+    const status=document.getElementById("pushStatus");
+    if(status) status.textContent="تم ربط إشعارات أندرويد بهذا الجهاز. جرّب إرسال مكالمة من جهاز آخر.";
+    return data;
+  };
+  window.onAppCreatorFcmToken = function(token){ return window.registerNativePushToken(token); };
+  window.syncNativePushToken = async function(){
+    const token=localStorage.getItem("ipf_native_push_token");
+    if(token) return window.registerNativePushToken(token);
+    return {success:false,missingToken:true};
+  };
+  window.onNativePushOpened = function(payload){
+    window.dispatchEvent(new CustomEvent("ibrahim:push-open",{detail:payload||{}}));
+  };
+  // استقبال رمز FCM من غلاف AppCreator إذا كان التطبيق يعمل داخل iframe.
+  window.addEventListener("message", function(event){
+    if (event.source !== window.parent) return;
+    const data = event.data || {};
+    if (data.type !== "APP_CREATOR_FCM_TOKEN" || typeof data.token !== "string" || !data.token) return;
+    window.registerNativePushToken(data.token).catch(function(error){ console.error("AppCreator FCM link:", error); });
+  });
+})();
+</script>
+
+<script>
+(function(){
+  var button=document.getElementById("shareAppButton");
+  if(!button) return;
+  var shareUrl="https://www.appcreator24.com/app4259004-l2bope";
+  var shareData={title:"وصل - تطبيق التواصل",text:"حمّل تطبيق وصل وتواصل مع أهلك وأصدقائك من أي مكان:",url:shareUrl};
+  button.addEventListener("click",async function(){
+    try{
+      if(navigator.share){ await navigator.share(shareData); return; }
+      if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(shareUrl); alert("تم نسخ رابط تطبيق وصل. أرسله لمن تحب."); return; }
+      var field=document.createElement("textarea"); field.value=shareUrl; field.style.position="fixed"; field.style.opacity="0"; document.body.appendChild(field); field.select();
+      var copied=document.execCommand("copy"); field.remove();
+      alert(copied?"تم نسخ رابط تطبيق وصل. أرسله لمن تحب.":"انسخ رابط التطبيق: "+shareUrl);
+    }catch(error){ if(error && error.name!=="AbortError") alert("رابط تطبيق وصل: "+shareUrl); }
+  });
+})();
+</script>
+<script src="./native-push.js"></script></body></html>
