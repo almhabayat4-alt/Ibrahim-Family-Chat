@@ -707,7 +707,7 @@ app.post("/api/register", async (req, res) => {
     const username = String(req.body.username || "").trim();
     const password = String(req.body.password || "");
     if (!validUsername(username)) return res.status(400).json({ error: "اسم المستخدم يجب أن يكون من 3 إلى 24 حرفًا" });
-    if (password.length < 6 || password.length > 200) return res.status(400).json({ error: "كلمة المرور يجب ألا تقل عن 6 أحرف" });
+    if (password.length < 8 || password.length > 200) return res.status(400).json({ error: "كلمة المرور يجب ألا تقل عن 8 أحرف" });
     const passwordHash = await bcrypt.hash(password, 12);
     const userNumber = await createUniqueUserNumber();
     const result = await pool.query(
