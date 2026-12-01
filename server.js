@@ -216,7 +216,7 @@ async function getUserByName(username) {
 
 async function createUniqueUserNumber() {
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const number = "05" + String(crypto.randomInt(0, 100000000)).padStart(8, "0");
+    const number = String(crypto.randomInt(0, 100000000)).padStart(8, "0");
     const exists = await pool.query("SELECT 1 FROM users WHERE user_number = $1 LIMIT 1", [number]);
     if (!exists.rowCount) return number;
   }
@@ -280,7 +280,7 @@ async function initDatabase() {
     ALTER TABLE users
       ALTER COLUMN id SET DEFAULT gen_random_uuid(),
       ADD COLUMN IF NOT EXISTS password_hash TEXT,
-      ADD COLUMN IF NOT EXISTS user_number VARCHAR(9),
+      ADD COLUMN IF NOT EXISTS user_number VARCHAR(8),
       ADD COLUMN IF NOT EXISTS background TEXT,
       ADD COLUMN IF NOT EXISTS bio TEXT,
       ADD COLUMN IF NOT EXISTS allow_messages BOOLEAN NOT NULL DEFAULT TRUE,
@@ -315,9 +315,9 @@ async function initDatabase() {
       member RECORD;
       candidate TEXT;
     BEGIN
-      FOR member IN SELECT id FROM users WHERE user_number IS NULL OR user_number LIKE 'IV-%' LOOP
+      FOR member IN SELECT id FROM users WHERE user_number IS NULL OR user_number !~ '^[0-9]{8}$' LOOP
         LOOP
-          candidate := '05' || LPAD((FLOOR(RANDOM() * 100000000))::BIGINT::TEXT, 8, '0');
+          candidate := LPAD((FLOOR(RANDOM() * 100000000))::BIGINT::TEXT, 8, '0');
           EXIT WHEN NOT EXISTS (SELECT 1 FROM users WHERE user_number = candidate);
         END LOOP;
         UPDATE users SET user_number = candidate WHERE id = member.id;
