@@ -79,6 +79,7 @@ app.use(express.urlencoded({ extended: true }));
 // ============================================================
 
 const io = new Server(server, {
+  maxHttpBufferSize: 6 * 1024 * 1024,
   cors: {
     origin: allowedOrigins || true,
     methods: ["GET", "POST", "PATCH", "DELETE"],
@@ -185,6 +186,8 @@ function normalizeMessage(value) {
 
 function validMediaUrl(url) {
   if (!url) return true;
+  if (typeof url !== "string" || url.length > 5 * 1024 * 1024) return false;
+  if (/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(url)) return true;
 
   try {
     const parsed = new URL(url);
