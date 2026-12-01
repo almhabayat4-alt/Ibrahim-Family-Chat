@@ -32,6 +32,31 @@ body{background:radial-gradient(ellipse at 50% -15%,#55208b 0,transparent 43%),r
 .home-shortcuts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 20px}.shortcut{display:grid;justify-items:center;gap:5px;padding:13px 6px;border:1px solid #c99b55;border-radius:16px;background:linear-gradient(145deg,#321452,#12091f);box-shadow:0 7px 20px #0008;color:#f7dfa7}.shortcut span{font-size:27px;filter:drop-shadow(0 0 8px #b95aff)}.shortcut b{font-size:12px;font-weight:700}.home-section-head{display:flex;align-items:center;justify-content:space-between;margin:5px 2px 10px}.home-section-head h2{font-size:18px;color:#f4d38c;margin:0}.text-action{border:0;background:none;color:#dca8ff;font:inherit;font-size:12px}.home-groups{display:grid;gap:9px}.group-tile{width:100%;display:flex;align-items:center;gap:12px;text-align:right;padding:12px 14px;border:1px solid #a879d966;border-radius:17px;background:linear-gradient(110deg,#1d1033,#0d081a);color:#fff;box-shadow:0 8px 22px #0007}.group-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;font-size:25px;background:linear-gradient(145deg,#8d35ff,#3b0870);box-shadow:0 0 17px #9d3dff77;border:1px solid #e0b75e}.group-tile span:nth-child(2){display:grid;gap:2px;flex:1}.group-tile b{font-size:14px}.group-tile small{font-size:11px;color:#c6b4dc}.group-tile i{font-size:24px;color:#e7c16e;font-style:normal}
 @media(max-width:700px){.you-hero{grid-template-columns:1fr;gap:14px;padding:18px 12px;min-height:0}.hero-features{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.hero-features span{white-space:normal;text-align:center;font-size:11px;padding:7px 5px}.you-logo{font-size:76px}.you-by{font-size:23px}.hero-ribbon{font-size:12px;padding:6px 12px}.home-shortcuts{gap:7px}.shortcut{padding:10px 3px}.shortcut span{font-size:24px}.shortcut b{font-size:11px}}
 
+
+/* Full-screen app layout: fixed shell, bottom tabs, only inner screens scroll */
+@media(max-width:850px){
+ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
+ #app.wrap{width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+ #app>.topbar{flex:0 0 56px;margin:0;border-radius:0;padding:6px 12px;border-left:0;border-right:0;border-top:0}
+ #app>.topbar strong{font-size:14px}#app>.topbar img{width:28px!important;height:28px!important}#app>.topbar #connectionState{display:none}
+ .layout{display:flex;flex:1;min-height:0;overflow:hidden;gap:0}
+ .sidebar{position:fixed;z-index:20;bottom:0;left:0;right:0;height:68px;padding:5px 4px calc(5px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;border:0;border-top:1px solid #d9b45b88;background:linear-gradient(90deg,#160b29f7,#25103cf7);box-shadow:0 -8px 28px #0009}
+ .sidebar>hr,.sidebar>.muted,.sidebar>#friendSidebar,.sidebar>#onlineSidebar{display:none!important}
+ .nav{height:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;align-items:center}
+ .nav button{height:52px;padding:3px 1px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center!important;font-size:10px!important;line-height:1.2;border:1px solid transparent}
+ .nav button.active{border-color:#d9b45b77;background:linear-gradient(180deg,#7c2ce955,#e5b95722)}
+ .content{flex:1;min-height:0;overflow:hidden;padding:9px 9px 76px}
+ .view{height:100%;overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px}.view.hidden{display:none!important}
+ .you-hero{min-height:0;height:170px;padding:8px 10px;margin-bottom:8px;grid-template-columns:1fr 126px;gap:6px}
+ .hero-kicker{font-size:9px}.you-logo{font-size:54px}.crown{font-size:22px}.you-by{font-size:16px}.hero-ribbon{font-size:9px;margin-top:6px;padding:4px 6px}
+ .hero-features{min-width:0;gap:5px}.hero-features span{font-size:8px;padding:5px 5px;white-space:normal}
+ .home-shortcuts{margin:7px 0 8px;gap:5px}.shortcut{padding:6px 2px;gap:2px;border-radius:11px}.shortcut span{font-size:19px}.shortcut b{font-size:9px}
+ .home-section-head{margin:2px 2px 5px}.home-section-head h2{font-size:13px}
+ .home-groups{gap:5px}.group-tile{padding:6px 8px;gap:7px;border-radius:12px}.group-icon{width:32px;height:32px;font-size:17px}.group-tile b{font-size:11px}.group-tile small{font-size:9px}
+ .chatbox{height:calc(100% - 48px);min-height:0}
+}
+@media(max-width:390px){.you-hero{height:155px;grid-template-columns:1fr 112px}.you-logo{font-size:48px}.you-by{font-size:14px}.hero-features span{font-size:7px}.nav button{font-size:9px!important}}
+
 </style></head><body>
 <section id="auth" class="auth"><div class="glass authcard"><div class="brand"><img src="/icon.svg" alt="" style="width:34px;height:34px;vertical-align:middle;margin-inline-end:8px"> YOU <span style="color:#e9c46a">by</span> إبراهيم فيجن</div><h2>مرحباً بك في عالم YOU ✨</h2><p>سجّل دخولك للمتابعة إلى محادثاتك</p><form id="authForm"><div class="field"><label>اسم المستخدم</label><input id="username" required minlength="3" maxlength="24" autocomplete="username"></div><button class="btn primary" style="width:100%;margin-top:10px">دخول</button></form></div></section>
 <div id="app" class="hidden wrap"><header class="glass topbar"><strong><img src="/icon.svg" alt="" style="width:34px;height:34px;vertical-align:middle;margin-inline-end:8px"> YOU <span style="color:#e9c46a">by</span> إبراهيم فيجن</strong><div><span id="myName"></span> <span id="connectionState" class="pill">غير متصل</span> <button id="logout" class="btn">خروج</button></div></header><div class="layout"><aside class="glass sidebar"><nav class="nav"><button data-view="home" class="active">🏠 الرئيسية</button><button data-view="general">💬 الشات العام</button><button data-view="friends">🤝 الأصدقاء</button><button data-view="members">👨‍👩‍👧 الأعضاء</button><button data-view="blocked">🚫 الحظر</button><button data-view="voice">🎙️ الغرفة الصوتية</button><button data-view="calls">📞 المكالمات</button><button data-view="profile">🪪 ملفي</button><button data-view="privacy">🔒 الخصوصية</button></nav><hr style="border-color:var(--line)"><div class="muted small">الأصدقاء المتصلون</div><div id="friendSidebar"></div><div id="onlineSidebar" class="small muted"></div></aside><main class="content">
