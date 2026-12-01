@@ -71,7 +71,7 @@ app.use(cors({
   credentials: true,
 }));
 
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "8mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // ============================================================
@@ -567,6 +567,14 @@ io.on("connection", (socket) => {
 
       if (!(await areFriends(userId, receiverId))) {
         return callback?.({ success: false, error: "المكالمات للأصدقاء فقط" });
+      }
+
+      if (!isOnline(receiverId)) {
+        return callback?.({ success: false, error: "العضو غير متصل حالياً" });
+      }
+
+      if (!livekitConfigured()) {
+        return callback?.({ success: false, error: "خدمة المكالمات غير مهيأة على الخادم" });
       }
 
       if (await isBlocked(userId, receiverId)) {
@@ -1305,7 +1313,7 @@ app.post("/api/calls/token", authMiddleware, async (req, res) => {
     const token = await createLiveKitToken(req.user, roomName);
 
     res.json({
-      serverUrl: process.env.LIVEKIT_URL,
+      serverUrl: process.env.LIVEKIT_URL.trim().replace(/^https:/i, "wss:").replace(/^http:/i, "ws:").replace(/\/$/, ""),
       token,
       roomName,
     });
