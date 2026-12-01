@@ -72,6 +72,16 @@ body{background:radial-gradient(ellipse at 50% -15%,#55208b 0,transparent 43%),r
  .sidebar .nav button[data-view="home"]:after,.sidebar .nav button[data-view="general"]:after{font-size:10px;line-height:14px}
 }
 
+
+/* WhatsApp-like horizontal bottom tab bar */
+@media(max-width:850px){
+ .sidebar{height:70px!important;left:0!important;right:0!important;bottom:0!important;padding:4px 3px calc(4px + env(safe-area-inset-bottom))!important}
+ .sidebar .nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:2px!important;overflow:visible!important;align-items:center!important}
+ .sidebar .nav button{width:100%!important;min-width:0!important;flex:initial!important;height:56px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:3px 0!important;border-radius:10px!important;font-size:10px!important;white-space:nowrap!important}
+ .sidebar .nav button:before,.sidebar .nav button:after{content:none!important}
+ .content{padding-bottom:78px!important}
+}
+
 </style></head><body>
 <section id="auth" class="auth"><div class="glass authcard"><div class="brand"><img src="/icon.svg" alt="" style="width:34px;height:34px;vertical-align:middle;margin-inline-end:8px"> YOU <span style="color:#e9c46a">by</span> إبراهيم فيجن</div><h2>مرحباً بك في عالم YOU ✨</h2><p>سجّل دخولك للمتابعة إلى محادثاتك</p><form id="authForm"><div class="field"><label>اسم المستخدم</label><input id="username" required minlength="3" maxlength="24" autocomplete="username"></div><button class="btn primary" style="width:100%;margin-top:10px">دخول</button></form></div></section>
 <div id="app" class="hidden wrap"><header class="glass topbar"><strong><img src="/icon.svg" alt="" style="width:34px;height:34px;vertical-align:middle;margin-inline-end:8px"> YOU <span style="color:#e9c46a">by</span> إبراهيم فيجن</strong><div><span id="myName"></span> <span id="connectionState" class="pill">غير متصل</span> <button id="logout" class="btn">خروج</button></div></header><div class="layout"><aside class="glass sidebar"><nav class="nav"><button data-view="home" class="active">🏠 الرئيسية</button><button data-view="general">💬 الشات العام</button><button data-view="friends">🤝 الأصدقاء</button><button data-view="members">👨‍👩‍👧 الأعضاء</button><button data-view="blocked">🚫 الحظر</button><button data-view="voice">🎙️ الغرفة الصوتية</button><button data-view="calls">📞 المكالمات</button><button data-view="profile">🪪 ملفي</button><button data-view="privacy">🔒 الخصوصية</button></nav><hr style="border-color:var(--line)"><div class="muted small">الأصدقاء المتصلون</div><div id="friendSidebar"></div><div id="onlineSidebar" class="small muted"></div></aside><main class="content">
