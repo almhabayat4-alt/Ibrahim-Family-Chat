@@ -109,6 +109,79 @@ body{background:radial-gradient(ellipse at 50% -10%,#51236f 0,transparent 48%),#
 .general-presence{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .presence-chip{padding:5px 10px;border:1px solid #d9b45b88;border-radius:30px;background:#32194b;font-size:12px}
 @media(max-width:560px){.iv-title{font-size:21px}.top-brand{font-size:15px!important}}
+
+/* IBRAHIM VISION — BLACK & GOLD UI REFRESH */
+:root{--bg:#070707;--panel:#15130f;--line:#b9913e66;--text:#f7f1e4;--muted:#b8ad96;--purple:#c49a43;--cyan:#e5c16b;--shadow:0 18px 55px #000c}
+html,body{background:#070707;color:var(--text)}
+body{background:radial-gradient(ellipse at 50% -18%,#4b391b66,transparent 46%),linear-gradient(145deg,#080808,#11100d 55%,#050505)}
+.glass,.sidebar,.profile,.membercard{background:linear-gradient(145deg,#1b1914,#0d0d0c 76%);border:1px solid #b9913e70;box-shadow:0 12px 34px #0009,inset 0 1px #f8e4ad0c;border-radius:18px}
+.topbar{background:linear-gradient(100deg,#211b10,#0b0b0a);border:1px solid #d4ad5c99}
+.top-brand,.viewhead h2,.home-section-head h2,.council-title{color:#f1d28a!important}
+.btn{background:linear-gradient(145deg,#242016,#100f0c);border:1px solid #b9913e88;color:#f6e6bd;border-radius:12px}
+.primary{background:linear-gradient(115deg,#9b7128,#e7c979 55%,#a77b2e);color:#17120a;border:1px solid #f5d98d;font-weight:900;box-shadow:0 5px 20px #b9913e30}
+.nav button{color:#d8cbb0;border-radius:12px}
+.nav button.active,.nav button:hover{background:linear-gradient(100deg,#b88b362b,#f2d38c14);border:1px solid #d6ad5e99;color:#ffe8ae}
+.welcome,.you-hero{background:radial-gradient(ellipse at 50% 0,#5c451b66,transparent 55%),linear-gradient(130deg,#1c1912,#090909 68%);border:1px solid #d5ae60;box-shadow:0 12px 35px #000b,inset 0 0 25px #c99b3b12}
+.you-logo,.crown,.you-by,.hero-kicker{color:#f0d28d;text-shadow:0 0 18px #c49a4355}
+.hero-ribbon,.hero-features span,.shortcut,.group-tile,.group-icon{background:linear-gradient(145deg,#282114,#0c0b09);border-color:#c49a43;color:#f4dfac}
+.shortcut span{filter:none}
+.chatbox{background:linear-gradient(160deg,#11100d,#080808);border:1px solid #b9913e88}
+.chathead{border-bottom:1px solid #b9913e55;color:#f1d28a}
+.bubble{background:#211d14;border:1px solid #b9913e55;color:#fff6df}
+.mine .bubble{background:linear-gradient(120deg,#4b3818,#2b2110);border-color:#d6ad5e}
+.msgname{color:#f0d28d}
+.field input,.search,.composer input,.field select,textarea{background:#0b0b09!important;border:1px solid #9e7a3b99!important;color:#fff5dc!important}
+.pill{background:#c49a4320;border:1px solid #c49a4377;color:#f3d994}
+.membercard{background-color:#14120e;background-size:cover;background-position:center}
+.membercard .info strong{color:#f5dda4}
+.avatar{border-color:#d8b35e!important}
+.council-title{background:linear-gradient(100deg,#211a0d,#0a0a09);border-color:#d9b45b}
+.toast,.modal{background:#17140e;border:1px solid #d0a64e;color:#fff0c9}
+.online{background:#4ade91}
+@media(min-width:851px){
+ #app.wrap{max-width:1500px;padding:22px}
+ .layout{grid-template-columns:255px minmax(0,1fr);gap:20px}
+ .sidebar{padding:16px;background:linear-gradient(180deg,#1b1811,#0a0a09)}
+ .nav{gap:9px}.nav button{padding:13px 14px;font-size:14px;border:1px solid transparent}
+ .content{min-width:0}.viewhead{padding:4px 2px 12px;border-bottom:1px solid #b9913e44}
+ .chatbox{height:min(72vh,760px)}
+ .membercard{transition:transform .18s,border-color .18s}
+ .membercard:hover{transform:translateY(-2px);border-color:#edcf83}
+}
+@media(max-width:850px){
+ html,body{width:100%;height:100%;overflow:hidden}
+ #app.wrap{padding:0!important;height:100dvh;max-width:none;display:flex;flex-direction:column}
+ #app>.topbar{height:58px;flex:0 0 58px;margin:0;border-radius:0;border-left:0;border-right:0;border-top:0;padding:6px 11px}
+ .layout{display:flex;flex:1;min-height:0;overflow:hidden}
+ .content{padding:10px 9px 76px!important;min-height:0;overflow:hidden}
+ .view{height:100%;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px}
+ .sidebar{position:fixed!important;z-index:30;left:0;right:0;bottom:0;height:68px!important;padding:4px 3px calc(4px + env(safe-area-inset-bottom))!important;border-radius:16px 16px 0 0;border:0;border-top:1px solid #d5ae60;background:linear-gradient(90deg,#15120c,#080808);box-shadow:0 -8px 26px #000c}
+ .sidebar>hr,.sidebar>.muted,.sidebar>#friendSidebar,.sidebar>#onlineSidebar{display:none!important}
+ .sidebar .nav{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:1px!important;height:100%;align-items:center}
+ .sidebar .nav button{min-width:0!important;width:100%;height:56px!important;padding:3px 0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:0!important;line-height:1;border:1px solid transparent}
+ .sidebar .nav button:before{font-size:18px;line-height:21px}
+ .sidebar .nav button:after{font-size:8px;line-height:12px;content:""}
+ .sidebar .nav button[data-view="home"]:before{content:"⌂"}.sidebar .nav button[data-view="home"]:after{content:"الرئيسية"}
+ .sidebar .nav button[data-view="general"]:before{content:"▤"}.sidebar .nav button[data-view="general"]:after{content:"العام"}
+ .sidebar .nav button[data-view="friends"]:before{content:"♧"}.sidebar .nav button[data-view="friends"]:after{content:"الأصدقاء"}
+ .sidebar .nav button[data-view="blocked"]:before{content:"⊘"}.sidebar .nav button[data-view="blocked"]:after{content:"الحظر"}
+ .sidebar .nav button[data-view="voice"]:before{content:"♫"}.sidebar .nav button[data-view="voice"]:after{content:"الصوت"}
+ .sidebar .nav button[data-view="calls"]:before{content:"☎"}.sidebar .nav button[data-view="calls"]:after{content:"المكالمات"}
+ .sidebar .nav button[data-view="profile"]:before{content:"◉"}.sidebar .nav button[data-view="profile"]:after{content:"ملفي"}
+ .sidebar .nav button[data-view="privacy"]:before{content:"⚙"}.sidebar .nav button[data-view="privacy"]:after{content:"الإعدادات"}
+ .sidebar .nav button.active{background:linear-gradient(180deg,#c49a4333,#c49a430c);border-color:#d5ae6088;color:#ffedbd}
+ .you-hero{height:165px;min-height:0;grid-template-columns:1fr 120px;padding:8px;margin-bottom:8px}
+ .you-logo{font-size:53px}.crown{font-size:22px}.you-by{font-size:16px}.hero-kicker{font-size:9px}.hero-ribbon{font-size:9px;padding:4px 7px;margin-top:5px}
+ .hero-features{min-width:0;gap:5px}.hero-features span{font-size:8px;white-space:normal;padding:5px 3px;text-align:center}
+ .home-shortcuts{margin:7px 0 10px;gap:6px}.shortcut{padding:8px 2px}.shortcut span{font-size:21px}.shortcut b{font-size:9px}
+ .home-section-head h2{font-size:14px}.group-tile{padding:8px 9px}.group-icon{width:38px;height:38px;font-size:20px}
+ .chatbox{height:calc(100% - 46px);min-height:0}
+ .membercard{min-height:82px;padding:9px;gap:10px}
+ .membercard .avatar{width:58px;height:58px;min-width:58px}
+ .membercard .info strong{font-size:14px}
+}
+@media(max-width:390px){.you-hero{height:150px;grid-template-columns:1fr 108px}.you-logo{font-size:48px}.hero-features span{font-size:7px}.sidebar .nav button:before{font-size:16px}.sidebar .nav button:after{font-size:7px}}
+
 </style></head><body>
 <section id="auth" class="auth"><div class="glass authcard"><div class="brand"><div class="iv-mark"><span class="iv-crown">♛</span><b>إبراهيم</b></div><div class="iv-title">مجلس إبراهيم فيجن</div><div class="iv-online"><i></i> علامة اتصال</div></div><h2>مرحباً بك في مجلس إبراهيم فيجن</h2><p>اختر اسمك وخلفية حسابك لإكمال التسجيل</p><form id="authForm"><div class="field"><label>اسم المستخدم</label><input id="username" required minlength="3" maxlength="24" autocomplete="username"></div><div class="field"><label>خلفية حسابك — مطلوبة عند التسجيل</label><input id="backgroundFile" type="file" accept="image/*" required></div><p class="small muted">لن يكتمل التسجيل بدون اختيار صورة خلفية.</p><button class="btn primary" style="width:100%;margin-top:10px">دخول المجلس</button></form></div></section>
 <div id="app" class="hidden wrap"><header class="glass topbar"><strong class="top-brand"><span class="top-crown">♛</span> مجلس إبراهيم فيجن</strong><div><span id="myName"></span> <span id="connectionState" class="pill">غير متصل</span> <button id="logout" class="btn">خروج</button></div></header><div class="layout"><aside class="glass sidebar"><nav class="nav"><button data-view="home" class="active">🏠 الرئيسية</button><button data-view="general">💬 الشات العام</button><button data-view="friends">🤝 الأصدقاء</button><button data-view="blocked">🚫 الحظر</button><button data-view="voice">🎙️ الغرفة الصوتية</button><button data-view="calls">📞 المكالمات</button><button data-view="profile">🪪 ملفي</button><button data-view="privacy">🔒 الخصوصية</button></nav><hr style="border-color:var(--line)"><div class="muted small">الأصدقاء المتصلون</div><div id="friendSidebar"></div><div id="onlineSidebar" class="small muted"></div></aside><main class="content">
