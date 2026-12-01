@@ -1746,7 +1746,7 @@ app.get("/api/health", async (req, res) => {
 
 app.use(express.static(path.join(__dirname, "public"), {
   setHeaders(res, filePath) {
-    if (/\\.(html|js|webmanifest)$/i.test(filePath)) {
+    if (/\.(html|js|webmanifest)$/i.test(filePath)) {
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
       res.setHeader("Pragma", "no-cache");
       res.setHeader("Expires", "0");
