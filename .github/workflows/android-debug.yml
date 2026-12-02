@@ -11,6 +11,15 @@ on:
       - "public/**"
       - "firebase/google-services.json"
       - ".github/workflows/android-debug.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "capacitor.config.json"
+      - "public/**"
+      - "firebase/google-services.json"
+      - ".github/workflows/android-debug.yml"
 
 permissions:
   contents: read
