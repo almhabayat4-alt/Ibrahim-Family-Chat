@@ -84,11 +84,11 @@ jobs:
           for (const file of files) {
             if (!fs.existsSync(file)) continue;
             let source = fs.readFileSync(file, "utf8");
-            source = source.replace(/mavenCentral\\(\\)/g, 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }\\n        mavenCentral()');
+            source = source.split("mavenCentral()").join('maven { url "https://maven-central.storage-download.googleapis.com/maven2" }\n        mavenCentral()');
             fs.writeFileSync(file, source);
           }
           const props = "android/gradle.properties";
-          if (fs.existsSync(props)) fs.appendFileSync(props, "\\norg.gradle.parallel=false\\norg.gradle.workers.max=2\\n");
+          if (fs.existsSync(props)) fs.appendFileSync(props, "\norg.gradle.parallel=false\norg.gradle.workers.max=2\n");
           NODE
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
