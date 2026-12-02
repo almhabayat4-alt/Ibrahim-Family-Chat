@@ -1,7 +1,7 @@
   "use strict";
 
 // ============================================================
-// Ibrahim Plus Family | Server
+// Wasool Communications | Server
 // Node.js 20+ | Express | PostgreSQL | Socket.IO
 // Cloudinary | LiveKit
 // ============================================================
@@ -740,7 +740,7 @@ io.on("connection", (socket) => {
         const pushPayload=JSON.stringify({title:"مكالمة واردة — وصل للاتصالات",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً"),callId,callerName:user.username,callType});
         const deliveries=await Promise.allSettled(subscriptions.rows.map(async row=>{try{await webpush.sendNotification(row.subscription,pushPayload,{TTL:120,urgency:"high"});return true;}catch(error){if(error.statusCode===404||error.statusCode===410)await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[row.id]);throw error;}}));
         pushDelivered=deliveries.some(result=>result.status==="fulfilled");
-        try { const nativeResult=await sendNativePush(receiverId,{kind:"call",callId,callerId:userId,senderId:userId,callerName:user.username,callType,title:"مكالمة واردة — اتصالات إبراهيم الدولية",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً")}); pushDelivered=pushDelivered || nativeResult.sent>0; } catch(error) { console.warn("Native call push:",error.message); }
+        try { const nativeResult=await sendNativePush(receiverId,{kind:"call",callId,callerId:userId,senderId:userId,callerName:user.username,callType,title:"مكالمة واردة — وصل للاتصالات",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً")}); pushDelivered=pushDelivered || nativeResult.sent>0; } catch(error) { console.warn("Native call push:",error.message); }
         if(!pushDelivered){await pool.query("DELETE FROM pending_calls WHERE id=$1",[callId]);callId=null;if(!online)return callback?.({success:false,error:"تعذر إرسال إشعار المكالمة إلى جهاز العضو"});}
       }
       if(online)io.to(`user:${receiverId}`).emit("call:incoming",{callerId:userId,callerName:user.username,callerAvatar:user.avatar||null,callType,roomName,callId});
@@ -1751,7 +1751,7 @@ app.get("/api/health", async (req, res) => {
 
     res.json({
       success: true,
-      service: "Ibrahim Plus Family",
+      service: "Wasool Communications",
       database: "connected",
       socket: "running",
       cloudinary: cloudinaryReady ? "configured" : "not configured",
@@ -1837,7 +1837,7 @@ async function start() {
     server.listen(PORT, () => {
       console.log("");
       console.log("======================================");
-      console.log(" Ibrahim Plus Family");
+      console.log(" Wasool Communications");
       console.log(" Server is running");
       console.log(` Port: ${PORT}`);
       console.log(" PostgreSQL: Connected");
