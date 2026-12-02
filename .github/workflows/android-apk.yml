@@ -59,13 +59,13 @@ jobs:
           let rootText = fs.readFileSync(root, 'utf8');
           if (!rootText.includes('com.google.gms:google-services')) {
             if (!rootText.includes('dependencies {')) throw new Error('Could not find root Gradle dependencies block');
-            rootText = rootText.replace('dependencies {', 'dependencies {\\n        classpath "com.google.gms:google-services:4.4.2"');
+            const nl = String.fromCharCode(10);\n            rootText = rootText.replace('dependencies {', 'dependencies {' + nl + '        classpath "com.google.gms:google-services:4.4.2"');
             fs.writeFileSync(root, rootText);
           }
           const app = 'android/app/build.gradle';
           let appText = fs.readFileSync(app, 'utf8');
           if (!appText.includes("com.google.gms.google-services")) {
-            appText += "\\napply plugin: 'com.google.gms.google-services'\\n";
+            appText += String.fromCharCode(10) + "apply plugin: 'com.google.gms.google-services'" + String.fromCharCode(10);
             fs.writeFileSync(app, appText);
           }
           NODE
