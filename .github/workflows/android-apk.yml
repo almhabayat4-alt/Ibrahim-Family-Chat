@@ -77,7 +77,8 @@ jobs:
           let manifestText = fs.readFileSync(manifest, 'utf8');
           const permission = '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />';
           if (!manifestText.includes('android.permission.POST_NOTIFICATIONS')) {
-            manifestText = manifestText.replace('<manifest', '<manifest' + nl + '    ' + permission);
+            if (!manifestText.includes('<application')) throw new Error('Could not find Android application element in manifest');
+            manifestText = manifestText.replace('<application', permission + nl + '    <application');
             fs.writeFileSync(manifest, manifestText);
           }
           NODE
