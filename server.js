@@ -428,7 +428,7 @@ async function sendNativePush(userId, payload) {
     tokens: result.rows.map(row => row.token),
     notification: { title: payload.title || "وصل للاتصالات", body: payload.body || "لديك إشعار جديد" },
     data: Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? "")])),
-    android: { priority: "high", notification: { channelId: "wasool_calls", sound: "default" } }
+    android: { priority: "high", notification: { channelId: payload.kind === "call" ? "wasool_calls" : "wasool_messages", sound: "default" } }
   });
   const invalid=[];
   response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(result.rows[index].id); });
