@@ -567,7 +567,7 @@ input,textarea,select{font-size:17px;font-weight:700}
 /* Native Capacitor FCM + legacy AppCreator token bridge. */
 (function(){
   var isAndroidNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === "android");
-  var push = null, listenersReady = false, registering = false;
+  var push = null, listenersReady = false, registering = false, resolveTokenWaiter = null, tokenWaiter = null;
   window.__wasoolNativeAndroid = isAndroidNative;
   if (isAndroidNative && typeof window.Capacitor.registerPlugin === "function") {
     push = window.Capacitor.registerPlugin("PushNotifications");
@@ -600,20 +600,25 @@ input,textarea,select{font-size:17px;font-weight:700}
     }
     if (!listenersReady) {
       listenersReady = true;
-      await push.addListener("registration", function(token){ saveToken(token.value).catch(function(e){console.error("FCM token save:",e);}); });
+      await push.addListener("registration", function(token){ saveToken(token.value).then(function(result){ if(resolveTokenWaiter){resolveTokenWaiter(result);resolveTokenWaiter=null;tokenWaiter=null;} }).catch(function(e){console.error("FCM token save:",e);if(resolveTokenWaiter){resolveTokenWaiter({success:false,error:e.message||"تعذر حفظ رمز الإشعارات"});resolveTokenWaiter=null;tokenWaiter=null;}}); });
       await push.addListener("registrationError", function(error){console.error("FCM registration:",error);});
       await push.addListener("pushNotificationReceived", openCallFromPush);
       await push.addListener("pushNotificationActionPerformed", function(action){openCallFromPush(action.notification);});
     }
-    if (registering) return {success:true,registering:true};
+    if (registering) return {success:false,registering:true,error:"جاري تسجيل إشعارات هذا الجهاز، انتظر لحظة"};
+    var savedToken=localStorage.getItem("ipf_native_push_token");
+    if(savedToken){var savedResult=await saveToken(savedToken);if(savedResult&&savedResult.success)return savedResult;}
     registering = true;
     try {
       await push.createChannel({id:"ibrahim_calls",name:"مكالمات وصل",description:"إشعارات المكالمات الواردة",importance:5,sound:"default",vibration:true});
       var permission=await push.checkPermissions();
       if(permission.receive !== "granted") permission=await push.requestPermissions();
       if(permission.receive !== "granted") throw new Error("يرجى السماح بإشعارات وصل من إعدادات الجهاز");
+      tokenWaiter=new Promise(function(resolve){resolveTokenWaiter=resolve;});
       await push.register();
-      return {success:true,registering:true};
+      var tokenResult=await Promise.race([tokenWaiter,new Promise(function(resolve){setTimeout(function(){resolve({success:false,error:"لم يصل رمز Firebase من الجهاز. تأكد من تثبيت نسخة Android المحدثة واتصال الإنترنت."});},15000);})]);
+      if(!tokenResult||!tokenResult.success) throw new Error(tokenResult&&tokenResult.error||"تعذر ربط رمز الإشعارات بالخادم");
+      return tokenResult;
     } finally { registering=false; }
   };
   window.onNativePushOpened = openCallFromPush;
