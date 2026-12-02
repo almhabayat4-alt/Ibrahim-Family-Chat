@@ -106,6 +106,21 @@ $("memberNumberSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.pre
 async function openFriendProfile(id){let peer=state.friends.find(u=>String(u.id)===String(id))||state.users.find(u=>String(u.id)===String(id));if(!peer){try{peer=await api("/api/members/by-number/"+encodeURIComponent(id));}catch(e){return toast(e.message);}}const content=$("friendProfileContent");content.innerHTML='<div class="friend-profile-cover" style="'+memberBackgroundStyle(peer)+'"></div><div class="friend-profile-main">'+avatarMarkup(peer)+'<h2>'+esc(peer.username)+'</h2><strong class="member-number">'+esc(formatMemberCode(peer.userNumber))+'</strong><p>'+esc(peer.bio||"لا توجد نبذة شخصية")+'</p><div class="feature-actions"><button class="btn primary" id="profileOpenChat" type="button">فتح المحادثة</button><button class="btn" id="profileShowGallery" type="button">الصور المحفوظة</button></div></div>'; $("friendProfileModal").classList.remove("hidden");$("profileOpenChat").onclick=()=>{$("friendProfileModal").classList.add("hidden");openPrivate(peer.id);};$("profileShowGallery").onclick=()=>{ $("friendProfileModal").classList.add("hidden");openMediaGallery(peer);};}
 async function openMediaGallery(peer){$("galleryTitle").textContent="صور ووسائط "+peer.username;$("mediaGalleryModal").classList.remove("hidden");$("friendMediaGrid").innerHTML='<div class="empty">جاري تحميل الصور…</div>';try{const items=await api("/api/messages/"+encodeURIComponent(peer.id)+"/media");$("friendMediaGrid").innerHTML=items.map(item=>item.mediaType&&item.mediaType.startsWith("video")?'<video controls preload="metadata" src="'+esc(item.mediaUrl)+'"></video>':'<button class="saved-photo" type="button" data-view-image="'+esc(item.mediaUrl)+'"><img loading="lazy" src="'+esc(item.mediaUrl)+'" alt="صورة محفوظة"><small>'+esc(item.senderName)+' · '+time(item.createdAt)+'</small></button>').join("")||'<div class="empty">ما فيه صور محفوظة في هذه المحادثة حتى الآن</div>';}catch(e){$("friendMediaGrid").innerHTML='<div class="empty">'+esc(e.message)+'</div>';}}
 $("friendMediaGrid").addEventListener("click",e=>{const b=e.target.closest("[data-view-image]");if(!b)return;$("viewerImage").src=b.dataset.viewImage;$("imageViewerModal").classList.remove("hidden");});
+async function openGeneralMediaGallery(){
+  $("galleryTitle").textContent="الوسائط المحفوظة — مجلس العائلة";
+  $("mediaGalleryModal").classList.remove("hidden");
+  $("friendMediaGrid").innerHTML='<div class="empty">جاري تحميل الوسائط…</div>';
+  try{
+    const items=await api("/api/room-messages/media?limit=100");
+    $("friendMediaGrid").innerHTML=items.map(item=>{
+      const isVideo=String(item.mediaType||"").startsWith("video");
+      return isVideo
+        ?'<div class="saved-photo"><video controls playsinline preload="metadata" src="'+esc(item.mediaUrl)+'"></video><small>'+esc(item.senderName||"عضو")+' · '+time(item.createdAt)+'</small></div>'
+        :'<button class="saved-photo" type="button" data-view-image="'+esc(item.mediaUrl)+'"><img loading="lazy" src="'+esc(item.mediaUrl)+'" alt="صورة محفوظة"><small>'+esc(item.senderName||"عضو")+' · '+time(item.createdAt)+'</small></button>';
+    }).join("")||'<div class="empty">ما فيه صور أو فيديوهات محفوظة في مجلس العائلة حتى الآن</div>';
+  }catch(error){$("friendMediaGrid").innerHTML='<div class="empty">'+esc(error.message||"تعذر تحميل الوسائط")+'</div>';}
+}
+
 $("closeFriendProfile").onclick=()=>$("friendProfileModal").classList.add("hidden");
 $("closeGallery").onclick=()=>$("mediaGalleryModal").classList.add("hidden");
 $("closeImageViewer").onclick=()=>$("imageViewerModal").classList.add("hidden");
@@ -155,6 +170,7 @@ async function sendPrivate(text,media=null){
 setupMedia("general","generalForm","generalFile",sendGeneral,"generalMessages");
 setupMedia("private","privateForm","privateFile",sendPrivate,"privateMessages");
 $("privateGalleryBtn").addEventListener("click",()=>{if(state.privatePeer)openMediaGallery(state.privatePeer);});
+$("generalGalleryBtn").addEventListener("click",openGeneralMediaGallery);
 $("contactSearch").addEventListener("input",()=>{if(!state.privatePeer)loadFriends();});
 $("friendsList").addEventListener("click",async e=>{const rename=e.target.closest("[data-rename-contact]");if(rename){const u=state.friends.find(x=>String(x.id)===String(rename.dataset.renameContact));if(!u)return;const current=localStorage.getItem("iv_contact_name_"+u.id)||u.username;const next=prompt("اكتب الاسم الذي تريده لهذا الشخص",current);if(next&&next.trim()){localStorage.setItem("iv_contact_name_"+u.id,next.trim().slice(0,40));loadFriends();}return;}const profile=e.target.closest("[data-open-profile]");if(profile){openFriendProfile(profile.dataset.openProfile);return;}const chat=e.target.closest("[data-open-chat]");if(chat){openPrivate(chat.dataset.openChat);return;}const call=e.target.closest("[data-call]");if(call)startCall(call.dataset.call,call.dataset.callType,call.dataset.name);});
 $("friendSidebar").addEventListener("click",e=>{const p=e.target.closest("[data-open-chat]");if(p)openPrivate(p.dataset.openChat);});
