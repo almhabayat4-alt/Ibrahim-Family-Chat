@@ -644,10 +644,15 @@ input,textarea,select{font-size:17px;font-weight:700}
       if (window.setView) window.setView("requests");
       return;
     }
-    if (!data.callId && data.kind !== "call") return;
-    var call = {callId:data.callId || "",callerId:data.callerId || data.senderId || "",callerName:data.callerName || "عضو يتصل بك",callType:data.callType === "video" ? "video" : "audio",callerAvatar:data.callerAvatar || null};
-    if (window.showNativeIncomingCall) window.showNativeIncomingCall(call);
-    else window.__pendingNativeCall = call;
+    if (data.kind === "call" || data.callId) {
+      if (window.loadPendingCalls) {
+        window.loadPendingCalls().catch(function(error){console.warn("Load incoming native call:",error);});
+        return;
+      }
+      var call = {callId:data.callId || "",callerId:data.callerId || data.senderId || "",callerName:data.callerName || "عضو يتصل بك",callType:data.callType === "video" ? "video" : "audio",callerAvatar:data.callerAvatar || null};
+      if (window.showNativeIncomingCall) window.showNativeIncomingCall(call);
+      else window.__pendingNativeCall = call;
+    }
   }
   window.registerNativePushToken = saveToken;
   window.syncNativePushToken = async function() {
