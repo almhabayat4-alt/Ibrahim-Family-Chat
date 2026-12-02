@@ -24,6 +24,7 @@ on:
       - "public/**"
       - "firebase/google-services.json"
       - ".github/workflows/android-debug.yml"
+      - "scripts/**"
 
 permissions:
   contents: read
