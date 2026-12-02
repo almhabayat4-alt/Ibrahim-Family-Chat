@@ -59,7 +59,8 @@ jobs:
           let rootText = fs.readFileSync(root, 'utf8');
           if (!rootText.includes('com.google.gms:google-services')) {
             if (!rootText.includes('dependencies {')) throw new Error('Could not find root Gradle dependencies block');
-            const nl = String.fromCharCode(10);\n            rootText = rootText.replace('dependencies {', 'dependencies {' + nl + '        classpath "com.google.gms:google-services:4.4.2"');
+            const nl = String.fromCharCode(10);
+            rootText = rootText.replace('dependencies {', 'dependencies {' + nl + '        classpath "com.google.gms:google-services:4.4.2"');
             fs.writeFileSync(root, rootText);
           }
           const app = 'android/app/build.gradle';
