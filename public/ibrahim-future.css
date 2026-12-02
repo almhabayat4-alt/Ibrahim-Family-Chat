@@ -1,62 +1,31 @@
-/* Ibrahim Future identity — layered safely over the existing functional UI */
-:root{
-  color-scheme:dark;
-  --bg:#06121d;--panel:#0d2230;--line:#39d9dc66;--text:#eafcff;--muted:#9bbdc8;
-  --purple:#37b9c8;--cyan:#63f1e7;--danger:#ff718b;
-  --shadow:0 18px 55px #00121dbb;
-}
-html,body{background:#06121d;color:var(--text)}
-body{
- background:
- radial-gradient(ellipse at 12% 0%,#087e9670,transparent 42%),
- radial-gradient(ellipse at 95% 30%,#075b7970,transparent 38%),
- linear-gradient(145deg,#06121d,#071a28 55%,#041019);
-}
-.glass,.sidebar,.profile,.membercard{
- background:linear-gradient(145deg,#102c3b,#091a27 78%);
- border:1px solid #39d9dc66;
- box-shadow:0 12px 34px #00131f99,inset 0 1px #d9ffff12;
-}
-.topbar{background:linear-gradient(100deg,#103447,#081b29);border:1px solid #54e6df99}
-.top-brand,.topbar strong,.viewhead h2,.home-section-head h2,.council-title{color:#a9fff5!important}
-.btn{background:linear-gradient(145deg,#123747,#0a202d);border:1px solid #42d8d488;color:#e8ffff}
-.primary{background:linear-gradient(115deg,#087f9c,#35d6d0 58%,#a0fff0);color:#04202a;border:1px solid #a0fff0;font-weight:900;box-shadow:0 5px 22px #20cdd044}
-.nav button{color:#b6d3db}
-.nav button.active,.nav button:hover{background:linear-gradient(100deg,#0c879455,#20d8c522);border:1px solid #5cece0aa;color:#eaffff}
-.welcome,.you-hero{
- background:radial-gradient(ellipse at 50% 0%,#0a819766,transparent 55%),linear-gradient(130deg,#103548,#07151f 68%);
- border:1px solid #68eee2;box-shadow:0 12px 35px #00131f,inset 0 0 28px #19c9d01c;
-}
-.you-logo,.crown,.you-by,.hero-kicker{color:#a5fff4;text-shadow:0 0 18px #28d5d5aa}
-.hero-ribbon,.hero-features span,.shortcut,.group-tile,.group-icon{
- background:linear-gradient(145deg,#123b4c,#081b27);border-color:#49ddd4;color:#e4fffc;
-}
-.shortcut span{filter:drop-shadow(0 0 8px #42e7dc)}
-.chatbox{background:linear-gradient(160deg,#0b202d,#06131d);border:1px solid #46dcd388}
-.chathead{border-bottom:1px solid #46dcd355;color:#a9fff5}
-.bubble{background:#123344;border:1px solid #3ac8c866;color:#efffff}
-.mine .bubble{background:linear-gradient(120deg,#075b78,#12414d);border-color:#61e8df}
-.msgname{color:#75f6e9}
-.field input,.search,.composer input,.field select,textarea{
- background:#071923!important;border:1px solid #3caeb899!important;color:#efffff!important;
-}
-.pill{background:#25c9c322;border:1px solid #40dcd477;color:#aafff5}
-.membercard{background-color:#0d2532;background-size:cover;background-position:center}
-.membercard .info strong{color:#c1fff7}
-.avatar{border-color:#56e9df!important}
-.council-title{background:linear-gradient(100deg,#103344,#071821);border-color:#55e9df}
-.toast,.modal{background:#0c2633;border:1px solid #4edbd2;color:#eaffff}
-.online{background:#55e5a0}
-.auth{background:radial-gradient(ellipse at center,#0b536b 0,transparent 68%)}
-.authcard{border:1px solid #65e9df;background:linear-gradient(155deg,#12394a,#07141f 78%);box-shadow:0 0 45px #0ba6b344,0 25px 70px #000b}
-.authcard:before{background:linear-gradient(90deg,transparent,#a4fff5,#27b8d0,#a4fff5,transparent)}
-.brand,.iv-title{color:#a9fff5}
-.brand:after{color:#a6dce4}
-.iv-mark{border-color:#67eee2;background:linear-gradient(145deg,#16728b,#0a2534);box-shadow:0 0 25px #35d7d455}
-.iv-mark b{color:#d7fffa}
-.iv-crown{color:#a9fff5;text-shadow:0 0 16px #3ce6db}
-.iv-online{color:#55e5a0}
-@media(max-width:850px){
- .sidebar{border-top:1px solid #50e7dc;background:linear-gradient(90deg,#0b2937f7,#071722f7);box-shadow:0 -8px 26px #000c}
- .nav button.active{background:linear-gradient(180deg,#0d8da055,#20d8c522)!important;border-color:#55e9df99!important}
-}
+/* Ibrahim Family — cinematic midnight blue interface */
+:root{color-scheme:dark;--ib-bg:#020b1c;--ib-panel:#071a35;--ib-line:#168cff88;--ib-blue:#168cff;--ib-cyan:#19d9ff;--ib-text:#f3f8ff;--ib-muted:#9eb5d7;--ib-gold:#f4dfb0}
+html,body{background:#020b1c!important;color:var(--ib-text)!important}
+body{background:radial-gradient(ellipse at 50% -10%,#104c91 0,transparent 43%),radial-gradient(ellipse at 100% 80%,#06366b66,transparent 40%),linear-gradient(150deg,#020817,#061a38 60%,#020817)!important;font-family:"Changa",Tahoma,sans-serif!important}
+#app.wrap{max-width:100%!important;width:100%!important;min-height:100dvh!important;background:transparent!important;padding:12px!important}
+.topbar,.app-topbar{background:linear-gradient(100deg,#06142d,#0b2b58)!important;border:1px solid #168cff88!important;border-radius:18px!important;box-shadow:0 0 28px #087cff33!important}
+.topbar strong,.top-brand,#myName,.viewhead h2,.home-section-head h2,.council-title{color:#f4f9ff!important;text-shadow:0 0 15px #168cff66}
+.layout{gap:12px!important}
+.sidebar,.content,.glass,.profile,.membercard,.chatbox,.modal,.toast,.authcard{background:linear-gradient(155deg,#0a2042f5,#041127f7)!important;border:1px solid #167eea77!important;border-radius:18px!important;box-shadow:0 10px 35px #0009,0 0 16px #087cff18!important;color:#edf6ff!important}
+.sidebar{backdrop-filter:blur(14px)}
+.nav button,.btn{background:linear-gradient(145deg,#0c2c55,#06162e)!important;border:1px solid #168cff66!important;border-radius:13px!important;color:#eaf5ff!important}
+.nav button.active,.nav button:hover,.primary{background:linear-gradient(110deg,#0758bd,#078be9 55%,#16d4f0)!important;border-color:#62dfff!important;color:#fff!important;box-shadow:0 0 20px #078bff66!important}
+.primary{font-weight:800!important}
+.welcome,.you-hero,.family-welcome{background:radial-gradient(ellipse at 50% 0,#087cff77,transparent 60%),linear-gradient(130deg,#0b3975,#04132d 75%)!important;border:1px solid #20baff!important;border-radius:20px!important;box-shadow:0 0 28px #087cff35!important;color:#fff!important}
+.you-logo,.crown,.you-by,.hero-kicker,.iv-title,.brand{color:#e7f8ff!important;text-shadow:0 0 18px #168cff!important}
+.hero-ribbon,.hero-features span,.shortcut,.group-tile,.group-icon,.pill{background:linear-gradient(145deg,#0c2d59,#06152d)!important;border:1px solid #178cff88!important;color:#eff8ff!important}
+.chatbox{background:linear-gradient(160deg,#061a38,#020c1e)!important}
+.chathead{border-bottom:1px solid #168cff66!important;color:#dff6ff!important}
+.bubble{background:linear-gradient(145deg,#103768,#092346)!important;border:1px solid #168cff88!important;color:#f5faff!important;border-radius:16px!important}
+.mine .bubble{background:linear-gradient(120deg,#0757b5,#087fc7)!important;border-color:#40d9ff!important}
+.msgname{color:#55dfff!important}
+.field input,.search,.composer input,.field select,textarea{background:#031329!important;border:1px solid #168cff99!important;color:#fff!important;border-radius:12px!important}
+.field label,.muted,.small{color:#a7c0e6!important}
+.avatar{border:2px solid #27bfff!important;box-shadow:0 0 12px #168cff66!important}
+.auth{background:radial-gradient(ellipse at center,#0a3975 0,transparent 68%),#020b1c!important}
+.authcard{background:linear-gradient(155deg,#0c2b55,#030d20 80%)!important;border:1px solid #20baff!important;box-shadow:0 0 45px #087cff44!important}
+.iv-mark{background:linear-gradient(145deg,#0a75d8,#041b3e)!important;border:1px solid #53dfff!important;box-shadow:0 0 26px #168cff88!important}
+.iv-mark b{color:#fff!important}
+.iv-crown{color:#7ceaff!important}
+.online,.iv-online i{background:#37e6a0!important}
+@media(max-width:850px){#app.wrap{padding:6px!important}.layout{gap:6px!important}.sidebar{background:linear-gradient(90deg,#061a36f7,#020d20f7)!important;border-color:#168cff99!important}.view{padding:12px!important}.topbar,.app-topbar{border-radius:13px!important}}
