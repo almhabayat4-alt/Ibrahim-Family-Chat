@@ -683,7 +683,10 @@ input,textarea,select{font-size:17px;font-weight:700}
       await push.addListener("pushNotificationActionPerformed", function(action){openCallFromPush(action.notification,true);});
     }
     if (registering) return {success:false,registering:true,error:"جاري تسجيل إشعارات هذا الجهاز، انتظر لحظة"};
-    try {\n      await push.createChannel({id:"wasool_messages",name:"رسائل وصل",description:"إشعارات الرسائل الجديدة",importance:4,sound:"default",vibration:true});\n    } catch(channelError) { console.warn("Notification channels:",channelError); }\n    var savedToken=localStorage.getItem("ipf_native_push_token");
+    try {
+      await push.createChannel({id:"wasool_messages",name:"رسائل وصل",description:"إشعارات الرسائل الجديدة",importance:4,sound:"default",vibration:true});
+    } catch(channelError) { console.warn("Notification channels:",channelError); }
+    var savedToken=localStorage.getItem("ipf_native_push_token");
     if(savedToken){var savedResult=await saveToken(savedToken);if(savedResult&&savedResult.success)return savedResult;}
     registering = true;
     try {
