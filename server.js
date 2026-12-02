@@ -67,8 +67,11 @@ pool.on("error", (err) => {
 // CORS
 // ============================================================
 
-const allowedOrigins = process.env.CLIENT_ORIGIN
+const configuredOrigins = process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(",").map(v => v.trim()).filter(Boolean)
+  : null;
+const allowedOrigins = configuredOrigins
+  ? [...new Set([...configuredOrigins, "https://localhost", "capacitor://localhost"])]
   : null;
 
 app.use(cors({
@@ -423,9 +426,9 @@ async function sendNativePush(userId, payload) {
   if (!result.rowCount) return { sent: 0 };
   const response = await admin.messaging().sendEachForMulticast({
     tokens: result.rows.map(row => row.token),
-    notification: { title: payload.title || "إبراهيم فيجن", body: payload.body || "لديك إشعار جديد" },
+    notification: { title: payload.title || "وصل للاتصالات", body: payload.body || "لديك إشعار جديد" },
     data: Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? "")])),
-    android: { priority: ["call","friend"].includes(payload.kind) ? "high" : "normal", notification: { channelId: "ibrahim_calls", sound: "default" } }
+    android: { priority: ["call","friend"].includes(payload.kind) ? "high" : "normal", notification: { channelId: "wasool_calls", sound: "default" } }
   });
   const invalid=[];
   response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(result.rows[index].id); });
@@ -734,7 +737,7 @@ io.on("connection", (socket) => {
       if(subscriptions.rowCount || nativeTokens.rowCount){
         const pending=await pool.query(`INSERT INTO pending_calls(caller_id,receiver_id,call_type) VALUES ($1,$2,$3) RETURNING id`,[userId,receiverId,callType]);
         callId=pending.rows[0].id;
-        const pushPayload=JSON.stringify({title:"مكالمة واردة — اتصالات إبراهيم الدولية",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً"),callId,callerName:user.username,callType});
+        const pushPayload=JSON.stringify({title:"مكالمة واردة — وصل للاتصالات",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً"),callId,callerName:user.username,callType});
         const deliveries=await Promise.allSettled(subscriptions.rows.map(async row=>{try{await webpush.sendNotification(row.subscription,pushPayload,{TTL:120,urgency:"high"});return true;}catch(error){if(error.statusCode===404||error.statusCode===410)await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[row.id]);throw error;}}));
         pushDelivered=deliveries.some(result=>result.status==="fulfilled");
         try { const nativeResult=await sendNativePush(receiverId,{kind:"call",callId,callerId:userId,senderId:userId,callerName:user.username,callType,title:"مكالمة واردة — اتصالات إبراهيم الدولية",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً")}); pushDelivered=pushDelivered || nativeResult.sent>0; } catch(error) { console.warn("Native call push:",error.message); }
