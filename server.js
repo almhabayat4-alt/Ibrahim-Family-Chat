@@ -1377,7 +1377,7 @@ app.get("/api/room-messages/media", authMiddleware, async (req, res) => {
     res.json(result.rows.map(publicMessage));
   } catch (err) {
     console.error("Public media gallery:", err.message);
-    res.status(500).json({ error: "تعذر تحميل وسائط مجلس العائلة" });
+    res.status(500).json({ error: "تعذر تحميل وسائط المجموعة العامة" });
   }
 });
 
