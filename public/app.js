@@ -6,7 +6,7 @@ if($("callPanel")&&$("callPanel").parentElement!==document.body)document.body.ap
 let authMode = "login";
 window.appState = state;
 const esc = v => String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const toast = msg => {const el=$("toast");el.textContent=msg;el.classList.remove("hidden");clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>el.classList.add("hidden"),3200);};
+const toast = msg => {const el=$("toast");const value=String(msg||"");el.textContent=value;el.classList.remove("hidden","toast-success","toast-error","toast-info");el.classList.add(/رفض|تعذر|فشل|خطأ|انتهت صلاحية/.test(value)?"toast-error":/قبول|نجاح|تم تفعيل|تم إرسال|تم حفظ/.test(value)?"toast-success":"toast-info");clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>el.classList.add("hidden"),3800);};
 const API_BASE = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? "https://ibrahim-family-chat.onrender.com" : "";
 window.__WASOOL_API_BASE__ = API_BASE;
 const resolveApiUrl = url => (url.startsWith("http://") || url.startsWith("https://")) ? url : API_BASE + url;
