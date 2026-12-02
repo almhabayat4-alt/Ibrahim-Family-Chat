@@ -1,15 +1,15 @@
-name: Build and publish Android APK
+name: Build Wasool Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [wasool-android-fcm]
     paths:
-      - "capacitor.config.json"
+      - "wasool-android/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-apk:
@@ -32,25 +32,71 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Install Capacitor
-        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+      - name: Install dependencies
+        working-directory: wasool-android
+        run: npm install
 
-      - name: Generate Android project
-        run: npx cap add android
+      - name: Configure Firebase Android app
+        working-directory: wasool-android
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.WASOOL_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Add the Firebase Android google-services.json content as the WASOOL_GOOGLE_SERVICES_JSON repository secret."
+            exit 1
+          fi
+          mkdir -p android/app
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const root = 'android/build.gradle';
+          let rootText = fs.readFileSync(root, 'utf8');
+          if (!rootText.includes('com.google.gms:google-services')) {
+            rootText = rootText.replace(/(dependencies\\s*\\{)/, '$1\\n        classpath "com.google.gms:google-services:4.4.2"');
+            fs.writeFileSync(root, rootText);
+          }
+          const app = 'android/app/build.gradle';
+          let appText = fs.readFileSync(app, 'utf8');
+          if (!appText.includes("com.google.gms.google-services")) {
+            appText += "\\napply plugin: 'com.google.gms.google-services'\\n";
+            fs.writeFileSync(app, appText);
+          }
+          NODE
 
-      - name: Sync Android project
-        run: npx cap sync android
+      - name: Generate and sync Android project
+        working-directory: wasool-android
+        run: |
+          npx cap add android
+          # Re-apply Firebase configuration after Capacitor generates the Android folder.
+          mkdir -p android/app
+          printf '%s' "${{ secrets.WASOOL_GOOGLE_SERVICES_JSON }}" > android/app/google-services.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const root = 'android/build.gradle';
+          let rootText = fs.readFileSync(root, 'utf8');
+          if (!rootText.includes('com.google.gms:google-services')) {
+            rootText = rootText.replace(/(dependencies\\s*\\{)/, '$1\\n        classpath "com.google.gms:google-services:4.4.2"');
+            fs.writeFileSync(root, rootText);
+          }
+          const app = 'android/app/build.gradle';
+          let appText = fs.readFileSync(app, 'utf8');
+          if (!appText.includes("com.google.gms.google-services")) {
+            appText += "\\napply plugin: 'com.google.gms.google-services'\\n";
+            fs.writeFileSync(app, appText);
+          }
+          NODE
+          npx cap sync android
 
-      - name: Build APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Build debug APK
+        working-directory: wasool-android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-      - name: Publish APK release
-        uses: softprops/action-gh-release@v2
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: apk-${{ github.run_number }}
-          name: "تطبيق اتصال بدون رقم - إصدار ${{ github.run_number }}"
-          make_latest: true
-          files: android/app/build/outputs/apk/debug/app-debug.apk
-          body: |
-            نسخة Android قابلة للتثبيت مباشرة.
-            ملاحظة: التطبيق يعمل كنسخة Android مستقلة التثبيت، ويتطلب اتصالاً بالإنترنت للوصول إلى خدمات الحسابات والدردشة والمكالمات.
+          name: wasool-android-debug-apk
+          path: wasool-android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
