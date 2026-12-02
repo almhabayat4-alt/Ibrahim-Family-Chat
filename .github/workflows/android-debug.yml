@@ -69,6 +69,8 @@ jobs:
           cp firebase/google-services.json android/app/google-services.json
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Generate Wasool app icons
+        run: node scripts/generate-android-icons.js
       - name: Build debug APK
         run: |
           cd android
