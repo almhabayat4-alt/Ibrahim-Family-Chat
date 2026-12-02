@@ -1,4 +1,4 @@
-name: Build and publish Android APK
+name: Build and publish Ibrahim Plus Android APK
 
 on:
   push:
@@ -6,6 +6,10 @@ on:
     paths:
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
+      - "firebase/google-services.json"
+      - "scripts/**"
+      - "public/**"
+      - "server.js"
   workflow_dispatch:
 
 permissions:
@@ -37,22 +41,57 @@ jobs:
       - name: Install project dependencies
         run: npm install
 
+      - name: Generate web icons
+        run: node scripts/generate-web-icons.js
+
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Sync Android project
+      - name: Add Firebase Android configuration
+        run: |
+          test -s firebase/google-services.json
+          mkdir -p android/app
+          cp firebase/google-services.json android/app/google-services.json
+
+      - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Generate Android app icons
+        run: node scripts/generate-android-icons.js
+
+      - name: Configure Gradle dependency mirror
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const files = ["android/settings.gradle", "android/build.gradle", "android/app/build.gradle"];
+          for (const file of files) {
+            if (!fs.existsSync(file)) continue;
+            let source = fs.readFileSync(file, "utf8");
+            source = source.split("mavenCentral()").join('maven { url "https://maven-central.storage-download.googleapis.com/maven2" }\\n        mavenCentral()');
+            fs.writeFileSync(file, source);
+          }
+          const props = "android/gradle.properties";
+          if (fs.existsSync(props)) fs.appendFileSync(props, "\\norg.gradle.parallel=false\\norg.gradle.workers.max=2\\n");
+          NODE
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Build APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --max-workers=2
 
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: "تطبيق اتصال بدون رقم - إصدار ${{ github.run_number }}"
+          name: "Ibrahim Plus — وصل للاتصالات — إصدار ${{ github.run_number }}"
           make_latest: true
           files: android/app/build/outputs/apk/debug/app-debug.apk
           body: |
-            نسخة Android قابلة للتثبيت مباشرة.
-            ملاحظة: التطبيق يعمل كنسخة Android مستقلة التثبيت، ويتطلب اتصالاً بالإنترنت للوصول إلى خدمات الحسابات والدردشة والمكالمات.
+            تطبيق إبراهيم بلس الأصلي لأندرويد.
+            الواجهة: وصل للاتصالات — مجلس إبراهيم.
+            يتضمن ربط Firebase Cloud Messaging لإشعارات الرسائل والمكالمات.
+            يتطلب اتصالاً بالإنترنت وتفعيل إذن الإشعارات على الجهاز.
