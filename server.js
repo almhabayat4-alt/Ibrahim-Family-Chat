@@ -1356,6 +1356,28 @@ app.get("/api/room-messages", authMiddleware, async (req, res) => {
   }
 });
 
+app.get("/api/room-messages/media", authMiddleware, async (req, res) => {
+  try {
+    const limit = Math.max(1, Math.min(Number(req.query.limit) || 100, 200));
+    const result = await pool.query(
+      `SELECT m.id, m.sender_id, u.username AS sender_name, u.avatar AS sender_avatar,
+              m.message, m.media_url, m.media_public_id, m.media_type, m.created_at
+       FROM messages m
+       JOIN users u ON u.id = m.sender_id
+       WHERE m.receiver_id IS NULL
+         AND (m.room = 'family-general' OR m.room IS NULL)
+         AND m.media_url IS NOT NULL
+       ORDER BY m.created_at DESC
+       LIMIT $1`,
+      [limit]
+    );
+    res.json(result.rows.map(publicMessage));
+  } catch (err) {
+    console.error("Public media gallery:", err.message);
+    res.status(500).json({ error: "تعذر تحميل وسائط مجلس العائلة" });
+  }
+});
+
 // ============================================================
 // PRIVATE CHAT HISTORY
 // ============================================================
