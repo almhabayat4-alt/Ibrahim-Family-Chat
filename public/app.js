@@ -161,7 +161,7 @@ function showFriendsList(){ $("friendsViewHead").classList.remove("hidden");$("f
 async function openPrivate(id){const peer=state.friends.find(u=>String(u.id)===String(id));if(!peer)return toast("لازم تقبل طلب الصداقة أولاً عشان تبدأ المحادثة");state.privatePeer=peer;$("friendsView").classList.add("private-chat-open");$("friendsViewHead").classList.add("hidden");$("friendsList").closest(".glass").classList.add("hidden");$("requestsList").closest(".glass").classList.add("hidden");$("privatePanel").classList.remove("hidden");$("privateHeadAvatar").innerHTML=avatarMarkup(peer);$("privateHeadName").textContent=localStorage.getItem("iv_contact_name_"+peer.id)||peer.username;$("privateHeadStatus").textContent=peer.online?"متصل الآن":"غير متصل";$("privateMessages").innerHTML="";applyPrivateBackground();try{const items=await api("/api/messages/"+encodeURIComponent(id));renderMessages(items,$("privateMessages"));$("privateInput").focus();}catch(e){toast(e.message);}}
 window.closePrivate=()=>{state.privatePeer=null;$("friendsView").classList.remove("private-chat-open");showFriendsList();};
 window.openWasoolPrivateChat=async id=>{if(!state.token){window.__pendingNativeMessage={senderId:id,kind:"message"};return;}showView("friends");await loadFriends();await openPrivate(id);};
-window.openWasoolPrivateChat=async id=>{showView("friends");await loadFriends();await openPrivate(id);};
+
 $("privateBackBtn").addEventListener("click",()=>window.closePrivate());
 async function sendGeneral(text,media=null){
   if(!state.socket||!state.socket.connected)throw new Error("اتصال الشات غير جاهز");
