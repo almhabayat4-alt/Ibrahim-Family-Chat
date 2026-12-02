@@ -647,15 +647,16 @@ input,textarea,select{font-size:17px;font-weight:700}
     if(status) status.textContent="تم ربط إشعارات أندرويد بهذا الجهاز.";
     return data;
   }
-  function openCallFromPush(notification) {
+  function openCallFromPush(notification, wasTapped) {
     var data = notification && (notification.data || notification.notification && notification.notification.data) || {};
     if (data.kind === "message") {
+      if (!wasTapped) return; // Foreground messages stay in the current chat; Socket.IO updates the screen.
       if (data.senderId && window.openWasoolPrivateChat) window.openWasoolPrivateChat(data.senderId).catch(function(error){console.warn("Open pushed chat:",error);});
       else window.__pendingNativeMessage = data;
       return;
     }
     if (data.kind === "friend") {
-      if (window.setView) window.setView("requests");
+      if (wasTapped && window.setView) window.setView("requests");
       return;
     }
     if (data.kind === "call" || data.callId) {
@@ -678,11 +679,11 @@ input,textarea,select{font-size:17px;font-weight:700}
       listenersReady = true;
       await push.addListener("registration", function(token){ saveToken(token.value).then(function(result){ if(resolveTokenWaiter){resolveTokenWaiter(result);resolveTokenWaiter=null;tokenWaiter=null;} }).catch(function(e){console.error("FCM token save:",e);if(resolveTokenWaiter){resolveTokenWaiter({success:false,error:e.message||"تعذر حفظ رمز الإشعارات"});resolveTokenWaiter=null;tokenWaiter=null;}}); });
       await push.addListener("registrationError", function(error){console.error("FCM registration:",error);var message=error&&(error.message||error.error)||"فشل تسجيل Firebase لهذا الجهاز";if(resolveTokenWaiter){resolveTokenWaiter({success:false,error:message});resolveTokenWaiter=null;tokenWaiter=null;}});
-      await push.addListener("pushNotificationReceived", openCallFromPush);
-      await push.addListener("pushNotificationActionPerformed", function(action){openCallFromPush(action.notification);});
+      await push.addListener("pushNotificationReceived", function(notification){openCallFromPush(notification,false);});
+      await push.addListener("pushNotificationActionPerformed", function(action){openCallFromPush(action.notification,true);});
     }
     if (registering) return {success:false,registering:true,error:"جاري تسجيل إشعارات هذا الجهاز، انتظر لحظة"};
-    var savedToken=localStorage.getItem("ipf_native_push_token");
+    try {\n      await push.createChannel({id:"wasool_messages",name:"رسائل وصل",description:"إشعارات الرسائل الجديدة",importance:4,sound:"default",vibration:true});\n    } catch(channelError) { console.warn("Notification channels:",channelError); }\n    var savedToken=localStorage.getItem("ipf_native_push_token");
     if(savedToken){var savedResult=await saveToken(savedToken);if(savedResult&&savedResult.success)return savedResult;}
     registering = true;
     try {
@@ -697,7 +698,7 @@ input,textarea,select{font-size:17px;font-weight:700}
       return tokenResult;
     } finally { registering=false; }
   };
-  window.onNativePushOpened = openCallFromPush;
+  window.onNativePushOpened = function(notification){openCallFromPush(notification,true);};
   /* The page app.js loads before this bridge; register here too for returning Android sessions. */
   if (isAndroidNative && localStorage.getItem("ipf_token")) {
     window.syncNativePushToken().catch(function(error){ console.warn("Native push startup:", error.message); });
