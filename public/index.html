@@ -684,13 +684,13 @@ input,textarea,select{font-size:17px;font-weight:700}
     }
     if (registering) return {success:false,registering:true,error:"جاري تسجيل إشعارات هذا الجهاز، انتظر لحظة"};
     try {
+      await push.createChannel({id:"wasool_calls",name:"مكالمات وصل",description:"إشعارات المكالمات الواردة",importance:5,sound:"default",vibration:true});
       await push.createChannel({id:"wasool_messages",name:"رسائل وصل",description:"إشعارات الرسائل الجديدة",importance:4,sound:"default",vibration:true});
     } catch(channelError) { console.warn("Notification channels:",channelError); }
     var savedToken=localStorage.getItem("ipf_native_push_token");
     if(savedToken){var savedResult=await saveToken(savedToken);if(savedResult&&savedResult.success)return savedResult;}
     registering = true;
     try {
-      await push.createChannel({id:"wasool_calls",name:"مكالمات وصل",description:"إشعارات المكالمات الواردة",importance:5,sound:"default",vibration:true});
       var permission=await push.checkPermissions();
       if(permission.receive !== "granted") permission=await push.requestPermissions();
       if(permission.receive !== "granted") throw new Error("يرجى السماح بإشعارات وصل من إعدادات الجهاز");
