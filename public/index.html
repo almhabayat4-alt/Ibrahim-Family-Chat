@@ -586,7 +586,7 @@ input,textarea,select{font-size:17px;font-weight:700}
     localStorage.setItem("ipf_native_push_token", token);
     var auth = localStorage.getItem("ipf_token");
     if (!auth) return {success:false,pendingLogin:true};
-    var response = await fetch("/api/push/native-token", {method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth},body:JSON.stringify({token:token,platform:"android"})});
+    var response = await fetch((window.__WASOOL_API_BASE__||"")+"/api/push/native-token", {method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth},body:JSON.stringify({token:token,platform:"android"})});
     var data = await response.json().catch(function(){return {};});
     if (!response.ok) throw new Error(data.error || "تعذر ربط إشعارات الجهاز");
     var status=document.getElementById("pushStatus");
@@ -595,6 +595,15 @@ input,textarea,select{font-size:17px;font-weight:700}
   }
   function openCallFromPush(notification) {
     var data = notification && (notification.data || notification.notification && notification.notification.data) || {};
+    if (data.kind === "message") {
+      if (data.senderId && window.openWasoolPrivateChat) window.openWasoolPrivateChat(data.senderId).catch(function(error){console.warn("Open pushed chat:",error);});
+      else window.__pendingNativeMessage = data;
+      return;
+    }
+    if (data.kind === "friend") {
+      if (window.setView) window.setView("requests");
+      return;
+    }
     if (!data.callId && data.kind !== "call") return;
     var call = {callId:data.callId || "",callerId:data.callerId || data.senderId || "",callerName:data.callerName || "عضو يتصل بك",callType:data.callType === "video" ? "video" : "audio",callerAvatar:data.callerAvatar || null};
     if (window.showNativeIncomingCall) window.showNativeIncomingCall(call);
@@ -618,7 +627,7 @@ input,textarea,select{font-size:17px;font-weight:700}
     if(savedToken){var savedResult=await saveToken(savedToken);if(savedResult&&savedResult.success)return savedResult;}
     registering = true;
     try {
-      await push.createChannel({id:"ibrahim_calls",name:"مكالمات وصل",description:"إشعارات المكالمات الواردة",importance:5,sound:"default",vibration:true});
+      await push.createChannel({id:"wasool_calls",name:"مكالمات وصل",description:"إشعارات المكالمات الواردة",importance:5,sound:"default",vibration:true});
       var permission=await push.checkPermissions();
       if(permission.receive !== "granted") permission=await push.requestPermissions();
       if(permission.receive !== "granted") throw new Error("يرجى السماح بإشعارات وصل من إعدادات الجهاز");
