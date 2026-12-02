@@ -76,11 +76,27 @@ jobs:
         run: npx cap sync android
       - name: Generate Wasool app icons
         run: node scripts/generate-android-icons.js
+      - name: Configure Gradle dependency mirror
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const files = ["android/settings.gradle", "android/build.gradle", "android/app/build.gradle"];
+          for (const file of files) {
+            if (!fs.existsSync(file)) continue;
+            let source = fs.readFileSync(file, "utf8");
+            source = source.replace(/mavenCentral\\(\\)/g, 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }\\n        mavenCentral()');
+            fs.writeFileSync(file, source);
+          }
+          const props = "android/gradle.properties";
+          if (fs.existsSync(props)) fs.appendFileSync(props, "\\norg.gradle.parallel=false\\norg.gradle.workers.max=2\\n");
+          NODE
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon --max-workers=2
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
