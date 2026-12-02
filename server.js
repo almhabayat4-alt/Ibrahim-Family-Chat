@@ -668,9 +668,9 @@ io.on("connection", (socket) => {
 
       io.to(`user:${userId}`).emit("private:new-message", outgoing);
       io.to(`user:${receiverId}`).emit("private:new-message", outgoing);
+      const notificationBody = message ? (message.length > 110 ? message.slice(0,107)+"…" : message) : "أرسل لك صورة أو مقطع فيديو";
       try {
         const subscriptions = await pool.query("SELECT id, subscription FROM push_subscriptions WHERE user_id = $1", [receiverId]);
-        const notificationBody = message ? (message.length > 110 ? message.slice(0,107)+"…" : message) : "أرسل لك صورة أو مقطع فيديو";
         const notificationPayload = JSON.stringify({kind:"message",id:row.id,senderId:userId,title:"رسالة جديدة من "+user.username,body:notificationBody});
         await Promise.allSettled(subscriptions.rows.map(async item => {
           try { await webpush.sendNotification(item.subscription, notificationPayload, {TTL:86400,urgency:"normal"}); }
