@@ -1,11 +1,11 @@
 {
-  "name": "وصل للاتصالات",
-  "short_name": "وصل",
-  "description": "وصل للاتصالات — دردشة ومكالمات صوتية ومرئية برسائل فورية",
+  "name": "إبراهيم العائلية",
+  "short_name": "إبراهيم",
+  "description": "إبراهيم العائلية — دردشة ومكالمات صوتية ومرئية برسائل فورية",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b2d35",
-  "theme_color": "#087e67",
+  "background_color": "#020817",
+  "theme_color": "#087cff",
   "lang": "ar",
   "icons": [
     {
