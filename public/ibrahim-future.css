@@ -1,0 +1,62 @@
+/* Ibrahim Future identity — layered safely over the existing functional UI */
+:root{
+  color-scheme:dark;
+  --bg:#06121d;--panel:#0d2230;--line:#39d9dc66;--text:#eafcff;--muted:#9bbdc8;
+  --purple:#37b9c8;--cyan:#63f1e7;--danger:#ff718b;
+  --shadow:0 18px 55px #00121dbb;
+}
+html,body{background:#06121d;color:var(--text)}
+body{
+ background:
+ radial-gradient(ellipse at 12% 0%,#087e9670,transparent 42%),
+ radial-gradient(ellipse at 95% 30%,#075b7970,transparent 38%),
+ linear-gradient(145deg,#06121d,#071a28 55%,#041019);
+}
+.glass,.sidebar,.profile,.membercard{
+ background:linear-gradient(145deg,#102c3b,#091a27 78%);
+ border:1px solid #39d9dc66;
+ box-shadow:0 12px 34px #00131f99,inset 0 1px #d9ffff12;
+}
+.topbar{background:linear-gradient(100deg,#103447,#081b29);border:1px solid #54e6df99}
+.top-brand,.topbar strong,.viewhead h2,.home-section-head h2,.council-title{color:#a9fff5!important}
+.btn{background:linear-gradient(145deg,#123747,#0a202d);border:1px solid #42d8d488;color:#e8ffff}
+.primary{background:linear-gradient(115deg,#087f9c,#35d6d0 58%,#a0fff0);color:#04202a;border:1px solid #a0fff0;font-weight:900;box-shadow:0 5px 22px #20cdd044}
+.nav button{color:#b6d3db}
+.nav button.active,.nav button:hover{background:linear-gradient(100deg,#0c879455,#20d8c522);border:1px solid #5cece0aa;color:#eaffff}
+.welcome,.you-hero{
+ background:radial-gradient(ellipse at 50% 0%,#0a819766,transparent 55%),linear-gradient(130deg,#103548,#07151f 68%);
+ border:1px solid #68eee2;box-shadow:0 12px 35px #00131f,inset 0 0 28px #19c9d01c;
+}
+.you-logo,.crown,.you-by,.hero-kicker{color:#a5fff4;text-shadow:0 0 18px #28d5d5aa}
+.hero-ribbon,.hero-features span,.shortcut,.group-tile,.group-icon{
+ background:linear-gradient(145deg,#123b4c,#081b27);border-color:#49ddd4;color:#e4fffc;
+}
+.shortcut span{filter:drop-shadow(0 0 8px #42e7dc)}
+.chatbox{background:linear-gradient(160deg,#0b202d,#06131d);border:1px solid #46dcd388}
+.chathead{border-bottom:1px solid #46dcd355;color:#a9fff5}
+.bubble{background:#123344;border:1px solid #3ac8c866;color:#efffff}
+.mine .bubble{background:linear-gradient(120deg,#075b78,#12414d);border-color:#61e8df}
+.msgname{color:#75f6e9}
+.field input,.search,.composer input,.field select,textarea{
+ background:#071923!important;border:1px solid #3caeb899!important;color:#efffff!important;
+}
+.pill{background:#25c9c322;border:1px solid #40dcd477;color:#aafff5}
+.membercard{background-color:#0d2532;background-size:cover;background-position:center}
+.membercard .info strong{color:#c1fff7}
+.avatar{border-color:#56e9df!important}
+.council-title{background:linear-gradient(100deg,#103344,#071821);border-color:#55e9df}
+.toast,.modal{background:#0c2633;border:1px solid #4edbd2;color:#eaffff}
+.online{background:#55e5a0}
+.auth{background:radial-gradient(ellipse at center,#0b536b 0,transparent 68%)}
+.authcard{border:1px solid #65e9df;background:linear-gradient(155deg,#12394a,#07141f 78%);box-shadow:0 0 45px #0ba6b344,0 25px 70px #000b}
+.authcard:before{background:linear-gradient(90deg,transparent,#a4fff5,#27b8d0,#a4fff5,transparent)}
+.brand,.iv-title{color:#a9fff5}
+.brand:after{color:#a6dce4}
+.iv-mark{border-color:#67eee2;background:linear-gradient(145deg,#16728b,#0a2534);box-shadow:0 0 25px #35d7d455}
+.iv-mark b{color:#d7fffa}
+.iv-crown{color:#a9fff5;text-shadow:0 0 16px #3ce6db}
+.iv-online{color:#55e5a0}
+@media(max-width:850px){
+ .sidebar{border-top:1px solid #50e7dc;background:linear-gradient(90deg,#0b2937f7,#071722f7);box-shadow:0 -8px 26px #000c}
+ .nav button.active{background:linear-gradient(180deg,#0d8da055,#20d8c522)!important;border-color:#55e9df99!important}
+}
