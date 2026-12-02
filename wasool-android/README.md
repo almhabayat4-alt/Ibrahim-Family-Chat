@@ -1,35 +1,34 @@
 # وصل — مشروع Android مستقل
 
-جهزنا هيكل مشروع أندرويد جديد باسم «وصل» ويستخدم واجهة وصل الحالية وخادمها، مع تجهيز جسر تسجيل رمز Firebase Cloud Messaging.
+هذا المجلد هو غلاف Android مستقل لتطبيق وصل باستخدام Capacitor 7، مع إضافة Capacitor Push Notifications لتسجيل رمز FCM لكل عضو بعد تسجيل الدخول.
 
 - اسم التطبيق: وصل
-- معرّف Android الجديد: `com.wasool.mobile`
-- خادم الخدمة الحالي: https://ibrahim-family-chat.onrender.com/
-- التقنية: Capacitor 7 + Vite + Firebase Cloud Messaging plugin.
+- Android applicationId: `com.wasool.mobile`
+- واجهة التطبيق: `www/` وتُبنى إلى `dist/`
+- API الحالي: https://ibrahim-family-chat.onrender.com
+- لا يغيّر هذا المشروع موقع الويب أو Render أو PostgreSQL.
 
-## بناء التطبيق
-يتطلب جهاز كمبيوتر عليه Node.js 20+ وAndroid Studio وبيئة Android SDK.
+## بناء APK
 
-```bash
-npm install
-npm run android:add
-```
+يُنشئ GitHub Actions مشروع Android الأصلي ويُنتج Debug APK على فرع `wasool-capacitor-android-shell`.
 
-بعد إنشاء مجلد `android`:
-1. أنشئ Android app في Firebase بالمعرّف `com.wasool.mobile`.
-2. نزّل `google-services.json` وضعه داخل `android/app/`.
-3. تأكد من تفعيل Google Services Gradle plugin في مشروع Android الذي أنشأه Capacitor، ثم نفّذ:
-```bash
-npm run android:sync
-npm run android:open
-``
-4. ابنِ APK من Android Studio واختبر الإشعارات على جهاز حقيقي.
+يلزم إضافة GitHub Actions secret باسم `WASOOL_GOOGLE_SERVICES_JSON` يحتوي ملف Firebase Android `google-services.json` المسجّل للمعرّف `com.wasool.mobile`. لا تضع الملف أو مفاتيح Firebase Admin في Git.
 
-## إعداد الخادم
-يجب ضبط متغير Render السري `FIREBASE_SERVICE_ACCOUNT_JSON` بمحتوى حساب خدمة Firebase Admin. لا تضع هذا المفتاح في GitHub أو داخل التطبيق.
+بعد نجاح البناء، حمّل artifact باسم `wasool-android-debug-apk` من صفحة Actions وثبّته على جهاز Android حقيقي للاختبار.
 
-## مهم قبل الاستخدام
-- هذا تطبيق جديد مستقل بمعرّف `com.wasool.mobile`؛ لا يستبدل APK القديم ولا يحدّثه فوقه. احتفظ بالقديم إلى أن تختبر الجديد.
-- الملفات الحالية تجهز الواجهة وربط FCM، لكنها ليست APK مبنياً بعد.
-- لم يتم اختبار استقبال المكالمات عند إغلاق التطبيق بعد؛ لا تعتبر الميزة مكتملة حتى نجاح الاختبار على جهاز فعلي.
-- لا يوجد ملف توقيع أو `google-services.json` في المستودع.
+## ربط FCM
+
+يطلب `www/native-push.js` إذن الإشعارات، يستقبل رمز الجهاز من Capacitor، ثم يرسله بعد تسجيل دخول العضو إلى:
+`POST /api/push/native-token`
+
+التحقق يتم من:
+`GET /api/push/native-status`
+
+ويجب أن يكون سر Firebase Admin `FIREBASE_SERVICE_ACCOUNT_JSON` مضبوطًا مسبقًا في Render حتى يستطيع الخادم إرسال الرسائل. هذا السر منفصل عن ملف `google-services.json`.
+
+## ملاحظات
+
+- مجلد `android/` يُولّد أثناء CI ولا يُحفظ في Git.
+- لا يوجد APK نهائي أو اختبار إشعارات على جهاز حقيقي حتى الآن.
+- هذا الإعداد لا يجهز iOS؛ إشعارات iPhone ومكالمات VoIP تتطلب APNs وPushKit/CallKit حسب السيناريو.
+- أبقِ Render وقاعدة البيانات كما هما، ولا تدمج الفرع قبل الاختبارات.
