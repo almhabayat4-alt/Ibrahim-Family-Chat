@@ -1,51 +1,66 @@
-# Wasool Android FCM token integration
+# وصل — Android / Capacitor / Firebase Cloud Messaging
 
-## Current repository state
+## فصل مشروع Android عن الإنتاج
 
-This repository currently contains a web application served from Render. The checked-in Capacitor configuration declares:
+يُبنى تطبيق Android المستقل داخل `wasool-android/` باستخدام Capacitor 7. لا نغيّر مشروع الويب الأساسي ولا خادم Render ولا قاعدة PostgreSQL في هذا المسار.
 
-- App ID: `com.ibrahimfamily.connect`
-- Remote app URL: `https://ibrahim-family-chat.onrender.com`
-- Web directory: `public`
+- اسم التطبيق: وصل
+- Android applicationId / Capacitor appId: `com.wasool.mobile`
+- واجهة التطبيق المعبأة: `wasool-android/www/` وتُبنى إلى `wasool-android/dist/`
+- API وSocket.IO وLiveKit: الخادم الحالي `https://ibrahim-family-chat.onrender.com`
+- لا تستخدم `server.url` في إعداد Capacitor؛ يجب أن تُحمّل الواجهة المحلية المعبأة داخل التطبيق، بينما تتصل الواجهة بخدمات Render عبر عناوين API الصريحة.
 
-The repository does **not** currently contain an `android/` native project or Gradle files, and `package.json` does not declare Capacitor packages. Therefore the Android FCM token provider must be added in the actual Android wrapper/build project (the AppCreator/native project), not by editing the web page alone.
+## آلية البناء
 
-## Existing web-to-server bridge
+ملف GitHub Actions: `.github/workflows/android-apk.yml`
 
-`public/index.html` exposes:
+عند الدفع إلى فرع `wasool-capacitor-android-shell` مع تغيير داخل `wasool-android/**`، أو عند تشغيل workflow يدويًا، يقوم CI بـ:
+1. تثبيت Node 20 وJava 21 وAndroid SDK.
+2. تثبيت Capacitor 7 وPush Notifications plugin وبناء الواجهة باستخدام Vite.
+3. إنشاء مشروع Android الأصلي عبر `npx cap add android`.
+4. وضع ملف Firebase Android client config داخل `android/app/google-services.json` مؤقتًا في بيئة CI.
+5. إضافة Google Services Gradle plugin وإذن Android 13+ للإشعارات ثم مزامنة Capacitor.
+6. بناء Debug APK ورفعه كـ GitHub Actions artifact لمدة 14 يومًا.
 
-- `window.registerNativePushToken(token)`
-- `window.onAppCreatorFcmToken(token)`
-- `window.syncNativePushToken()`
-- `window.onNativePushOpened(payload)`
+لا يُحفظ مجلد Android الناتج ولا ملف `google-services.json` في Git. هذا مقصود لتجنب إدخال إعدادات محلية أو أسرار إلى المستودع.
 
-The bridge stores the token locally and, after the member has authenticated, sends it to the authenticated endpoint:
+## إعداد Firebase المطلوب
 
-`POST /api/push/native-token`
+1. في Firebase Console، سجّل تطبيق Android بالمعرّف الدقيق `com.wasool.mobile`.
+2. نزّل `google-services.json` لهذا التطبيق.
+3. أضف محتوى الملف في GitHub Repository Settings → Secrets and variables → Actions باسم:
+   `WASOOL_GOOGLE_SERVICES_JSON`
+4. لا ترفع الملف إلى المحادثة ولا تضعه في Git. وهو إعداد عميل Android وليس مفتاح Firebase Admin.
 
-with JSON `{ "token": "...", "platform": "android" }` and the member's bearer token.
+خادم Render يستخدم سرًا مختلفًا باسم `FIREBASE_SERVICE_ACCOUNT_JSON` لحساب Firebase Admin. لا نغيّر هذا المتغير ولا قاعدة البيانات ضمن هذا الفرع.
 
-`public/app.js` already calls `syncNativePushToken()` during app startup after authentication, and offers a push activation button. The server persists tokens in `native_push_tokens` and sends FCM through Firebase Admin when `FIREBASE_SERVICE_ACCOUNT_JSON` is configured.
+## تسجيل رمز FCM للعضو
 
-## Required native Android implementation
+`wasool-android/www/native-push.js`:
+- يطلب إذن الإشعارات من نظام Android.
+- ينشئ قناة `ibrahim_calls`.
+- يستقبل رمز FCM من Capacitor.
+- يحفظ الرمز بعد وجود جلسة دخول، ويرسل الرمز إلى `POST /api/push/native-token` باستخدام JWT الحالي.
+- يعيد محاولة المزامنة إذا وصل الرمز قبل تسجيل دخول العضو.
 
-In the native Android wrapper project:
+للتحقق بعد تثبيت APK وتسجيل الدخول، اطلب `GET /api/push/native-status` من جلسة العضو. يجب أن تظهر `devices` بقيمة 1 أو أكثر و`firebaseReady: true`.
 
-1. Confirm the final Android applicationId/package name. The checked-in config says `com.ibrahimfamily.connect`; do not register `com.wasool.mobile` unless the actual Android build is confirmed to use that ID.
-2. Add the Firebase Android app for that exact applicationId in Firebase and include its matching `google-services.json` in the Android app module. Never commit service-account private keys.
-3. Add Firebase Messaging to the Android app using the current Firebase Android setup instructions and the project's existing Gradle/plugin versions.
-4. Implement a `FirebaseMessagingService` that:
-   - receives `onNewToken(token)`;
-   - sends the token into the WebView JavaScript bridge by invoking `window.onAppCreatorFcmToken(token)` on the UI thread after the page is ready;
-   - retains the latest token and replays it after the WebView loads, so a token refresh that happens before page load is not lost;
-   - forwards notification-open data to `window.onNativePushOpened(payload)`.
-5. Request Android 13+ `POST_NOTIFICATIONS` runtime permission before displaying notifications. Create the notification channel used by the app (currently the server targets `ibrahim_calls`) and ensure native notification handling uses high priority for incoming-call events.
-6. Ensure the bridge only accepts FCM tokens from the app's own native WebView. Do not expose the authenticated server token or Firebase service-account JSON to JavaScript.
-7. Build and install a debug APK, sign in as a test member, and verify that `GET /api/push/native-status` reports at least one device for that member. Then send a test push and verify foreground, background, and locked-screen behavior.
+## حدود الاختبار
 
-## Safety and rollout
+نجاح بناء APK لا يثبت وحده وصول الإشعارات. يجب تثبيت التطبيق على Android حقيقي، والسماح بالإشعارات، وتسجيل الدخول، ثم اختبار:
+- التطبيق مفتوح.
+- التطبيق في الخلفية.
+- الشاشة مقفلة.
+- انتهاء التطبيق/إغلاقه، بحسب سلوك النظام وإعدادات الجهاز.
 
-- Do not change the Render database or delete existing member/message data.
-- Keep the work on this feature branch until Android token registration and test delivery pass.
-- Do not merge or publish the change until the exact package ID, Firebase Android app, notification permission, token persistence, and delivery tests are verified.
-- iOS requires a separate APNs/PushKit implementation; this Android setup does not enable iPhone push by itself.
+يجب أن يرسل الخادم FCM payload مناسبًا يحتوي على notification/data وقناة المكالمات والأولوية المطلوبة. استقبال المكالمات بواجهة مكالمة نظام كاملة قد يحتاج تنفيذ Android native إضافيًا مثل foreground service / full-screen intent وفق قيود Android الحديثة.
+
+## iOS
+
+هذا الفرع يجهز Android فقط. iOS يحتاج إعداد APNs منفصلًا، ومكالمات VoIP الواردة قد تتطلب PushKit وCallKit مع حساب Apple Developer. لا نعتبر إشعارات iPhone أو المكالمات عند إغلاق التطبيق جاهزة نتيجة هذا العمل.
+
+## حماية الإنتاج
+
+- لا تعدّل قاعدة Render ولا تحذف أو تنقل بيانات الأعضاء أو الرسائل.
+- لا تغيّر خدمة Render أو إعداد النشر التلقائي.
+- لا تدمج هذا الفرع مع `main` قبل اكتمال البناء والاختبار على جهاز فعلي.
