@@ -36,6 +36,19 @@ jobs:
         run: |
           node --check server.js
           node --check public/app.js
+          node <<'NODE'
+          const fs = require("fs");
+          const vm = require("vm");
+          const html = fs.readFileSync("public/index.html", "utf8");
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+            .filter((match) => !/\\bsrc\\s*=/.test(match[1]));
+          scripts.forEach((match, index) => new vm.Script(match[2], { filename: `public/index.html:inline-${index + 1}.js` }));
+          if (!scripts.length) throw new Error("No inline scripts found in public/index.html");
+          console.log(`Validated ${scripts.length} inline scripts.`);
+          NODE
+      - name: Verify Firebase Android package
+        run: |
+          node -e 'const f=require("./firebase/google-services.json"); const c=f.client?.[0]?.client_info?.android_client_info?.package_name; if(c!=="com.ibrahimfamily.connect") throw new Error("Firebase Android package mismatch: "+c); console.log("Firebase Android package verified:",c);'
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
