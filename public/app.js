@@ -110,7 +110,7 @@ async function openFriendProfile(id){let peer=state.friends.find(u=>String(u.id)
 async function openMediaGallery(peer){$("galleryTitle").textContent="صور ووسائط "+peer.username;$("mediaGalleryModal").classList.remove("hidden");$("friendMediaGrid").innerHTML='<div class="empty">جاري تحميل الصور…</div>';try{const items=await api("/api/messages/"+encodeURIComponent(peer.id)+"/media");$("friendMediaGrid").innerHTML=items.map(item=>item.mediaType&&item.mediaType.startsWith("video")?'<video controls preload="metadata" src="'+esc(item.mediaUrl)+'"></video>':'<button class="saved-photo" type="button" data-view-image="'+esc(item.mediaUrl)+'"><img loading="lazy" src="'+esc(item.mediaUrl)+'" alt="صورة محفوظة"><small>'+esc(item.senderName)+' · '+time(item.createdAt)+'</small></button>').join("")||'<div class="empty">ما فيه صور محفوظة في هذه المحادثة حتى الآن</div>';}catch(e){$("friendMediaGrid").innerHTML='<div class="empty">'+esc(e.message)+'</div>';}}
 $("friendMediaGrid").addEventListener("click",e=>{const b=e.target.closest("[data-view-image]");if(!b)return;$("viewerImage").src=b.dataset.viewImage;$("imageViewerModal").classList.remove("hidden");});
 async function openGeneralMediaGallery(){
-  $("galleryTitle").textContent="الوسائط المحفوظة — مجلس العائلة";
+  $("galleryTitle").textContent="الوسائط المحفوظة — المجموعة العامة";
   $("mediaGalleryModal").classList.remove("hidden");
   $("friendMediaGrid").innerHTML='<div class="empty">جاري تحميل الوسائط…</div>';
   try{
@@ -120,7 +120,7 @@ async function openGeneralMediaGallery(){
       return isVideo
         ?'<div class="saved-photo"><video controls playsinline preload="metadata" src="'+esc(item.mediaUrl)+'"></video><small>'+esc(item.senderName||"عضو")+' · '+time(item.createdAt)+'</small></div>'
         :'<button class="saved-photo" type="button" data-view-image="'+esc(item.mediaUrl)+'"><img loading="lazy" src="'+esc(item.mediaUrl)+'" alt="صورة محفوظة"><small>'+esc(item.senderName||"عضو")+' · '+time(item.createdAt)+'</small></button>';
-    }).join("")||'<div class="empty">ما فيه صور أو فيديوهات محفوظة في مجلس العائلة حتى الآن</div>';
+    }).join("")||'<div class="empty">ما فيه صور أو فيديوهات محفوظة في المجموعة العامة حتى الآن</div>';
   }catch(error){$("friendMediaGrid").innerHTML='<div class="empty">'+esc(error.message||"تعذر تحميل الوسائط")+'</div>';}
 }
 
