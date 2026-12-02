@@ -32,17 +32,23 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Install dependencies
+      - name: Install dependencies and build web bundle
         working-directory: wasool-android
-        run: npm install
+        run: |
+          npm install
+          npm run build:web
 
-      - name: Configure Firebase Android app
+      - name: Generate Android project
+        working-directory: wasool-android
+        run: npx cap add android
+
+      - name: Configure Firebase and sync
         working-directory: wasool-android
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.WASOOL_GOOGLE_SERVICES_JSON }}
         run: |
           if [ -z "$GOOGLE_SERVICES_JSON" ]; then
-            echo "::error::Add the Firebase Android google-services.json content as the WASOOL_GOOGLE_SERVICES_JSON repository secret."
+            echo "::error::Missing WASOOL_GOOGLE_SERVICES_JSON repository secret. Add the contents of the Firebase Android google-services.json file."
             exit 1
           fi
           mkdir -p android/app
@@ -52,30 +58,8 @@ jobs:
           const root = 'android/build.gradle';
           let rootText = fs.readFileSync(root, 'utf8');
           if (!rootText.includes('com.google.gms:google-services')) {
-            rootText = rootText.replace(/(dependencies\\s*\\{)/, '$1\\n        classpath "com.google.gms:google-services:4.4.2"');
-            fs.writeFileSync(root, rootText);
-          }
-          const app = 'android/app/build.gradle';
-          let appText = fs.readFileSync(app, 'utf8');
-          if (!appText.includes("com.google.gms.google-services")) {
-            appText += "\\napply plugin: 'com.google.gms.google-services'\\n";
-            fs.writeFileSync(app, appText);
-          }
-          NODE
-
-      - name: Generate and sync Android project
-        working-directory: wasool-android
-        run: |
-          npx cap add android
-          # Re-apply Firebase configuration after Capacitor generates the Android folder.
-          mkdir -p android/app
-          printf '%s' "${{ secrets.WASOOL_GOOGLE_SERVICES_JSON }}" > android/app/google-services.json
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const root = 'android/build.gradle';
-          let rootText = fs.readFileSync(root, 'utf8');
-          if (!rootText.includes('com.google.gms:google-services')) {
-            rootText = rootText.replace(/(dependencies\\s*\\{)/, '$1\\n        classpath "com.google.gms:google-services:4.4.2"');
+            if (!rootText.includes('dependencies {')) throw new Error('Could not find root Gradle dependencies block');
+            rootText = rootText.replace('dependencies {', 'dependencies {\\n        classpath "com.google.gms:google-services:4.4.2"');
             fs.writeFileSync(root, rootText);
           }
           const app = 'android/app/build.gradle';
