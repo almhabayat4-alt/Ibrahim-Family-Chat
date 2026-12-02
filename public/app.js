@@ -217,7 +217,7 @@ const standalone=window.matchMedia("(display-mode: standalone)").matches||window
 if(isIOS&&!standalone){showPushFeedback("على الآيفون: افتح رابط وصل في Safari، ثم اضغط مشاركة ← إضافة إلى الشاشة الرئيسية. بعد الإضافة افتح وصل من الأيقونة الجديدة وفعّل الإشعارات. لا تعمل إشعارات الخلفية من تبويب Safari العادي أو المتصفح الداخلي لبعض التطبيقات.","warning");return false;}
 if(!window.isSecureContext){showPushFeedback("يلزم فتح وصل عبر اتصال آمن HTTPS لتفعيل الإشعارات.","error");return false;}
 if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
-const message=isIOS?"إشعارات الآيفون تحتاج iOS 16.4 أو أحدث، وأن يكون وصل مضافاً إلى الشاشة الرئيسية ومفتوحاً من أيقونته. حدّث iOS ثم أعد المحاولة.":(/Android/i.test(ua)?"المتصفح الحالي لا يوفّر Push API. افتح وصل في Chrome أو ثبّت تطبيق وصل Android الأصلي لتفعيل إشعارات FCM.":"هذا المتصفح أو المتصفح الداخلي لا يدعم إشعارات الخلفية. افتح وصل في Safari على الآيفون أو Chrome على Android.");
+const message=isIOS?"إشعارات الآيفون تحتاج iOS 16.4 أو أحدث، وأن يكون وصل مضافاً إلى الشاشة الرئيسية ومفتوحاً من أيقونته. حدّث iOS ثم أعد المحاولة.":(/Android/i.test(ua)?"هذا المتصفح لا يوفّر إشعارات الخلفية. ثبّت تطبيق Ibrahim Plus Android الأصلي لتصلك رسائل ومكالمات وصل حتى عند إغلاق التطبيق.":"هذا المتصفح أو المتصفح الداخلي لا يدعم إشعارات الخلفية. افتح وصل في Safari على الآيفون أو Chrome على Android.");
 showPushFeedback(message,"error");return false;}
 if(Notification.permission==="denied"){showPushFeedback("الإشعارات محظورة من إعدادات الجهاز. افتح إعدادات الإشعارات لوصل واسمح بها، ثم حاول مجدداً.","error");return false;}
 let permission=Notification.permission;
@@ -240,7 +240,7 @@ try{
 if(window.__wasoolNativeAndroid&&window.syncNativePushToken){
 try{
 const nativeResult=await window.syncNativePushToken();
-if(nativeResult&&nativeResult.success){showPushFeedback("تم بدء تسجيل إشعارات FCM لهذا الجهاز. اسمح بالإشعارات من نافذة Android وتأكد من ظهور حالة ربط الجهاز بعد التسجيل.","success");return;}
+if(nativeResult&&nativeResult.success){showPushFeedback("تم تفعيل إشعارات Android لهذا الجهاز. ستصلك الرسائل والمكالمات خارج التطبيق ما دامت أذونات الإشعارات مفعّلة.","success");return;}
 showPushFeedback(nativeResult&&nativeResult.error||"تعذر تسجيل جهاز Android في Firebase. حدّث التطبيق ثم أعد المحاولة.","error");return;
 }catch(nativeError){console.error("Native push setup:",nativeError);showPushFeedback(nativeError.message||"تعذر تسجيل إشعارات Android في Firebase.","error");return;}
 }
