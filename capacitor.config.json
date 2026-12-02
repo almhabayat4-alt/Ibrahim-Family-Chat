@@ -1,6 +1,6 @@
 {
   "appId": "com.ibrahimfamily.connect",
-  "appName": "وصل",
+  "appName": "وصل للاتصالات",
   "webDir": "public",
   "server": {
     "url": "https://ibrahim-family-chat.onrender.com",
