@@ -517,7 +517,9 @@ input,textarea,select{font-size:17px;font-weight:700}
 <div id="mediaGalleryModal" class="modalback hidden"><div class="glass modal gallery-modal"><div class="gallery-head"><h3 id="galleryTitle">الصور المحفوظة</h3><button class="btn" id="closeGallery" type="button">إغلاق</button></div><div id="friendMediaGrid" class="friend-media-grid"></div></div></div>
 <div id="imageViewerModal" class="modalback hidden"><div class="glass image-viewer"><div class="feature-actions"><button class="btn" id="downloadViewerImage" type="button">حفظ الصورة</button><button class="btn" id="closeImageViewer" type="button">إغلاق</button></div><img id="viewerImage" alt="الصورة المحددة"></div></div>
 <div id="incomingCall" class="modalback incoming-call-backdrop hidden"><div class="incoming-call-card"><div id="incomingAvatar" class="incoming-avatar">👤</div><h3 id="incomingCallerName">اتصال وارد</h3><p id="incomingText">يتصل بك الآن</p><div class="incoming-call-actions"><button id="rejectCall" class="incoming-action reject" type="button" aria-label="رفض المكالمة" title="رفض">☎</button><button id="acceptCall" class="incoming-action accept" type="button" aria-label="قبول المكالمة" title="قبول">☎</button></div><small>مجلس إبراهيم فيجن</small></div></div><div id="toast" class="toast hidden"></div>
-<script src="https://ibrahim-family-chat.onrender.com/socket.io/socket.io.js"></script><script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script><script src="./app.js"></script>
+<script src="https://ibrahim-family-chat.onrender.com/socket.io/socket.io.js"></script><script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/appwrite@29.0.0"></script>
+<script src="./appwrite-config.js"></script><script src="./app.js"></script>
 <script>
 /* Android AppCreator bridge: call window.registerNativePushToken(token) from the native FCM callback. */
 (function(){
