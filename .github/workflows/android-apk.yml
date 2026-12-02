@@ -67,8 +67,7 @@ jobs:
           for (const file of files) {
             if (!fs.existsSync(file)) continue;
             let source = fs.readFileSync(file, "utf8");
-            source = source.split("mavenCentral()").join(`maven { url "https://maven-central.storage-download.googleapis.com/maven2" }
-                  mavenCentral()`);
+            const mirror = `maven { url "https://maven-central.storage-download.googleapis.com/maven2" }\n                  maven { url "https://maven.aliyun.com/repository/central" }`;\n            source = source.replace(/repositories\\s*\\{/g, match => `${match}\\n                  ${mirror}`);\n            source = source.replace(/mavenCentral\\(\\)/g, mirror);\n            source = source.replace(/gradlePluginPortal\\(\\)/g, `${mirror}\\n                  gradlePluginPortal()`);
             fs.writeFileSync(file, source);
           }
           const props = "android/gradle.properties";
