@@ -1,13 +1,16 @@
 {
-  "name": "ibrahim-family-chat",
+  "name": "wasool-communications",
   "version": "2.0.0",
-  "description": "Ibrahim Plus Family Chat",
+  "description": "Wasool Communications — chat and voice/video calls",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "cap:sync": "cap sync android",
+    "android:debug": "cap sync android && cd android && ./gradlew assembleDebug",
+    "prestart": "node scripts/generate-web-icons.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -20,6 +23,13 @@
     "pg": "^8.13.1",
     "socket.io": "^4.8.1",
     "web-push": "^3.6.7",
-    "firebase-admin": "^13.0.2"
+    "firebase-admin": "^13.0.2",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/push-notifications": "^8.1.3",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.0"
   }
 }

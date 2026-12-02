@@ -1,17 +1,29 @@
 {
-  "name": "تطبيق اتصال بدون رقم",
-  "short_name": "اتصال بدون رقم",
-  "description": "تطبيق للدردشة والمكالمات الصوتية والمرئية بدون الحاجة لمشاركة رقم الهاتف",
+  "name": "وصل للاتصالات",
+  "short_name": "وصل",
+  "description": "وصل للاتصالات — دردشة ومكالمات صوتية ومرئية برسائل فورية",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#080b18",
-  "theme_color": "#080b18",
+  "background_color": "#0b2d35",
+  "theme_color": "#087e67",
   "lang": "ar",
   "icons": [
     {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

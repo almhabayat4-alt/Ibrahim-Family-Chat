@@ -1,10 +1,16 @@
 {
   "appId": "com.ibrahimfamily.connect",
-  "appName": "اتصال بدون رقم",
+  "appName": "وصل للاتصالات",
   "webDir": "public",
-  "server": {
-    "url": "https://ibrahim-family-chat.onrender.com",
-    "cleartext": false,
-    "androidScheme": "https"
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert",
+        "banner",
+        "list"
+      ]
+    }
   }
 }

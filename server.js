@@ -1,7 +1,7 @@
   "use strict";
 
 // ============================================================
-// Ibrahim Plus Family | Server
+// Wasool Communications | Server
 // Node.js 20+ | Express | PostgreSQL | Socket.IO
 // Cloudinary | LiveKit
 // ============================================================
@@ -67,8 +67,11 @@ pool.on("error", (err) => {
 // CORS
 // ============================================================
 
-const allowedOrigins = process.env.CLIENT_ORIGIN
+const configuredOrigins = process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(",").map(v => v.trim()).filter(Boolean)
+  : null;
+const allowedOrigins = configuredOrigins
+  ? [...new Set([...configuredOrigins, "https://localhost", "capacitor://localhost"])]
   : null;
 
 app.use(cors({
@@ -423,9 +426,9 @@ async function sendNativePush(userId, payload) {
   if (!result.rowCount) return { sent: 0 };
   const response = await admin.messaging().sendEachForMulticast({
     tokens: result.rows.map(row => row.token),
-    notification: { title: payload.title || "إبراهيم فيجن", body: payload.body || "لديك إشعار جديد" },
+    notification: { title: payload.title || "وصل للاتصالات", body: payload.body || "لديك إشعار جديد" },
     data: Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? "")])),
-    android: { priority: ["call","friend"].includes(payload.kind) ? "high" : "normal", notification: { channelId: "ibrahim_calls", sound: "default" } }
+    android: { priority: ["call","friend"].includes(payload.kind) ? "high" : "normal", notification: { channelId: "wasool_calls", sound: "default" } }
   });
   const invalid=[];
   response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(result.rows[index].id); });
@@ -668,9 +671,9 @@ io.on("connection", (socket) => {
 
       io.to(`user:${userId}`).emit("private:new-message", outgoing);
       io.to(`user:${receiverId}`).emit("private:new-message", outgoing);
+      const notificationBody = message ? (message.length > 110 ? message.slice(0,107)+"…" : message) : "أرسل لك صورة أو مقطع فيديو";
       try {
         const subscriptions = await pool.query("SELECT id, subscription FROM push_subscriptions WHERE user_id = $1", [receiverId]);
-        const notificationBody = message ? (message.length > 110 ? message.slice(0,107)+"…" : message) : "أرسل لك صورة أو مقطع فيديو";
         const notificationPayload = JSON.stringify({kind:"message",id:row.id,senderId:userId,title:"رسالة جديدة من "+user.username,body:notificationBody});
         await Promise.allSettled(subscriptions.rows.map(async item => {
           try { await webpush.sendNotification(item.subscription, notificationPayload, {TTL:86400,urgency:"normal"}); }
@@ -734,10 +737,10 @@ io.on("connection", (socket) => {
       if(subscriptions.rowCount || nativeTokens.rowCount){
         const pending=await pool.query(`INSERT INTO pending_calls(caller_id,receiver_id,call_type) VALUES ($1,$2,$3) RETURNING id`,[userId,receiverId,callType]);
         callId=pending.rows[0].id;
-        const payload=JSON.stringify({title:"مكالمة واردة — اتصالات إبراهيم الدولية",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً"),callId,callerName:user.username,callType});
-        const deliveries=await Promise.allSettled(subscriptions.rows.map(async row=>{try{await webpush.sendNotification(row.subscription,payload,{TTL:120,urgency:"high"});return true;}catch(error){if(error.statusCode===404||error.statusCode===410)await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[row.id]);throw error;}}));
+        const pushPayload=JSON.stringify({title:"مكالمة واردة — وصل للاتصالات",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً"),callId,callerName:user.username,callType});
+        const deliveries=await Promise.allSettled(subscriptions.rows.map(async row=>{try{await webpush.sendNotification(row.subscription,pushPayload,{TTL:120,urgency:"high"});return true;}catch(error){if(error.statusCode===404||error.statusCode===410)await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[row.id]);throw error;}}));
         pushDelivered=deliveries.some(result=>result.status==="fulfilled");
-        try { const nativeResult=await sendNativePush(receiverId,{kind:"call",callId,callerId:userId,senderId:userId,callerName:user.username,callType,title:"مكالمة واردة — اتصالات إبراهيم الدولية",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً")}); pushDelivered=pushDelivered || nativeResult.sent>0; } catch(error) { console.warn("Native call push:",error.message); }
+        try { const nativeResult=await sendNativePush(receiverId,{kind:"call",callId,callerId:userId,senderId:userId,callerName:user.username,callType,title:"مكالمة واردة — وصل للاتصالات",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً")}); pushDelivered=pushDelivered || nativeResult.sent>0; } catch(error) { console.warn("Native call push:",error.message); }
         if(!pushDelivered){await pool.query("DELETE FROM pending_calls WHERE id=$1",[callId]);callId=null;if(!online)return callback?.({success:false,error:"تعذر إرسال إشعار المكالمة إلى جهاز العضو"});}
       }
       if(online)io.to(`user:${receiverId}`).emit("call:incoming",{callerId:userId,callerName:user.username,callerAvatar:user.avatar||null,callType,roomName,callId});
@@ -1356,6 +1359,28 @@ app.get("/api/room-messages", authMiddleware, async (req, res) => {
   }
 });
 
+app.get("/api/room-messages/media", authMiddleware, async (req, res) => {
+  try {
+    const limit = Math.max(1, Math.min(Number(req.query.limit) || 100, 200));
+    const result = await pool.query(
+      `SELECT m.id, m.sender_id, u.username AS sender_name, u.avatar AS sender_avatar,
+              m.message, m.media_url, m.media_public_id, m.media_type, m.created_at
+       FROM messages m
+       JOIN users u ON u.id = m.sender_id
+       WHERE m.receiver_id IS NULL
+         AND (m.room = 'family-general' OR m.room IS NULL)
+         AND m.media_url IS NOT NULL
+       ORDER BY m.created_at DESC
+       LIMIT $1`,
+      [limit]
+    );
+    res.json(result.rows.map(publicMessage));
+  } catch (err) {
+    console.error("Public media gallery:", err.message);
+    res.status(500).json({ error: "تعذر تحميل وسائط المجموعة العامة" });
+  }
+});
+
 // ============================================================
 // PRIVATE CHAT HISTORY
 // ============================================================
@@ -1726,7 +1751,7 @@ app.get("/api/health", async (req, res) => {
 
     res.json({
       success: true,
-      service: "Ibrahim Plus Family",
+      service: "Wasool Communications",
       database: "connected",
       socket: "running",
       cloudinary: cloudinaryReady ? "configured" : "not configured",
@@ -1812,7 +1837,7 @@ async function start() {
     server.listen(PORT, () => {
       console.log("");
       console.log("======================================");
-      console.log(" Ibrahim Plus Family");
+      console.log(" Wasool Communications");
       console.log(" Server is running");
       console.log(` Port: ${PORT}`);
       console.log(" PostgreSQL: Connected");

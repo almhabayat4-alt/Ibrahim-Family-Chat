@@ -7,22 +7,96 @@ let authMode = "login";
 window.appState = state;
 const esc = v => String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = msg => {const el=$("toast");el.textContent=msg;el.classList.remove("hidden");clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>el.classList.add("hidden"),3200);};
-const api = async (url,opts={}) => {const headers=Object.assign({},opts.headers||{});if(state.token)headers.Authorization="Bearer "+state.token;if(opts.body && !(opts.body instanceof FormData))headers["Content-Type"]="application/json";const res=await fetch(url,Object.assign({},opts,{headers}));const data=await res.json().catch(()=>({}));if(!res.ok){const error=new Error(data.error||"تعذر تنفيذ الطلب");error.status=res.status;throw error;}return data;};
+const API_BASE = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? "https://ibrahim-family-chat.onrender.com" : "";
+window.__WASOOL_API_BASE__ = API_BASE;
+const resolveApiUrl = url => (url.startsWith("http://") || url.startsWith("https://")) ? url : API_BASE + url;
+const api = async (url,opts={}) => {const headers=Object.assign({},opts.headers||{});if(state.token)headers.Authorization="Bearer "+state.token;if(opts.body && !(opts.body instanceof FormData))headers["Content-Type"]="application/json";const res=await fetch(resolveApiUrl(url),Object.assign({},opts,{headers}));const data=await res.json().catch(()=>({}));if(!res.ok){const error=new Error(data.error||"تعذر تنفيذ الطلب");error.status=res.status;throw error;}return data;};
 const initials = s => String(s||"?").trim().slice(0,1).toUpperCase();
 const avatarMarkup = u => u && u.avatar ? '<div class="avatar"><img src="'+esc(u.avatar)+'" alt="'+esc(u.username)+'"></div>' : '<div class="avatar">'+esc(initials(u && u.username))+'</div>';
 const time = v => {try{return new Date(v||Date.now()).toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit"});}catch{return "";}};
 function renderHeaderAvatar(){const box=$("headerAvatar");if(box)box.innerHTML=state.me&&state.me.avatar?'<img src="'+esc(state.me.avatar)+'" alt="الصورة الشخصية">':"👤";}
- function showView(name){if(!["friends","requests","calls","profile","members"].includes(name))name="friends";document.querySelectorAll(".view").forEach(x=>x.classList.add("hidden"));const v=$(name+"View");if(v)v.classList.remove("hidden");document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));state.view=name;if(name==="friends"||name==="requests")loadFriends();if(name==="profile")loadProfile();if(name==="calls")loadCallFriends();if(name==="members")loadMembers();}
+ function showView(name){if(!["home","general","friends","requests","calls","profile","members","blocked","voice","privacy"].includes(name))name="friends";document.querySelectorAll(".view").forEach(x=>x.classList.add("hidden"));const v=$(name+"View");if(v)v.classList.remove("hidden");document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));state.view=name;if(name==="friends"||name==="requests")loadFriends();if(name==="general"){loadGeneral();if(state.socket&&state.socket.connected)state.socket.emit("general:presence:join");}if(name==="profile")loadProfile();if(name==="calls")loadCallFriends();if(name==="members")loadMembers();}
 window.setView=showView;
 function messageNode(m){const mine=String(m.senderId||m.sender_id)===String(state.me&&state.me.id);const el=document.createElement("div");el.className="msg "+(mine?"mine":"other");let body=esc(m.message||"");if(m.mediaUrl){if((m.mediaType||"").startsWith("video"))body+='<video class="chat-image" controls playsinline src="'+esc(m.mediaUrl)+'"></video>';else body+='<img class="chat-image" loading="lazy" src="'+esc(m.mediaUrl)+'" alt="مرفق">';}el.innerHTML='<div class="bubble">'+(!mine?'<div class="msgname">'+esc(m.senderName||"عضو")+'</div>':"")+'<div>'+body+'</div><div class="msgtime">'+time(m.createdAt)+'</div></div>';return el;}
 function appendMessage(m,box){if(!box)return;if(m.id&&box.querySelector('[data-message-id="'+CSS.escape(String(m.id))+'"]'))return;const el=messageNode(m);if(m.id)el.dataset.messageId=m.id;box.appendChild(el);box.scrollTop=box.scrollHeight;}
 function renderMessages(items,box){box.innerHTML="";(items||[]).forEach(m=>appendMessage(m,box));}
 async function loadGeneral(){try{const items=await api("/api/room-messages?limit=150");renderMessages(items,$("generalMessages"));state.generalLoaded=true;}catch(e){toast(e.message);}}
 
-async function uploadChatFile(file){const form=new FormData();form.append("file",file);try{const result=await api("/api/upload",{method:"POST",body:form});return {mediaUrl:result.url,mediaPublicId:result.publicId,mediaType:file.type};}catch(error){if(!file.type.startsWith("image/"))throw new Error("رفع الفيديو يحتاج تفعيل خدمة التخزين السحابي على الخادم");const data=await resizeImageFile(file,1280,.72);return {mediaUrl:data,mediaPublicId:null,mediaType:"image/jpeg"};}}
-function setupMedia(prefix,formId,inputId,sendFn,boxId){const input=$(prefix+"File"),preview=$(prefix+"Preview"),form=$(formId),box=$(boxId);let selected=null;input.addEventListener("change",()=>{selected=input.files&&input.files[0]||null;preview.classList.toggle("hidden",!selected);if(!selected){preview.textContent="";return;}preview.textContent="تم اختيار: "+selected.name+" — اضغط إرسال لإرفاقه";});form.addEventListener("submit",async e=>{if(!selected)return;e.preventDefault();const text=$(prefix==="general"?"generalInput":"privateInput").value.trim();try{const media=await uploadChatFile(selected);const r=await sendFn(text,media);if(r.message)appendMessage(r.message,box);$(prefix==="general"?"generalInput":"privateInput").value="";selected=null;input.value="";preview.textContent="";preview.classList.add("hidden");}catch(err){toast(err.message);}});$(prefix+"BgBtn").onclick=()=>{const url=prompt("ألصق رابط صورة الخلفية (https://)");if(!url)return;if(!/^https:\/\//i.test(url))return toast("أدخل رابط https صحيح");box.style.backgroundImage='linear-gradient(#080b18bb,#080b18bb),url("'+url.replace(/["\\]/g,"")+'")';box.style.backgroundSize="cover";box.style.backgroundPosition="center";localStorage.setItem("ipf_bg_"+prefix,url);};const saved=localStorage.getItem("ipf_bg_"+prefix);if(saved){box.style.backgroundImage='linear-gradient(#080b18bb,#080b18bb),url("'+saved+'")';box.style.backgroundSize="cover";box.style.backgroundPosition="center";}}
+async function uploadChatFile(file){
+  if(!file)throw new Error("اختر صورة أو فيديو أولاً");
+  try{
+    const form=new FormData();form.append("file",file);
+    const result=await api("/api/upload",{method:"POST",body:form});
+    if(!result.url)throw new Error("لم يرجع الخادم رابط الملف");
+    return {mediaUrl:result.url,mediaPublicId:result.publicId,mediaType:file.type};
+  }catch(error){
+    if(!file.type.startsWith("image/"))throw new Error(error.message==="خدمة رفع الملفات غير مهيأة"?"رفع الفيديو غير مفعّل حالياً؛ يلزم إعداد التخزين السحابي على الخادم":error.message||"تعذر رفع الفيديو");
+    const data=await resizeImageFile(file,1280,.72);
+    return {mediaUrl:data,mediaPublicId:null,mediaType:"image/jpeg"};
+  }
+}
+function setupMedia(prefix,formId,inputId,sendFn,boxId){
+  const input=$(inputId),preview=$(prefix+"Preview"),form=$(formId),box=$(boxId),textInput=$(prefix+"Input");
+  let selected=null,previewUrl=null,busy=false;
+  document.querySelectorAll('[data-media-pick="'+prefix+'"]').forEach(button=>{
+    button.addEventListener("click",()=>{
+      input.accept=button.dataset.kind==="video"?"video/mp4,video/webm,video/quicktime":"image/*";
+      input.click();
+    });
+  });
+  input.addEventListener("change",()=>{
+    selected=input.files&&input.files[0]||null;
+    if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
+    if(!selected){preview.innerHTML="";preview.classList.add("hidden");return;}
+    previewUrl=URL.createObjectURL(selected);
+    const mediaPreview=selected.type.startsWith("video")
+      ?'<video controls playsinline muted src="'+previewUrl+'"></video>'
+      :'<img loading="lazy" src="'+previewUrl+'" alt="معاينة الصورة">';
+    preview.innerHTML='<div class="media-preview-card">'+mediaPreview+'<div><strong>'+esc(selected.name)+'</strong><small>جاهز للإرسال</small></div><button type="button" class="media-clear" aria-label="إلغاء المرفق">×</button></div>';
+    preview.classList.remove("hidden");
+    const clear=preview.querySelector(".media-clear");
+    clear.addEventListener("click",()=>{
+      selected=null;input.value="";
+      if(previewUrl)URL.revokeObjectURL(previewUrl);
+      previewUrl=null;preview.innerHTML="";preview.classList.add("hidden");
+    });
+  });
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(busy)return;
+    const message=textInput.value.trim();
+    if(!message&&!selected)return;
+    busy=true;
+    const submit=form.querySelector('button[type="submit"]')||form.querySelector("button");
+    if(submit)submit.disabled=true;
+    try{
+      const media=selected?await uploadChatFile(selected):null;
+      const result=await sendFn(message,media);
+      if(result.message)appendMessage(result.message,box);
+      textInput.value="";
+      selected=null;input.value="";
+      if(previewUrl)URL.revokeObjectURL(previewUrl);
+      previewUrl=null;preview.innerHTML="";preview.classList.add("hidden");
+    }catch(error){toast(error.message||"تعذر إرسال الرسالة");}
+    finally{busy=false;if(submit)submit.disabled=false;textInput.focus();}
+  });
+  const bgButton=$(prefix+"BgBtn");
+  if(bgButton&&prefix==="general")bgButton.onclick=()=>{
+    const url=prompt("ألصق رابط صورة الخلفية (https://)");
+    if(!url)return;
+    if(!/^https:\/\//i.test(url))return toast("أدخل رابط https صحيح");
+    box.style.backgroundImage='linear-gradient(#080b18bb,#080b18bb),url("'+url.replace(/["\\]/g,"")+'")';
+    box.style.backgroundSize="cover";box.style.backgroundPosition="center";
+    localStorage.setItem("ipf_bg_"+prefix,url);
+  };
+  const saved=localStorage.getItem("ipf_bg_"+prefix);
+  if(saved&&prefix==="general"){
+    box.style.backgroundImage='linear-gradient(#080b18bb,#080b18bb),url("'+saved.replace(/["\\]/g,"")+'")';
+    box.style.backgroundSize="cover";box.style.backgroundPosition="center";
+  }
+}
 
-function connectSocket(){if(!window.io)return toast("تعذر تحميل اتصال الشات");if(state.socket)state.socket.disconnect();state.socket=io({auth:{token:state.token}});state.socket.on("connect",()=>{$("connectionState").textContent="متصل";state.socket.emit("council:game:get");if(state.view==="general")state.socket.emit("general:presence:join");});state.socket.on("disconnect",()=>{$("connectionState").textContent="غير متصل";});state.socket.on("family:new-message",m=>appendMessage(m,$("generalMessages")));state.socket.on("general:presence:update",list=>renderGeneralPresence(list));state.socket.on("council:game:state",game=>{state.councilGame=game;renderCouncilGame(game);});state.socket.on("private:new-message",m=>{if(state.privatePeer&&(String(m.senderId)===String(state.privatePeer.id)||String(m.receiverId)===String(state.privatePeer.id)))appendMessage(m,$("privateMessages"));if(state.me&&String(m.receiverId)===String(state.me.id)&&(!state.privatePeer||String(state.privatePeer.id)!==String(m.senderId)))toast("رسالة جديدة من "+(m.senderName||"عضو"));});state.socket.on("members:online",m=>{const u=state.users.find(x=>String(x.id)===String(m.userId));if(u)u.online=!!m.online;renderPeople();});state.socket.on("friend:request:new",payload=>notifyFriendRequest(payload||{}));state.socket.on("friend:request:response",()=>{loadFriends();});state.socket.on("call:incoming",incomingCall);state.socket.on("call:accepted",m=>{if(state.activeCall&&state.activeCall.role==="caller"&&String(m.userId)===String(state.activeCall.peerId))connectCallRoom();});state.socket.on("call:rejected",()=>{toast("تم رفض المكالمة");state.activeCall=null;});state.socket.on("call:ended",()=>{toast("انتهت المكالمة");leaveRoom(false);});}
+function connectSocket(){if(!window.io)return toast("تعذر تحميل اتصال الشات");if(state.socket)state.socket.disconnect();state.socket=io(API_BASE || window.location.origin,{auth:{token:state.token}});state.socket.on("connect",()=>{$("connectionState").textContent="متصل";state.socket.emit("council:game:get");if(state.view==="general")state.socket.emit("general:presence:join");});state.socket.on("disconnect",()=>{$("connectionState").textContent="غير متصل";});state.socket.on("family:new-message",m=>appendMessage(m,$("generalMessages")));state.socket.on("general:presence:update",list=>renderGeneralPresence(list));state.socket.on("council:game:state",game=>{state.councilGame=game;renderCouncilGame(game);});state.socket.on("private:new-message",m=>{if(state.privatePeer&&(String(m.senderId)===String(state.privatePeer.id)||String(m.receiverId)===String(state.privatePeer.id)))appendMessage(m,$("privateMessages"));if(state.me&&String(m.receiverId)===String(state.me.id)&&(!state.privatePeer||String(state.privatePeer.id)!==String(m.senderId)))toast("رسالة جديدة من "+(m.senderName||"عضو"));});state.socket.on("members:online",m=>{const u=state.users.find(x=>String(x.id)===String(m.userId));if(u)u.online=!!m.online;renderPeople();});state.socket.on("friend:request:new",payload=>notifyFriendRequest(payload||{}));state.socket.on("friend:request:response",()=>{loadFriends();});state.socket.on("call:incoming",incomingCall);state.socket.on("call:accepted",m=>{if(state.activeCall&&state.activeCall.role==="caller"&&String(m.userId)===String(state.activeCall.peerId))connectCallRoom();});state.socket.on("call:rejected",()=>{toast("تم رفض المكالمة");state.activeCall=null;});state.socket.on("call:ended",()=>{toast("انتهت المكالمة");leaveRoom(false);});}
 function renderGeneralPresence(list){const box=$("generalPresence");if(!box)return;box.innerHTML="";(list||[]).forEach(u=>{const el=document.createElement("span");el.className="presence-chip";el.textContent=u.username;box.appendChild(el);});if(!box.children.length)box.innerHTML='<span class="muted small">لا يوجد أعضاء ظاهرون حالياً</span>';}
 function memberBackgroundStyle(u){const value=String(u&&u.background||"");if(!(/^https:\/\//i.test(value)||/^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(value)))return "";const safe=value.replace(/["\\)\s]/g,"");return "background-image:linear-gradient(100deg,rgba(8,8,7,.84),rgba(8,8,7,.68)),url('"+safe+"');background-size:cover;background-position:center;";}
 function renderPeople(){const box=$("onlineSidebar");box.innerHTML="";state.users.filter(u=>u.online).slice(0,8).forEach(u=>{const d=document.createElement("div");d.className="person";d.innerHTML=''+avatarMarkup(u)+'<span>'+esc(u.username)+'</span><i class="online"></i>';box.appendChild(d);});if(!box.children.length)box.innerHTML='<div class="muted small">لا يوجد متصلون الآن</div>';}
@@ -35,10 +109,25 @@ $("memberNumberSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.pre
 async function openFriendProfile(id){let peer=state.friends.find(u=>String(u.id)===String(id))||state.users.find(u=>String(u.id)===String(id));if(!peer){try{peer=await api("/api/members/by-number/"+encodeURIComponent(id));}catch(e){return toast(e.message);}}const content=$("friendProfileContent");content.innerHTML='<div class="friend-profile-cover" style="'+memberBackgroundStyle(peer)+'"></div><div class="friend-profile-main">'+avatarMarkup(peer)+'<h2>'+esc(peer.username)+'</h2><strong class="member-number">'+esc(formatMemberCode(peer.userNumber))+'</strong><p>'+esc(peer.bio||"لا توجد نبذة شخصية")+'</p><div class="feature-actions"><button class="btn primary" id="profileOpenChat" type="button">فتح المحادثة</button><button class="btn" id="profileShowGallery" type="button">الصور المحفوظة</button></div></div>'; $("friendProfileModal").classList.remove("hidden");$("profileOpenChat").onclick=()=>{$("friendProfileModal").classList.add("hidden");openPrivate(peer.id);};$("profileShowGallery").onclick=()=>{ $("friendProfileModal").classList.add("hidden");openMediaGallery(peer);};}
 async function openMediaGallery(peer){$("galleryTitle").textContent="صور ووسائط "+peer.username;$("mediaGalleryModal").classList.remove("hidden");$("friendMediaGrid").innerHTML='<div class="empty">جاري تحميل الصور…</div>';try{const items=await api("/api/messages/"+encodeURIComponent(peer.id)+"/media");$("friendMediaGrid").innerHTML=items.map(item=>item.mediaType&&item.mediaType.startsWith("video")?'<video controls preload="metadata" src="'+esc(item.mediaUrl)+'"></video>':'<button class="saved-photo" type="button" data-view-image="'+esc(item.mediaUrl)+'"><img loading="lazy" src="'+esc(item.mediaUrl)+'" alt="صورة محفوظة"><small>'+esc(item.senderName)+' · '+time(item.createdAt)+'</small></button>').join("")||'<div class="empty">ما فيه صور محفوظة في هذه المحادثة حتى الآن</div>';}catch(e){$("friendMediaGrid").innerHTML='<div class="empty">'+esc(e.message)+'</div>';}}
 $("friendMediaGrid").addEventListener("click",e=>{const b=e.target.closest("[data-view-image]");if(!b)return;$("viewerImage").src=b.dataset.viewImage;$("imageViewerModal").classList.remove("hidden");});
+async function openGeneralMediaGallery(){
+  $("galleryTitle").textContent="الوسائط المحفوظة — المجموعة العامة";
+  $("mediaGalleryModal").classList.remove("hidden");
+  $("friendMediaGrid").innerHTML='<div class="empty">جاري تحميل الوسائط…</div>';
+  try{
+    const items=await api("/api/room-messages/media?limit=100");
+    $("friendMediaGrid").innerHTML=items.map(item=>{
+      const isVideo=String(item.mediaType||"").startsWith("video");
+      return isVideo
+        ?'<div class="saved-photo"><video controls playsinline preload="metadata" src="'+esc(item.mediaUrl)+'"></video><small>'+esc(item.senderName||"عضو")+' · '+time(item.createdAt)+'</small></div>'
+        :'<button class="saved-photo" type="button" data-view-image="'+esc(item.mediaUrl)+'"><img loading="lazy" src="'+esc(item.mediaUrl)+'" alt="صورة محفوظة"><small>'+esc(item.senderName||"عضو")+' · '+time(item.createdAt)+'</small></button>';
+    }).join("")||'<div class="empty">ما فيه صور أو فيديوهات محفوظة في المجموعة العامة حتى الآن</div>';
+  }catch(error){$("friendMediaGrid").innerHTML='<div class="empty">'+esc(error.message||"تعذر تحميل الوسائط")+'</div>';}
+}
+
 $("closeFriendProfile").onclick=()=>$("friendProfileModal").classList.add("hidden");
 $("closeGallery").onclick=()=>$("mediaGalleryModal").classList.add("hidden");
 $("closeImageViewer").onclick=()=>$("imageViewerModal").classList.add("hidden");
-$("downloadViewerImage").onclick=()=>{const src=$("viewerImage").src;if(!src)return;const a=document.createElement("a");a.href=src;a.download="ibrahim-family-photo.jpg";document.body.appendChild(a);a.click();a.remove();};
+$("downloadViewerImage").onclick=()=>{const src=$("viewerImage").src;if(!src)return;const a=document.createElement("a");a.href=src;a.download="wasool-photo.jpg";document.body.appendChild(a);a.click();a.remove();};
 $("imageViewerModal").addEventListener("click",e=>{if(e.target===$("imageViewerModal"))$("imageViewerModal").classList.add("hidden");});
 $("privateHeadProfile").onclick=()=>{if(state.privatePeer)openFriendProfile(state.privatePeer.id);};
 $("privateAudioCall").onclick=()=>{if(state.privatePeer)startCall(state.privatePeer.id,"audio",state.privatePeer.username);};
@@ -69,15 +158,24 @@ async function loadFriends(){
  }catch(e){toast(e.message);}
 }
 function showFriendsList(){ $("friendsViewHead").classList.remove("hidden");$("friendsList").closest(".glass").classList.remove("hidden"); $("requestsList").closest(".glass").classList.remove("hidden"); $("privatePanel").classList.add("hidden"); }
-async function openPrivate(id){const peer=state.friends.find(u=>String(u.id)===String(id));if(!peer)return toast("لازم تقبل طلب الصداقة أولاً عشان تبدأ المحادثة");state.privatePeer=peer;$("friendsViewHead").classList.add("hidden");$("friendsList").closest(".glass").classList.add("hidden");$("requestsList").closest(".glass").classList.add("hidden");$("privatePanel").classList.remove("hidden");$("privateHeadAvatar").innerHTML=avatarMarkup(peer);$("privateHeadName").textContent=localStorage.getItem("iv_contact_name_"+peer.id)||peer.username;$("privateHeadStatus").textContent=peer.online?"متصل الآن":"غير متصل";$("privateMessages").innerHTML="";applyPrivateBackground();try{const items=await api("/api/messages/"+encodeURIComponent(id));renderMessages(items,$("privateMessages"));$("privateInput").focus();}catch(e){toast(e.message);}}
-window.closePrivate=()=>{state.privatePeer=null;showFriendsList();};
+async function openPrivate(id){const peer=state.friends.find(u=>String(u.id)===String(id));if(!peer)return toast("لازم تقبل طلب الصداقة أولاً عشان تبدأ المحادثة");state.privatePeer=peer;$("friendsView").classList.add("private-chat-open");$("friendsViewHead").classList.add("hidden");$("friendsList").closest(".glass").classList.add("hidden");$("requestsList").closest(".glass").classList.add("hidden");$("privatePanel").classList.remove("hidden");$("privateHeadAvatar").innerHTML=avatarMarkup(peer);$("privateHeadName").textContent=localStorage.getItem("iv_contact_name_"+peer.id)||peer.username;$("privateHeadStatus").textContent=peer.online?"متصل الآن":"غير متصل";$("privateMessages").innerHTML="";applyPrivateBackground();try{const items=await api("/api/messages/"+encodeURIComponent(id));renderMessages(items,$("privateMessages"));$("privateInput").focus();}catch(e){toast(e.message);}}
+window.closePrivate=()=>{state.privatePeer=null;$("friendsView").classList.remove("private-chat-open");showFriendsList();};
+window.openWasoolPrivateChat=async id=>{if(!state.token){window.__pendingNativeMessage={senderId:id,kind:"message"};return;}showView("friends");await loadFriends();await openPrivate(id);};
+
 $("privateBackBtn").addEventListener("click",()=>window.closePrivate());
-async function sendGeneral(text,media=null){if(!state.socket||!state.socket.connected)throw new Error("اتصال الشات غير جاهز");return new Promise((resolve,reject)=>state.socket.emit("family:message",Object.assign({message:text},media||{}),r=>r&&r.success?resolve(r):reject(new Error(r&&r.error||"تعذر إرسال الرسالة"))));}
-async function sendPrivate(text,media=null){if(!state.privatePeer)throw new Error("اختر صديقاً أولاً");return new Promise((resolve,reject)=>state.socket.emit("private:message",Object.assign({receiverId:state.privatePeer.id,message:text},media||{}),r=>r&&r.success?resolve(r):reject(new Error(r&&r.error||"تعذر إرسال الرسالة"))));}
-setupMedia("general","generalForm","generalFile",sendGeneral,"generalMessages");setupMedia("private","privateForm","privateFile",sendPrivate,"privateMessages");
-$("generalForm").addEventListener("submit",async e=>{e.preventDefault();const input=$("generalInput"),text=input.value.trim();if(!text)return;input.disabled=true;try{const r=await sendGeneral(text);if(r.message)appendMessage(r.message,$("generalMessages"));input.value="";}catch(err){toast(err.message);}finally{input.disabled=false;input.focus();}});
-$("privateForm").addEventListener("submit",async e=>{e.preventDefault();const input=$("privateInput"),text=input.value.trim();if(!text)return;input.disabled=true;try{const r=await sendPrivate(text);if(r.message)appendMessage(r.message,$("privateMessages"));input.value="";}catch(err){toast(err.message);}finally{input.disabled=false;input.focus();}});
+async function sendGeneral(text,media=null){
+  if(!state.socket||!state.socket.connected)throw new Error("اتصال الشات غير جاهز");
+  return new Promise((resolve,reject)=>state.socket.emit("family:message",Object.assign({message:text},media||{}),r=>r&&r.success?resolve(r):reject(new Error(r&&r.error||"تعذر إرسال الرسالة"))));
+}
+async function sendPrivate(text,media=null){
+  if(!state.privatePeer)throw new Error("اختر صديقاً أولاً");
+  if(!state.socket||!state.socket.connected)throw new Error("اتصال الشات غير جاهز");
+  return new Promise((resolve,reject)=>state.socket.emit("private:message",Object.assign({receiverId:state.privatePeer.id,message:text},media||{}),r=>r&&r.success?resolve(r):reject(new Error(r&&r.error||"تعذر إرسال الرسالة"))));
+}
+setupMedia("general","generalForm","generalFile",sendGeneral,"generalMessages");
+setupMedia("private","privateForm","privateFile",sendPrivate,"privateMessages");
 $("privateGalleryBtn").addEventListener("click",()=>{if(state.privatePeer)openMediaGallery(state.privatePeer);});
+$("generalGalleryBtn").addEventListener("click",openGeneralMediaGallery);
 $("contactSearch").addEventListener("input",()=>{if(!state.privatePeer)loadFriends();});
 $("friendsList").addEventListener("click",async e=>{const rename=e.target.closest("[data-rename-contact]");if(rename){const u=state.friends.find(x=>String(x.id)===String(rename.dataset.renameContact));if(!u)return;const current=localStorage.getItem("iv_contact_name_"+u.id)||u.username;const next=prompt("اكتب الاسم الذي تريده لهذا الشخص",current);if(next&&next.trim()){localStorage.setItem("iv_contact_name_"+u.id,next.trim().slice(0,40));loadFriends();}return;}const profile=e.target.closest("[data-open-profile]");if(profile){openFriendProfile(profile.dataset.openProfile);return;}const chat=e.target.closest("[data-open-chat]");if(chat){openPrivate(chat.dataset.openChat);return;}const call=e.target.closest("[data-call]");if(call)startCall(call.dataset.call,call.dataset.callType,call.dataset.name);});
 $("friendSidebar").addEventListener("click",e=>{const p=e.target.closest("[data-open-chat]");if(p)openPrivate(p.dataset.openChat);});
@@ -95,7 +193,7 @@ $("myAvatarFile").addEventListener("change",async e=>{const file=e.target.files&
 const profileNotice=(message,type="success")=>{const box=$("profileSaveNotice");if(!box)return;box.textContent=message;box.className="profile-save-notice "+(type==="error"?"error":"success");box.hidden=false;clearTimeout(profileNotice.timer);profileNotice.timer=setTimeout(()=>{box.hidden=true;},5500);};
 $("profileForm").addEventListener("submit",async e=>{e.preventDefault();const username=$("profileUsername").value.trim();const bio=$("bioText").value.trim();const button=$("profileSaveButton");if(username.length<3||username.length>24){profileNotice("الاسم يجب أن يكون من 3 إلى 24 حرفاً","error");return;}button.disabled=true;const oldLabel=button.textContent;button.textContent="جارٍ حفظ التغييرات...";profileNotice("جارٍ إرسال التحديث وحفظه...","success");try{const u=await api("/api/profile",{method:"PATCH",body:JSON.stringify({username,bio})});if(!u||!u.id)throw new Error("لم يصل تأكيد الحفظ من الخادم. حاول مرة أخرى.");state.me=u;$("myName").textContent=u.username||username;if(state.socket&&state.socket.connected){state.socket.disconnect();connectSocket();}await loadFriends();await loadProfile();profileNotice("تم تحديث الاسم والوصف الشخصي بنجاح","success");}catch(err){profileNotice(err&&err.message?err.message:"تعذر حفظ التغييرات. حاول مرة أخرى.","error");}finally{button.disabled=false;button.textContent=oldLabel;}});
 $("copyUserNumber").addEventListener("click",async()=>{const number=state.me&&state.me.userNumber;if(!number)return toast("رقم العضوية غير جاهز");try{await navigator.clipboard.writeText(formatMemberCode(number));toast("تم نسخ رمز العضوية");}catch{toast("تعذر النسخ من هذا المتصفح");}});
-$("shareUserNumber").addEventListener("click",async()=>{const number=state.me&&state.me.userNumber;if(!number)return toast("رقم العضوية غير جاهز");const code=formatMemberCode(number);const message="أضفني في مجلس إبراهيم فيجن برمز العضوية: "+code;try{if(navigator.share)await navigator.share({title:"رقم عضويتي في مجلس إبراهيم فيجن",text:message});else{await navigator.clipboard.writeText(message);toast("تم نسخ رسالة المشاركة");}}catch(err){if(err.name!=="AbortError")toast("تعذرت مشاركة الرقم");}});
+$("shareUserNumber").addEventListener("click",async()=>{const number=state.me&&state.me.userNumber;if(!number)return toast("رقم العضوية غير جاهز");const code=formatMemberCode(number);const message="أضفني في وصل للاتصالات برمز العضوية: "+code;try{if(navigator.share)await navigator.share({title:"رمز عضويتي في وصل للاتصالات",text:message});else{await navigator.clipboard.writeText(message);toast("تم نسخ رسالة المشاركة");}}catch(err){if(err.name!=="AbortError")toast("تعذرت مشاركة الرقم");}});
 $("accountPasswordForm").addEventListener("submit",async e=>{e.preventDefault();const newPassword=$("newPassword").value,confirmPassword=$("confirmPassword").value;try{await api("/api/account/password",{method:"PATCH",body:JSON.stringify({currentPassword:$("currentPassword").value,newPassword,confirmPassword})});$("currentPassword").value="";$("newPassword").value="";$("confirmPassword").value="";state.me.hasPassword=true;$("accountPasswordStatus").textContent="كلمة المرور مفعّلة — تقدر تسترجع حسابك بها من أي جهاز";$("currentPasswordWrap").classList.remove("hidden");$("currentPassword").required=true;toast("تم حفظ كلمة المرور بشكل آمن");}catch(err){toast(err.message);}});
 function base64UrlToBytes(value){const padding="=".repeat((4-value.length%4)%4);const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");const raw=atob(base64);const output=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);return output;}
 let ringtoneAudioContext=null,ringtoneTimer=null;
@@ -113,11 +211,14 @@ if("serviceWorker" in navigator){navigator.serviceWorker.addEventListener("contr
 registerCallServiceWorker();
 function showPushFeedback(message,kind="info"){const box=$("pushStatus");if(!box)return;box.textContent=message;box.hidden=false;box.className="push-status "+kind;box.setAttribute("role",kind==="success"?"status":"alert");box.scrollIntoView({block:"nearest",behavior:"smooth"});}
 async function enableCallNotifications(){try{
-const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+const ua=navigator.userAgent||"",platform=navigator.platform||"";
+const isIOS=/iPhone|iPad|iPod/i.test(ua)||(platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
-if(isIOS&&!standalone){showPushFeedback("لتفعيل الإشعارات على الآيفون، افتح وصل في Safari ثم اضغط مشاركة ← إضافة إلى الشاشة الرئيسية. بعد الإضافة افتح وصل من أيقونته على الشاشة الرئيسية، ثم اضغط تفعيل الإشعارات. فتح الرابط داخل تطبيق آخر أو تبويب المتصفح لا يكفي على الآيفون.","warning");return false;}
+if(isIOS&&!standalone){showPushFeedback("على الآيفون: افتح رابط وصل في Safari، ثم اضغط مشاركة ← إضافة إلى الشاشة الرئيسية. بعد الإضافة افتح وصل من الأيقونة الجديدة وفعّل الإشعارات. لا تعمل إشعارات الخلفية من تبويب Safari العادي أو المتصفح الداخلي لبعض التطبيقات.","warning");return false;}
 if(!window.isSecureContext){showPushFeedback("يلزم فتح وصل عبر اتصال آمن HTTPS لتفعيل الإشعارات.","error");return false;}
-if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){showPushFeedback(isIOS?"متصفح الآيفون الحالي لا يوفّر إشعارات الويب في هذا الوضع. افتح نسخة وصل المضافة إلى الشاشة الرئيسية من أيقونتها، وتأكد من تحديث iOS.":"هذا المتصفح لا يدعم إشعارات الويب. استخدم متصفحاً حديثاً يدعم Service Worker وPush API.","error");return false;}
+if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+const message=isIOS?"إشعارات الآيفون تحتاج iOS 16.4 أو أحدث، وأن يكون وصل مضافاً إلى الشاشة الرئيسية ومفتوحاً من أيقونته. حدّث iOS ثم أعد المحاولة.":(/Android/i.test(ua)?"المتصفح الحالي لا يوفّر Push API. افتح وصل في Chrome أو ثبّت تطبيق وصل Android الأصلي لتفعيل إشعارات FCM.":"هذا المتصفح أو المتصفح الداخلي لا يدعم إشعارات الخلفية. افتح وصل في Safari على الآيفون أو Chrome على Android.");
+showPushFeedback(message,"error");return false;}
 if(Notification.permission==="denied"){showPushFeedback("الإشعارات محظورة من إعدادات الجهاز. افتح إعدادات الإشعارات لوصل واسمح بها، ثم حاول مجدداً.","error");return false;}
 let permission=Notification.permission;
 if(permission!=="granted")permission=await Notification.requestPermission();
@@ -136,9 +237,13 @@ const enablePushButton=$("enablePushNotificationsButton");
 if(enablePushButton)enablePushButton.addEventListener("click",async()=>{
 enablePushButton.disabled=true;enablePushButton.textContent="جارٍ تفعيل الإشعارات…";
 try{
-let nativeResult=null;
-if(window.syncNativePushToken){try{nativeResult=await window.syncNativePushToken();}catch(nativeError){console.warn("Native push setup:",nativeError);}}
-if(nativeResult&&nativeResult.success){showPushFeedback("تم تفعيل إشعارات أندرويد لهذا الجهاز. ستصلك التنبيهات عند إغلاق التطبيق إذا سمح النظام بذلك.","success");return;}
+if(window.__wasoolNativeAndroid&&window.syncNativePushToken){
+try{
+const nativeResult=await window.syncNativePushToken();
+if(nativeResult&&nativeResult.success){showPushFeedback("تم بدء تسجيل إشعارات FCM لهذا الجهاز. اسمح بالإشعارات من نافذة Android وتأكد من ظهور حالة ربط الجهاز بعد التسجيل.","success");return;}
+showPushFeedback(nativeResult&&nativeResult.error||"تعذر تسجيل جهاز Android في Firebase. حدّث التطبيق ثم أعد المحاولة.","error");return;
+}catch(nativeError){console.error("Native push setup:",nativeError);showPushFeedback(nativeError.message||"تعذر تسجيل إشعارات Android في Firebase.","error");return;}
+}
 await enableCallNotifications();
 }finally{enablePushButton.disabled=false;enablePushButton.textContent="تفعيل إشعارات الخلفية";}
 });
@@ -202,6 +307,7 @@ async function loadCallFriends(){try{const friends=await api("/api/friends");$("
 async function startCall(peerId,type,name){if(!state.socket||!state.socket.connected)return toast("اتصال الشات غير جاهز");if(state.room)await leaveRoom(false);state.activeCall={peerId:peerId,type:type,name:name,role:"caller",connecting:false};prepareCallStage(name,type);state.socket.emit("call:invite",{receiverId:peerId,callType:type},r=>{if(!r||!r.success){state.activeCall=null;$("callPanel").classList.add("hidden");$("callPanel").classList.remove("call-panel-active");toast(r&&r.error||"تعذر إرسال الدعوة");}else{ $("callConnectionStatus").textContent=r.pending?"تم إرسال طلب الاتصال، بانتظار الرد…":"جارٍ ربط المكالمة…";toast(r.pending?"تم إرسال إشعار المكالمة إلى جهاز العضو":"يتم الاتصال الآن");}});}
 async function connectCallRoom(){if(!state.activeCall||state.activeCall.connecting)return;state.activeCall.connecting=true;try{const d=await api("/api/calls/token",{method:"POST",body:JSON.stringify({peerId:state.activeCall.peerId})});await connectRoom(d,"call");}catch(e){toast(e.message);await leaveRoom(false);}}
 function incomingCall(d){window.showNativeIncomingCall=incomingCall;const box=$("incomingCall");if(d.callId&&box.dataset.callId===String(d.callId)&&!box.classList.contains("hidden"))return;const name=d.callerName||"أحد أفراد العائلة";$("incomingCallerName").textContent=name;$("incomingText").textContent=d.callType==="video"?"يتصل بك اتصالاً مرئياً":"يتصل بك اتصالاً صوتياً";$("incomingAvatar").innerHTML=d.callerAvatar?'<img src="'+esc(d.callerAvatar)+'" alt="'+esc(name)+'">':esc(initials(name));box.classList.remove("hidden");box.dataset.caller=d.callerId;box.dataset.type=d.callType;box.dataset.name=name;box.dataset.avatar=d.callerAvatar||"";box.dataset.callId=d.callId||"";if(!document.hidden)startIncomingRingtone();}
+window.showNativeIncomingCall=incomingCall;if(window.__pendingNativeCall){incomingCall(window.__pendingNativeCall);window.__pendingNativeCall=null;}
 $("acceptCall").onclick=async()=>{const box=$("incomingCall"),id=box.dataset.caller,callId=box.dataset.callId,name=box.dataset.name,type=box.dataset.type,avatar=box.dataset.avatar;box.classList.add("hidden");stopIncomingRingtone();state.activeCall={peerId:id,type:type,name:name,avatar:avatar,role:"receiver",connecting:false};prepareCallStage(name,type,avatar);try{if(callId){await api("/api/calls/respond",{method:"POST",body:JSON.stringify({callId,accept:true})});}else{state.socket.emit("call:accept",{callerId:id});}await connectCallRoom();}catch(err){toast(err.message);state.activeCall=null;$("callPanel").classList.add("hidden");}};
 $("rejectCall").onclick=async()=>{const box=$("incomingCall"),callId=box.dataset.callId;stopIncomingRingtone();try{if(callId)await api("/api/calls/respond",{method:"POST",body:JSON.stringify({callId,accept:false})});else state.socket.emit("call:reject",{callerId:box.dataset.caller});}catch(err){toast(err.message);}box.classList.add("hidden");state.activeCall=null;};
 $("callFriends").addEventListener("click",e=>{const b=e.target.closest("[data-call]");if(b)startCall(b.dataset.call,b.dataset.callType,b.dataset.name);});
@@ -235,7 +341,7 @@ $("headerProfileButton").onclick=()=>showView("profile");
 function updateAuthMode(){const registering=authMode==="register";$("authIntro").textContent=registering?"أنشئ حسابك باسم مستخدم وكلمة مرور ثابتة":"سجّل الدخول باسم المستخدم وكلمة المرور";$("authSubmit").textContent=registering?"إنشاء الحساب":"تسجيل الدخول";$("authModeToggle").textContent=registering?"لديك حساب؟ سجّل الدخول":"عضو جديد؟ قم بإنشاء حساب";$("password").autocomplete=registering?"new-password":"current-password";}
 $("authModeToggle").addEventListener("click",()=>{authMode=authMode==="login"?"register":"login";updateAuthMode();});
 $("authForm").addEventListener("submit",async e=>{e.preventDefault();const username=$("username").value.trim(),password=$("password").value;try{const endpoint=authMode==="register"?"/api/register":"/api/login";const d=await api(endpoint,{method:"POST",body:JSON.stringify({username,password})});state.token=d.token;localStorage.setItem("ipf_token",state.token);await startApp();}catch(err){toast(err.message);}});
- async function startApp(){const auth=$("auth"),app=$("app");auth.classList.add("hidden");app.classList.add("hidden");try{state.me=await api("/api/me");$("myName").textContent=state.me.username;renderHeaderAvatar();app.classList.remove("hidden");auth.classList.add("hidden");connectSocket();registerCallServiceWorker();showView("friends");await loadFriends();await loadPendingCalls();if(window.syncNativePushToken){try{await window.syncNativePushToken();}catch(pushError){console.warn("Native push registration:",pushError.message);}}}catch(e){if(e.status===401){localStorage.removeItem("ipf_token");state.token="";if(state.socket){state.socket.disconnect();state.socket=null;}app.classList.add("hidden");auth.classList.remove("hidden");authMode="login";updateAuthMode();toast("انتهت صلاحية جلسة الدخول؛ سجّل الدخول مرة أخرى");return;}auth.classList.add("hidden");app.classList.add("hidden");toast("تعذر الاتصال بالخادم. حسابك محفوظ؛ تأكد من الإنترنت ثم أعد فتح التطبيق.");}}
+ async function startApp(){const auth=$("auth"),app=$("app");auth.classList.add("hidden");app.classList.add("hidden");try{state.me=await api("/api/me");$("myName").textContent=state.me.username;renderHeaderAvatar();app.classList.remove("hidden");auth.classList.add("hidden");connectSocket();registerCallServiceWorker();showView("friends");await loadFriends();if(window.__pendingNativeMessage&&window.openWasoolPrivateChat){const pending=window.__pendingNativeMessage;window.__pendingNativeMessage=null;if(pending.senderId){await window.openWasoolPrivateChat(pending.senderId);}}await loadPendingCalls();if(window.syncNativePushToken){try{await window.syncNativePushToken();}catch(pushError){console.warn("Native push registration:",pushError.message);}}}catch(e){if(e.status===401){localStorage.removeItem("ipf_token");state.token="";if(state.socket){state.socket.disconnect();state.socket=null;}app.classList.add("hidden");auth.classList.remove("hidden");authMode="login";updateAuthMode();toast("انتهت صلاحية جلسة الدخول؛ سجّل الدخول مرة أخرى");return;}auth.classList.add("hidden");app.classList.add("hidden");toast("تعذر الاتصال بالخادم. حسابك محفوظ؛ تأكد من الإنترنت ثم أعد فتح التطبيق.");}}
 updateAuthMode();
 if(state.token){startApp();}else{$("app").classList.add("hidden");$("auth").classList.remove("hidden");}
 })();

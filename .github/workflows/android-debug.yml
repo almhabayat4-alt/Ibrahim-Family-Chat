@@ -1,0 +1,106 @@
+name: Build Wasool Android APK
+# Re-run after correcting the Capacitor 8 plugin version
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-capacitor-fcm
+      - wasool-communications-redesign
+    paths:
+      - "server.js"
+      - "package.json"
+      - "capacitor.config.json"
+      - "public/**"
+      - "firebase/google-services.json"
+      - ".github/workflows/android-debug.yml"
+      - "scripts/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "capacitor.config.json"
+      - "public/**"
+      - "firebase/google-services.json"
+      - ".github/workflows/android-debug.yml"
+      - "scripts/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check public/app.js
+          node <<'NODE'
+          const fs = require("fs");
+          const vm = require("vm");
+          const html = fs.readFileSync("public/index.html", "utf8");
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+            .filter((match) => !/\bsrc\s*=/.test(match[1]));
+          scripts.forEach((match, index) => new vm.Script(match[2], { filename: `public/index.html:inline-${index + 1}.js` }));
+          if (!scripts.length) throw new Error("No inline scripts found in public/index.html");
+          console.log(`Validated ${scripts.length} inline scripts.`);
+          NODE
+      - name: Verify Firebase Android package
+        run: |
+          node -e 'const f=require("./firebase/google-services.json"); const c=f.client?.[0]?.client_info?.android_client_info?.package_name; if(c!=="com.ibrahimfamily.connect") throw new Error("Firebase Android package mismatch: "+c); console.log("Firebase Android package verified:",c);'
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install dependencies
+        run: npm install
+      - name: Generate Wasool web icons
+        run: node scripts/generate-web-icons.js
+      - name: Add Android platform
+        run: npx cap add android
+      - name: Add Firebase Android configuration
+        run: |
+          test -s firebase/google-services.json
+          mkdir -p android/app
+          cp firebase/google-services.json android/app/google-services.json
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Generate Wasool app icons
+        run: node scripts/generate-android-icons.js
+      - name: Configure Gradle dependency mirror
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const files = ["android/settings.gradle", "android/build.gradle", "android/app/build.gradle"];
+          for (const file of files) {
+            if (!fs.existsSync(file)) continue;
+            let source = fs.readFileSync(file, "utf8");
+            source = source.split("mavenCentral()").join('maven { url "https://maven-central.storage-download.googleapis.com/maven2" }\n        mavenCentral()');
+            fs.writeFileSync(file, source);
+          }
+          const props = "android/gradle.properties";
+          if (fs.existsSync(props)) fs.appendFileSync(props, "\norg.gradle.parallel=false\norg.gradle.workers.max=2\n");
+          NODE
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --max-workers=2
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasool-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
