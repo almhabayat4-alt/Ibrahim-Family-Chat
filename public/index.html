@@ -519,35 +519,62 @@ input,textarea,select{font-size:17px;font-weight:700}
 <div id="incomingCall" class="modalback incoming-call-backdrop hidden"><div class="incoming-call-card"><div id="incomingAvatar" class="incoming-avatar">👤</div><h3 id="incomingCallerName">اتصال وارد</h3><p id="incomingText">يتصل بك الآن</p><div class="incoming-call-actions"><button id="rejectCall" class="incoming-action reject" type="button" aria-label="رفض المكالمة" title="رفض">☎</button><button id="acceptCall" class="incoming-action accept" type="button" aria-label="قبول المكالمة" title="قبول">☎</button></div><small>مجلس إبراهيم فيجن</small></div></div><div id="toast" class="toast hidden"></div>
 <script src="/socket.io/socket.io.js"></script><script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script><script src="/app.js"></script>
 <script>
-/* Android AppCreator bridge: call window.registerNativePushToken(token) from the native FCM callback. */
+/* Native Capacitor FCM + legacy AppCreator token bridge. */
 (function(){
-  window.registerNativePushToken = async function(token){
-    if(!token || typeof token !== "string") return {success:false,error:"رمز الجهاز غير صالح"};
+  var isAndroidNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === "android");
+  var push = null, listenersReady = false, registering = false;
+  if (isAndroidNative && typeof window.Capacitor.registerPlugin === "function") {
+    push = window.Capacitor.registerPlugin("PushNotifications");
+  }
+  async function saveToken(token) {
+    if (!token || typeof token !== "string") return {success:false,error:"رمز الجهاز غير صالح"};
     localStorage.setItem("ipf_native_push_token", token);
-    const auth = localStorage.getItem("ipf_token");
-    if(!auth) return {success:false,pendingLogin:true};
-    const response = await fetch("/api/push/native-token", {method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth},body:JSON.stringify({token:token,platform:"android"})});
-    const data = await response.json().catch(()=>({}));
-    if(!response.ok) throw new Error(data.error || "تعذر ربط إشعارات الجهاز");
-    const status=document.getElementById("pushStatus");
-    if(status) status.textContent="تم ربط إشعارات أندرويد بهذا الجهاز. جرّب إرسال مكالمة من جهاز آخر.";
+    var auth = localStorage.getItem("ipf_token");
+    if (!auth) return {success:false,pendingLogin:true};
+    var response = await fetch("/api/push/native-token", {method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth},body:JSON.stringify({token:token,platform:"android"})});
+    var data = await response.json().catch(function(){return {};});
+    if (!response.ok) throw new Error(data.error || "تعذر ربط إشعارات الجهاز");
+    var status=document.getElementById("pushStatus");
+    if(status) status.textContent="تم ربط إشعارات أندرويد بهذا الجهاز.";
     return data;
+  }
+  function openCallFromPush(notification) {
+    var data = notification && (notification.data || notification.notification && notification.notification.data) || {};
+    if (!data.callId && data.kind !== "call") return;
+    var call = {callId:data.callId || "",callerId:data.callerId || data.senderId || "",callerName:data.callerName || "عضو يتصل بك",callType:data.callType === "video" ? "video" : "audio",callerAvatar:data.callerAvatar || null};
+    if (window.showNativeIncomingCall) window.showNativeIncomingCall(call);
+    else window.__pendingNativeCall = call;
+  }
+  window.registerNativePushToken = saveToken;
+  window.onAppCreatorFcmToken = saveToken;
+  window.syncNativePushToken = async function() {
+    if (!isAndroidNative || !push) {
+      var legacy=localStorage.getItem("ipf_native_push_token");
+      return legacy ? saveToken(legacy) : {success:false,missingToken:true};
+    }
+    if (!listenersReady) {
+      listenersReady = true;
+      await push.addListener("registration", function(token){ saveToken(token.value).catch(function(e){console.error("FCM token save:",e);}); });
+      await push.addListener("registrationError", function(error){console.error("FCM registration:",error);});
+      await push.addListener("pushNotificationReceived", openCallFromPush);
+      await push.addListener("pushNotificationActionPerformed", function(action){openCallFromPush(action.notification);});
+    }
+    if (registering) return {success:true,registering:true};
+    registering = true;
+    try {
+      await push.createChannel({id:"ibrahim_calls",name:"مكالمات وصل",description:"إشعارات المكالمات الواردة",importance:5,sound:"default",vibration:true});
+      var permission=await push.checkPermissions();
+      if(permission.receive !== "granted") permission=await push.requestPermissions();
+      if(permission.receive !== "granted") throw new Error("يرجى السماح بإشعارات وصل من إعدادات الجهاز");
+      await push.register();
+      return {success:true,registering:true};
+    } finally { registering=false; }
   };
-  window.onAppCreatorFcmToken = function(token){ return window.registerNativePushToken(token); };
-  window.syncNativePushToken = async function(){
-    const token=localStorage.getItem("ipf_native_push_token");
-    if(token) return window.registerNativePushToken(token);
-    return {success:false,missingToken:true};
-  };
-  window.onNativePushOpened = function(payload){
-    window.dispatchEvent(new CustomEvent("ibrahim:push-open",{detail:payload||{}}));
-  };
-  // استقبال رمز FCM من غلاف AppCreator إذا كان التطبيق يعمل داخل iframe.
-  window.addEventListener("message", function(event){
-    if (event.source !== window.parent) return;
-    const data = event.data || {};
-    if (data.type !== "APP_CREATOR_FCM_TOKEN" || typeof data.token !== "string" || !data.token) return;
-    window.registerNativePushToken(data.token).catch(function(error){ console.error("AppCreator FCM link:", error); });
+  window.onNativePushOpened = openCallFromPush;
+  window.addEventListener("message",function(event){
+    if(event.source !== window.parent) return;
+    var data=event.data || {};
+    if(data.type === "APP_CREATOR_FCM_TOKEN" && typeof data.token === "string") saveToken(data.token).catch(function(e){console.error("Legacy push link:",e);});
   });
 })();
 </script>
