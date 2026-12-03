@@ -178,6 +178,8 @@ function privateMessage(row) {
     mediaUrl: row.media_url || null,
     mediaPublicId: row.media_public_id || null,
     mediaType: row.media_type || null,
+    deliveredAt: row.delivered_at || null,
+    readAt: row.read_at || null,
     createdAt: row.created_at,
   };
 }
@@ -1444,6 +1446,8 @@ app.get("/api/messages/:userId", authMiddleware, async (req, res) => {
          m.media_url,
          m.media_public_id,
          m.media_type,
+         m.delivered_at,
+         m.read_at,
          m.created_at
        FROM messages m
        JOIN users su ON su.id = m.sender_id
