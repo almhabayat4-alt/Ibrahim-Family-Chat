@@ -1,1 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07152f"/><stop offset=".55" stop-color="#092c59"/><stop offset="1" stop-color="#061329"/></linearGradient><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a5ffff"/><stop offset=".5" stop-color="#27baff"/><stop offset="1" stop-color="#526bff"/></linearGradient><radialGradient id="g"><stop stop-color="#26d9ff" stop-opacity=".55"/><stop offset="1" stop-color="#147cff" stop-opacity="0"/></radialGradient></defs><rect width="512" height="512" rx="112" fill="url(#b)"/><rect x="15" y="15" width="482" height="482" rx="103" fill="none" stroke="url(#c)" stroke-width="10"/><circle cx="256" cy="225" r="195" fill="url(#g)"/><circle cx="256" cy="220" r="145" fill="none" stroke="#50dfff" stroke-opacity=".35" stroke-width="4"/><ellipse cx="256" cy="220" rx="65" ry="145" fill="none" stroke="#50dfff" stroke-opacity=".4" stroke-width="4"/><path d="M111 220h290M139 158h234M139 282h234" fill="none" stroke="#50dfff" stroke-opacity=".3" stroke-width="4"/><path d="M183 151c-14-13-33-12-46 2l-18 20c-13 15-12 37-1 57 34 62 84 112 146 146 20 11 42 12 57-1l20-18c14-13 15-32 2-46l-36-36c-12-12-31-13-44-2l-20 17c-29-17-54-42-71-71l17-20c11-13 10-32-2-44Z" fill="none" stroke="#061329" stroke-width="25" stroke-linejoin="round"/><path d="M183 151c-14-13-33-12-46 2l-18 20c-13 15-12 37-1 57 34 62 84 112 146 146 20 11 42 12 57-1l20-18c14-13 15-32 2-46l-36-36c-12-12-31-13-44-2l-20 17c-29-17-54-42-71-71l17-20c11-13 10-32-2-44Z" fill="none" stroke="url(#c)" stroke-width="13" stroke-linejoin="round"/><path d="M334 115c29 15 52 39 65 69M352 77c44 23 78 61 96 107" fill="none" stroke="url(#c)" stroke-width="10" stroke-linecap="round"/><text x="256" y="449" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="57" font-weight="900" fill="url(#c)">وصل</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#061126"/><stop offset=".52" stop-color="#09285a"/><stop offset="1" stop-color="#030b1d"/></linearGradient>
+    <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b8ffff"/><stop offset=".42" stop-color="#36d9ff"/><stop offset="1" stop-color="#3974ff"/></linearGradient>
+    <radialGradient id="halo"><stop stop-color="#12cfff" stop-opacity=".38"/><stop offset="1" stop-color="#147cff" stop-opacity="0"/></radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="13" y="13" width="486" height="486" rx="101" fill="none" stroke="url(#neon)" stroke-width="7" opacity=".9"/>
+  <circle cx="256" cy="218" r="185" fill="url(#halo)"/>
+  <g fill="none" stroke="#42dfff" opacity=".48">
+    <circle cx="256" cy="208" r="130" stroke-width="3"/>
+    <ellipse cx="256" cy="208" rx="57" ry="130" stroke-width="3"/>
+    <path d="M128 208h256M145 151h222M145 265h222" stroke-width="3"/>
+  </g>
+  <g filter="url(#glow)" fill="none" stroke="url(#neon)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M155 139c-13-12-32-11-44 2l-17 18c-13 14-12 35-1 54 30 54 74 98 128 128 19 11 40 12 54-1l18-17c13-12 14-31 2-44l-31-31c-11-11-29-12-41-2l-19 16c-25-15-46-36-61-61l16-19c10-12 9-29-4-43Z" stroke-width="12"/>
+    <path d="M184 319l48 44 47-44 48 44 47-44" stroke-width="0" opacity="0"/>
+    <path d="M177 320l35 32 44-42 44 42 35-32" stroke-width="11"/>
+    <path d="M337 111c27 15 48 36 62 63M355 77c42 22 74 57 92 99" stroke-width="8"/>
+  </g>
+  <circle cx="256" cy="208" r="145" fill="none" stroke="#a7ffff" stroke-opacity=".16" stroke-width="2"/>
+  <text x="256" y="424" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="62" font-weight="900" fill="url(#neon)">وصل</text>
+  <text x="256" y="461" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="3" fill="#d8faff">WASL COMMUNICATIONS</text>
+</svg>
