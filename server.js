@@ -517,6 +517,9 @@ io.on("connection", (socket) => {
 
   socket.join(`user:${userId}`);
   socket.join("family:general");
+  pool.query("SELECT id FROM messages WHERE receiver_id = $1 AND delivered_at IS NULL ORDER BY created_at ASC LIMIT 500", [userId])
+    .then(result => { if (result.rowCount) socket.emit("private:pending-delivery", { messageIds: result.rows.map(row => row.id) }); })
+    .catch(error => console.warn("Pending delivery receipts:", error.message));
 
   socket.on("general:presence:join", () => {
     generalPresence.set(userId, { userId, username: user.username, avatar: user.avatar || null });
