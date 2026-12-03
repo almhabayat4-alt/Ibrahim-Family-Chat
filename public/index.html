@@ -680,11 +680,15 @@ body{background:radial-gradient(ellipse at 50% -15%,#164a91 0,transparent 55%),#
 <script>
 /* Native Capacitor Firebase Cloud Messaging bridge for Wasool. */
 (function(){
-  var isAndroidNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === "android");
+  var nativeCap = window.Capacitor || null;
+  var isAndroidNative = !!(nativeCap && nativeCap.isNativePlatform && nativeCap.isNativePlatform() && nativeCap.getPlatform() === "android");
   var push = null, listenersReady = false, registering = false, resolveTokenWaiter = null, tokenWaiter = null;
   window.__wasoolNativeAndroid = isAndroidNative;
-  if (isAndroidNative && typeof window.Capacitor.registerPlugin === "function") {
-    push = window.Capacitor.registerPlugin("PushNotifications");
+  if (isAndroidNative) {
+    try {
+      if (nativeCap.Plugins && nativeCap.Plugins.PushNotifications) push = nativeCap.Plugins.PushNotifications;
+      else if (typeof nativeCap.registerPlugin === "function") push = nativeCap.registerPlugin("PushNotifications");
+    } catch (pluginError) { console.error("Load native PushNotifications plugin:", pluginError); }
   }
   async function saveToken(token) {
     if (!token || typeof token !== "string") return {success:false,error:"رمز الجهاز غير صالح"};
@@ -722,10 +726,11 @@ body{background:radial-gradient(ellipse at 50% -15%,#164a91 0,transparent 55%),#
   }
   window.registerNativePushToken = saveToken;
   window.syncNativePushToken = async function() {
-    if (!isAndroidNative || !push) {
+    if (!isAndroidNative) {
       var legacy=localStorage.getItem("ipf_native_push_token");
-      return legacy ? saveToken(legacy) : {success:false,missingToken:true};
+      return legacy ? saveToken(legacy) : {success:false,error:"افتح تطبيق وصل المثبّت على أندرويد، وليس رابط الموقع، لتسجيل إشعارات Firebase."};
     }
+    if (!push) return {success:false,error:"إضافة إشعارات Android غير محمّلة داخل هذه النسخة. ثبّت أحدث APK بعد اكتمال بناء Firebase."};
     if (!listenersReady) {
       listenersReady = true;
       await push.addListener("registration", function(token){ saveToken(token.value).then(function(result){ if(resolveTokenWaiter){resolveTokenWaiter(result);resolveTokenWaiter=null;tokenWaiter=null;} }).catch(function(e){console.error("FCM token save:",e);if(resolveTokenWaiter){resolveTokenWaiter({success:false,error:e.message||"تعذر حفظ رمز الإشعارات"});resolveTokenWaiter=null;tokenWaiter=null;}}); });
