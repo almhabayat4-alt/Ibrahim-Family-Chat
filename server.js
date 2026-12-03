@@ -1231,7 +1231,9 @@ app.post("/api/friends/respond", authMiddleware, async (req, res) => {
     io.to(`user:${request.requester_id}`).emit("friend:request:response", {
       userId: req.user.id, accepted: accept
     });
-    res.json({ success: true, accepted: accept });
+    const acceptedUser = accept ? await getUserById(request.requester_id) : null;
+    const friend = acceptedUser ? { ...safeUser(acceptedUser), online: isOnline(acceptedUser.id) } : null;
+    res.json({ success: true, accepted: accept, friend });
   } catch (err) {
     console.error("Respond request:", err.message);
     res.status(500).json({ error: "تعذر الرد على الطلب" });
