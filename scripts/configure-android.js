@@ -133,7 +133,7 @@ const activityPath = path.join(javaDir, "MainActivity.java");
 if (!fs.existsSync(activityPath)) throw new Error("MainActivity.java was not generated.");
 let activity = fs.readFileSync(activityPath, "utf8");
 if (!activity.includes("WasoolCallServicePlugin.class")) {
-  activity = activity.replace(/public class MainActivity extends BridgeActivity\\s*\\{/, `public class MainActivity extends BridgeActivity {
+  activity = activity.replace(/public class MainActivity extends BridgeActivity\s*\{/, `public class MainActivity extends BridgeActivity {
   @Override public void onCreate(android.os.Bundle savedInstanceState) {
     registerPlugin(WasoolCallServicePlugin.class);
     super.onCreate(savedInstanceState);
