@@ -605,8 +605,8 @@ input,textarea,select{font-size:17px;font-weight:700}
 .header-brand-square b{font-family:Arial,sans-serif!important;font-size:12px!important;letter-spacing:.4px}
 .header-brand-square small{font-size:11px!important;letter-spacing:1.2px}
 
-/* Make each requested destination visible when selected, overriding legacy mobile hiding */
-#homeView:not(.hidden),#generalView:not(.hidden),
+/* Keep selected views visible without overriding the hidden state */
+#homeView:not(.hidden),#generalView:not(.hidden),#friendsView:not(.hidden),#requestsView:not(.hidden),#membersView:not(.hidden),#blockedView:not(.hidden),#voiceView:not(.hidden),#callsView:not(.hidden),#profileView:not(.hidden),#privacyView:not(.hidden){display:block!important}
 @media(max-width:850px){.sidebar .nav button{font-size:9px!important;white-space:nowrap;letter-spacing:-.2px}.sidebar .nav button[data-view="general"]{font-size:8px!important}.sidebar .nav button[data-view="profile"]{font-size:8px!important}}
 
 /* Ibrahim family — deep navy and electric blue visual refresh */
@@ -768,8 +768,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#0c4b91 0,transparent 48%),r
 <div class="home-groups">
  <button class="group-tile" onclick="setView('general')"><span class="group-icon">👨‍👩‍👧‍👦</span><span><b>المجموعة العامة</b><small>المجموعة العامة</small></span><i>›</i></button>
  <button class="group-tile" onclick="setView('friends')"><span class="group-icon">💜</span><span><b>دردشة الأصدقاء</b><small>تواصل مع أصدقائك</small></span><i>›</i></button>
- <button class="group-tile" onclick="setView('voice')"><span class="group-icon">🎙️</span><span><b>مجلس الصوت</b><small>اجتمعوا بالصوت</small></span><i>›</i></button>
-</div>
+ </div>
 </section>
 
 <section id="generalView" class="view hidden"><div class="viewhead"><h2>💬 المجموعة العامة</h2><span class="pill">رسائل مباشرة</span></div><div class="glass chatbox"><div class="chathead">👑 إبراهيم بلس — مجموعة العائلة</div><div id="generalMessages" class="chatmessages"></div><div class="chat-footer"><div class="media-tools"><button type="button" class="btn small" data-media-pick="general" data-kind="image">🖼️ صورة</button><button type="button" class="btn small" data-media-pick="general" data-kind="video">🎬 فيديو</button><button type="button" class="btn small" id="generalGalleryBtn">🗂️ الصور المحفوظة</button><button type="button" class="btn small" id="generalBgBtn">🎨 الخلفية</button><input type="file" id="generalFile" accept="image/*,video/mp4,video/webm,video/quicktime" hidden></div><div id="generalPreview" class="media-preview hidden"></div><form id="generalForm" class="composer"><textarea id="generalInput" rows="1" maxlength="5000" placeholder="اكتب رسالة للمجموعة…" autocomplete="off"></textarea><button type="submit" class="btn primary">إرسال</button></form></div></div></section>
