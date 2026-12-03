@@ -101,6 +101,13 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --max-workers=2
 
+      - name: Verify APK launcher icon metadata
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$AAPT" dump badging "$APK" | grep -E "^(package:|application-label:|application-icon-)"
+          "$AAPT" dump badging "$APK" | grep -q "application-label:\x27وصل للاتصالات\x27"
+
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
