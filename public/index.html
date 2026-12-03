@@ -98,7 +98,7 @@ body{background:radial-gradient(ellipse at 50% -10%,#51236f 0,transparent 48%),#
 .authcard{border:1px solid #edc66f;background:linear-gradient(155deg,#2b1642,#0b0617 78%)}
 .brand{display:grid;justify-items:center;gap:10px;color:#f2cf83}
 .iv-mark{width:118px;height:118px;border:4px solid #edc66f;border-radius:50%;position:relative;display:grid;place-items:center;background:linear-gradient(145deg,#70458f,#1b0c2a);box-shadow:0 0 25px #d9ad5a55;margin-top:32px}
-.iv-mark b{font-size:26px;color:#ffe7a7}
+.iv-mark b{font-size:26px;color:#ffe7a7}.iv-mark.wasl-logo-frame{overflow:hidden;padding:5px;background:#090909}.wasl-lottie{position:absolute;inset:4px;display:block}.wasl-lottie svg{width:100%!important;height:100%!important}.wasl-logo-fallback{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);object-fit:contain;border-radius:50%}.wasl-logo-fallback.is-hidden{display:none}
 .iv-crown{position:absolute;top:-45px;left:50%;transform:translateX(-50%);font-size:70px;line-height:1;color:#f7d889;text-shadow:0 0 16px #e6b84e}
 .iv-title{font-size:25px;color:#f5d78f;font-weight:900}
 .iv-online{color:#55df98;font-size:14px}
@@ -747,7 +747,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#0c4b91 0,transparent 48%),r
 #generalView #generalMessages:empty::before{content:"ابدأ المحادثة — اكتب رسالتك للمجموعة هنا";display:block;text-align:center;color:#7b8490;padding:28px 12px;font-size:14px}
 </style>
 </head><body>
-<section id="auth" class="auth"><div class="glass authcard"><div class="brand"><div class="iv-mark"><img src="/icon.svg" alt="شعار إبراهيم" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div><div class="iv-title">إبراهيم بلس</div><div class="iv-online"><i></i> عالم العائلة الذكي</div></div><h2>مرحباً بك في إبراهيم بلس</h2><p id="authIntro">سجّل الدخول باسم المستخدم وكلمة المرور</p><form id="authForm"><div class="field"><label>اسم المستخدم</label><input id="username" required minlength="3" maxlength="24" autocomplete="username"></div><div class="field"><label>كلمة المرور <span class="muted">— احفظها لتتمكن من الدخول لاحقاً</span></label><input id="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password"></div><button id="authSubmit" class="btn primary" type="submit" style="width:100%;margin-top:10px">تسجيل الدخول</button></form><button id="authModeToggle" class="btn" type="button" style="width:100%;margin-top:12px">عضو جديد؟ قم بإنشاء حساب</button></div></section>
+<section id="auth" class="auth"><div class="glass authcard"><div class="brand"><div class="iv-mark wasl-logo-frame"><img class="wasl-logo-fallback" src="/icon.svg" alt="شعار التطبيق"><div id="waslAnimatedLogo" class="wasl-lottie" role="img" aria-label="شعار وصل المتحرك"></div></div><div class="iv-title">إبراهيم بلس</div><div class="iv-online"><i></i> عالم العائلة الذكي</div></div><h2>مرحباً بك في إبراهيم بلس</h2><p id="authIntro">سجّل الدخول باسم المستخدم وكلمة المرور</p><form id="authForm"><div class="field"><label>اسم المستخدم</label><input id="username" required minlength="3" maxlength="24" autocomplete="username"></div><div class="field"><label>كلمة المرور <span class="muted">— احفظها لتتمكن من الدخول لاحقاً</span></label><input id="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password"></div><button id="authSubmit" class="btn primary" type="submit" style="width:100%;margin-top:10px">تسجيل الدخول</button></form><button id="authModeToggle" class="btn" type="button" style="width:100%;margin-top:12px">عضو جديد؟ قم بإنشاء حساب</button></div></section>
 <div id="app" class="hidden wrap"><header class="glass topbar app-topbar"><div id="pushPermissionNudge" role="status" aria-live="polite" hidden style="margin:10px 12px 0;padding:13px 15px;border:1px solid #168cff;border-radius:16px;background:linear-gradient(110deg,#0a3768,#071a35);box-shadow:0 0 20px #087bdb33;color:#f2f7ff">
  <div style="display:flex;align-items:center;gap:10px"><span style="font-size:25px">🔔</span><div style="flex:1;min-width:0"><strong style="display:block">فعّل إشعارات إبراهيم بلس</strong><small id="pushPermissionNudgeText" style="display:block;color:#b9d9f5;line-height:1.7">خلّك على تواصل؛ فعّل التنبيهات لتصلك الرسائل والمكالمات حتى عندما يكون التطبيق مغلقاً.</small></div></div>
  <div style="display:flex;gap:8px;margin-top:10px"><button id="pushNudgeEnable" type="button" class="btn primary" style="flex:1;min-height:40px">تفعيل الإشعارات الآن</button><button id="pushNudgeLater" type="button" class="btn" style="min-height:40px">لاحقاً</button></div>
@@ -916,5 +916,25 @@ body{background:radial-gradient(ellipse at 50% -18%,#0c4b91 0,transparent 48%),r
 document.addEventListener("contextmenu",function(event){if(event.target.closest(".msg .bubble"))event.preventDefault();});
 document.addEventListener("copy",function(event){if(event.target.closest&&event.target.closest(".msg .bubble"))event.preventDefault();});
 document.addEventListener("cut",function(event){if(event.target.closest&&event.target.closest(".msg .bubble"))event.preventDefault();});
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js" defer></script>
+<script>
+(function(){
+  var container=document.getElementById("waslAnimatedLogo");
+  var fallback=document.querySelector(".wasl-logo-fallback");
+  if(!container) return;
+  function startWaslLogo(){
+    if(!window.lottie || container.dataset.started==="1") return;
+    container.dataset.started="1";
+    try{
+      var animation=window.lottie.loadAnimation({container:container,renderer:"svg",loop:true,autoplay:true,path:"/wasl-animated-logo.json",rendererSettings:{preserveAspectRatio:"xMidYMid meet"}});
+      animation.addEventListener("DOMLoaded",function(){if(fallback) fallback.classList.add("is-hidden");});
+      animation.addEventListener("data_failed",function(){container.dataset.started="0";});
+    }catch(error){container.dataset.started="0";console.warn("Wasl animated logo:",error);}
+  }
+  if(window.lottie){startWaslLogo();}
+  else{var attempts=0;var wait=setInterval(function(){attempts++;if(window.lottie){clearInterval(wait);startWaslLogo();}else if(attempts>=30){clearInterval(wait);}},100);}
+})();
 </script>
 </body></html>
