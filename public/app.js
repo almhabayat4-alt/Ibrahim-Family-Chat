@@ -318,7 +318,7 @@ function liveKitSocketUrl(value){let url=String(value||"").trim();url=url.replac
 async function connectRoom(data,kind){
  const lib=lk();if(!lib||!lib.Room)throw new Error("تعذر تحميل مكتبة المكالمات. حدّث الصفحة أو جرّب شبكة أخرى");
  if(!data||!data.token||!data.serverUrl)throw new Error("بيانات الاتصال غير مكتملة من الخادم");
- const room=new lib.Room({adaptiveStream:true,dynacast:true,stopLocalTrackOnUnpublish:true,videoCaptureDefaults:{facingMode:"user",resolution:lib.VideoPresets&&lib.VideoPresets.h720?lib.VideoPresets.h720.resolution:{width:1280,height:720,frameRate:30}}});
+ const room=new lib.Room({adaptiveStream:true,dynacast:true,stopLocalTrackOnUnpublish:true,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},videoCaptureDefaults:{facingMode:"user",resolution:lib.VideoPresets&&lib.VideoPresets.h720?lib.VideoPresets.h720.resolution:{width:1280,height:720,frameRate:30}}});
  room.on(lib.RoomEvent.TrackSubscribed,track=>{
   const el=track.attach();el.autoplay=true;
   if(track.kind==="video"){el.playsInline=true;el.className="remote-video";(kind==="voice"?$("voiceVideos"):$("callVideos")).appendChild(el);if(kind==="call")$("callAudioFallback").classList.add("hidden");}
