@@ -1,4 +1,4 @@
-name: Build and publish Ibrahim Plus Android APK
+name: Build and publish إبراهيم بلس Android APK
 
 on:
   push:
@@ -93,11 +93,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: "Ibrahim Plus — وصل للاتصالات — إصدار ${{ github.run_number }}"
+          name: "إبراهيم بلس — عالم العائلة الذكي — إصدار ${{ github.run_number }}"
           make_latest: true
           files: android/app/build/outputs/apk/debug/app-debug.apk
           body: |
-            تطبيق إبراهيم بلس الأصلي لأندرويد.
-            الواجهة: وصل للاتصالات — مجلس إبراهيم.
+            تطبيق إبراهيم بلس — عالم العائلة الذكي لأندرويد.
+            الواجهة: إبراهيم بلس — معاً دائماً وأبداً.
             يتضمن ربط Firebase Cloud Messaging لإشعارات الرسائل والمكالمات.
             يتطلب اتصالاً بالإنترنت وتفعيل إذن الإشعارات على الجهاز.
