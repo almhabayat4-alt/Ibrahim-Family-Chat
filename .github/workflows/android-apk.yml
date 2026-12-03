@@ -88,6 +88,9 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Generate custom Android notification sounds
+        run: node scripts/generate-android-notification-sounds.js
+
       - name: Build APK
         run: |
           cd android

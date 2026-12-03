@@ -161,6 +161,8 @@ function publicMessage(row) {
     mediaUrl: row.media_url || null,
     mediaPublicId: row.media_public_id || null,
     mediaType: row.media_type || null,
+    deliveredAt: row.delivered_at || null,
+    readAt: row.read_at || null,
     createdAt: row.created_at,
   };
 }
@@ -176,6 +178,8 @@ function privateMessage(row) {
     mediaUrl: row.media_url || null,
     mediaPublicId: row.media_public_id || null,
     mediaType: row.media_type || null,
+    deliveredAt: row.delivered_at || null,
+    readAt: row.read_at || null,
     createdAt: row.created_at,
   };
 }
@@ -327,7 +331,9 @@ async function initDatabase() {
     ALTER TABLE messages
       ADD COLUMN IF NOT EXISTS room VARCHAR(100),
       ADD COLUMN IF NOT EXISTS media_public_id TEXT,
-      ADD COLUMN IF NOT EXISTS media_type VARCHAR(20);
+      ADD COLUMN IF NOT EXISTS media_type VARCHAR(20),
+      ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ;
 
     DO $body$
     DECLARE
@@ -428,7 +434,7 @@ async function sendNativePush(userId, payload) {
     tokens: result.rows.map(row => row.token),
     notification: { title: payload.title || "وصل للاتصالات", body: payload.body || "لديك إشعار جديد" },
     data: Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? "")])),
-    android: { priority: "high", notification: { channelId: payload.kind === "call" ? "wasool_calls" : "wasool_messages", sound: "default" } }
+    android: { priority: "high", notification: { channelId: payload.kind === "call" ? "wasool_calls" : "wasool_messages", sound: payload.kind === "call" ? "wasool_call" : "wasool_message" } }
   });
   const invalid=[];
   response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(result.rows[index].id); });
@@ -513,6 +519,9 @@ io.on("connection", (socket) => {
 
   socket.join(`user:${userId}`);
   socket.join("family:general");
+  pool.query("SELECT id FROM messages WHERE receiver_id = $1 AND delivered_at IS NULL ORDER BY created_at ASC LIMIT 500", [userId])
+    .then(result => { if (result.rowCount) socket.emit("private:pending-delivery", { messageIds: result.rows.map(row => row.id) }); })
+    .catch(error => console.warn("Pending delivery receipts:", error.message));
 
   socket.on("general:presence:join", () => {
     generalPresence.set(userId, { userId, username: user.username, avatar: user.avatar || null });
@@ -666,6 +675,8 @@ io.on("connection", (socket) => {
         mediaUrl: row.media_url,
         mediaPublicId: row.media_public_id,
         mediaType: row.media_type,
+        deliveredAt: null,
+        readAt: null,
         createdAt: row.created_at,
       };
 
@@ -686,6 +697,26 @@ io.on("connection", (socket) => {
       console.error("Private message:", err.message);
       callback?.({ success: false, error: "تعذر إرسال الرسالة" });
     }
+  });
+
+  // ----------------------------------------------------------
+  // PRIVATE MESSAGE DELIVERY & READ RECEIPTS
+  // ----------------------------------------------------------
+  socket.on("private:delivered", async (payload = {}) => {
+    try {
+      const messageId = String(payload.messageId || "");
+      if (!isUuid(messageId)) return;
+      const result = await pool.query(`UPDATE messages SET delivered_at = COALESCE(delivered_at, NOW()) WHERE id = $1 AND receiver_id = $2 RETURNING id, sender_id`, [messageId, userId]);
+      if (result.rowCount) io.to(`user:${result.rows[0].sender_id}`).emit("private:receipt", { messageIds: [result.rows[0].id], status: "delivered" });
+    } catch (error) { console.warn("Message delivery receipt:", error.message); }
+  });
+  socket.on("private:read", async (payload = {}) => {
+    try {
+      const peerId = String(payload.peerId || "");
+      if (!isUuid(peerId) || !(await areFriends(userId, peerId))) return;
+      const result = await pool.query(`UPDATE messages SET delivered_at = COALESCE(delivered_at, NOW()), read_at = COALESCE(read_at, NOW()) WHERE sender_id = $1 AND receiver_id = $2 AND read_at IS NULL RETURNING id`, [peerId, userId]);
+      if (result.rowCount) io.to(`user:${peerId}`).emit("private:receipt", { messageIds: result.rows.map(row => row.id), status: "read" });
+    } catch (error) { console.warn("Message read receipt:", error.message); }
   });
 
   // ----------------------------------------------------------
@@ -1342,6 +1373,8 @@ app.get("/api/room-messages", authMiddleware, async (req, res) => {
          m.media_url,
          m.media_public_id,
          m.media_type,
+         m.delivered_at,
+         m.read_at,
          m.created_at
        FROM messages m
        JOIN users u ON u.id = m.sender_id
@@ -1413,6 +1446,8 @@ app.get("/api/messages/:userId", authMiddleware, async (req, res) => {
          m.media_url,
          m.media_public_id,
          m.media_type,
+         m.delivered_at,
+         m.read_at,
          m.created_at
        FROM messages m
        JOIN users su ON su.id = m.sender_id
