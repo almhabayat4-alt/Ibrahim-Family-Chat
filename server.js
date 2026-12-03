@@ -501,7 +501,6 @@ io.use(async (socket, next) => {
 // SOCKET EVENTS
 // ============================================================
 
-const generalPresence = new Map();
 let councilGame = null;
 const councilQuiz = [
  {question:"كم عدد أيام الأسبوع؟",options:["5","7","10"],answer:1},
@@ -522,16 +521,6 @@ io.on("connection", (socket) => {
   pool.query("SELECT id FROM messages WHERE receiver_id = $1 AND delivered_at IS NULL ORDER BY created_at ASC LIMIT 500", [userId])
     .then(result => { if (result.rowCount) socket.emit("private:pending-delivery", { messageIds: result.rows.map(row => row.id) }); })
     .catch(error => console.warn("Pending delivery receipts:", error.message));
-
-  socket.on("general:presence:join", () => {
-    generalPresence.set(userId, { userId, username: user.username, avatar: user.avatar || null });
-    io.to("family:general").emit("general:presence:update", Array.from(generalPresence.values()));
-  });
-
-  socket.on("general:presence:leave", () => {
-    generalPresence.delete(userId);
-    io.to("family:general").emit("general:presence:update", Array.from(generalPresence.values()));
-  });
 
   socket.on("council:game:get",()=>socket.emit("council:game:state",publicCouncilGame()));
   socket.on("council:game:start",(payload={},callback)=>{
@@ -809,8 +798,6 @@ io.on("connection", (socket) => {
   // ----------------------------------------------------------
 
   socket.on("disconnect", () => {
-    generalPresence.delete(userId);
-    io.to("family:general").emit("general:presence:update", Array.from(generalPresence.values()));
     markOffline(userId, socket.id);
 
     if (!isOnline(userId)) {
