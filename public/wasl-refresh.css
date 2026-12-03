@@ -1,0 +1,64 @@
+/* Wasl Communications — complete midnight/cyan interface refresh */
+:root{color-scheme:dark;--bg:#030b1b;--panel:#0a1d39;--line:#168cff66;--blue:#087ce5;--cyan:#22dfff;--txt:#f2f8ff;--muted:#a8bfdc}
+html,body{background:#030b1b!important;color:var(--txt)!important;font-family:Changa,Tahoma,sans-serif!important}
+body{background:radial-gradient(ellipse at 50% -15%,#164b86 0,transparent 48%),linear-gradient(145deg,#020817,#061a36 65%,#020817)!important}
+.glass,.sidebar,.content,.profile,.membercard,.chatbox,.modal,.authcard{background:linear-gradient(155deg,#0b2345f5,#041126f7)!important;border:1px solid #168cff77!important;border-radius:20px!important;box-shadow:0 12px 34px #0008,0 0 20px #087cff1c!important;color:var(--txt)!important}
+.topbar{background:linear-gradient(100deg,#06142d,#0b2b58)!important;border:1px solid #168cff88!important;border-radius:16px!important}
+.topbar strong,.viewhead h2,.home-section-head h2,.council-title{color:#eaf8ff!important;text-shadow:0 0 14px #168cff66}
+.header-profile-button{border:0!important;background:transparent!important;padding:4px!important}
+.header-brand-square{display:grid!important;place-items:center;min-width:54px;min-height:42px;border:1px solid #28cfff;border-radius:13px;background:linear-gradient(145deg,#087bd8,#06172f)!important;color:#fff!important;box-shadow:0 0 15px #168cff55}
+.header-brand-square b{font-size:17px!important}.header-brand-square small{font-size:9px!important}
+.international-service{border:1px solid #1b9ce8!important;border-radius:20px;padding:6px 10px;background:#08264a;color:#bcefff;font-size:11px}
+.auth{background:radial-gradient(ellipse at 50% 15%,#124d89 0,transparent 65%),#020817!important}
+.authcard{width:min(440px,100%)!important;padding:28px 24px!important;border-color:#24cfff!important;background:linear-gradient(155deg,#0d2b53,#030d20 82%)!important;box-shadow:0 0 42px #087cff44!important}
+.brand{color:#eafaff!important}.brand:after{content:none!important}
+.iv-mark{width:76px;height:76px;margin:auto auto 12px;border-radius:23px!important;background:linear-gradient(145deg,#087de1,#041a38)!important;border:1px solid #47dcff!important;box-shadow:0 0 28px #168cff88!important}
+.iv-mark b{color:#fff!important}.iv-crown{color:#7ceaff!important}
+.authcard h2{color:#f2f9ff!important}.authcard p,.field label{color:#a9c5e5!important}
+.field input,.search,.composer input,.field select,textarea{background:#031329!important;border:1px solid #168cff99!important;color:#fff!important;border-radius:13px!important}
+.btn,.nav button:not(.active){background:#071a34!important;border:1px solid #168cff66!important;color:#eaf5ff!important}
+.primary,.nav button.active{background:linear-gradient(110deg,#0758c7,#078fe9 60%,#20dfff)!important;color:#fff!important;border:1px solid #66eaff!important;box-shadow:0 0 18px #087cff55!important}
+.welcome,.you-hero,.family-welcome{background:radial-gradient(ellipse at 50% 0,#1266b7aa,transparent 62%),linear-gradient(130deg,#0a3974,#04142d 75%)!important;border:1px solid #20caff!important;color:white!important}
+.you-logo,.you-by,.crown,.hero-kicker,.iv-title{color:#e8f9ff!important;text-shadow:0 0 16px #168cff88!important}
+.hero-ribbon,.hero-features span,.shortcut,.group-tile,.group-icon,.pill{background:linear-gradient(145deg,#0d315e,#06162e)!important;border:1px solid #168cff88!important;color:#effaff!important}
+.chatbox{background:linear-gradient(160deg,#061a38,#020c1e)!important}
+.chathead,.composer{border-color:#168cff66!important}
+.bubble{background:linear-gradient(145deg,#103768,#092346)!important;border:1px solid #168cff88!important;color:#f5faff!important;border-radius:16px!important}
+.mine .bubble{background:linear-gradient(120deg,#0757b5,#087fc7)!important;border-color:#40d9ff!important}
+.msgname{color:#55dfff!important}.muted,.small{color:#a7c0e6!important}
+.avatar{border:2px solid #27bfff!important;box-shadow:0 0 12px #168cff66!important}
+.wasl-bottom-nav .tab-icon{font-size:23px!important;color:#72d9ff!important;text-shadow:0 0 12px #168cff77}
+.wasl-bottom-nav .tab-label{font-size:10px!important;color:inherit}
+.wasl-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#104e8d 0,transparent 38%),linear-gradient(145deg,#020817,#061b3a 55%,#020817);transition:opacity .55s ease,visibility .55s ease}
+.wasl-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.splash-content{position:relative;z-index:2;text-align:center;animation:splashRise .9s ease both}
+.splash-symbol{width:112px;height:112px;margin:0 auto 18px;display:grid;place-items:center;border-radius:34px;border:2px solid #4ce4ff;background:linear-gradient(145deg,#087fe5,#04172f);font-size:76px;font-weight:800;color:#fff;box-shadow:0 0 25px #0b91ff,0 0 75px #087cff77}
+.splash-name{font-size:30px;font-weight:800;letter-spacing:.5px;color:#f2fbff;text-shadow:0 0 18px #1cafff}
+.splash-tagline{margin-top:5px;color:#9edfff;font-size:14px}
+.splash-loader{width:150px;height:3px;margin:27px auto 0;border-radius:8px;background:#17416c;overflow:hidden}
+.splash-loader i{display:block;width:40%;height:100%;border-radius:8px;background:#29e0ff;box-shadow:0 0 12px #29e0ff;animation:splashLoad 1.5s ease-in-out infinite}
+.splash-orbit{position:absolute;width:340px;height:340px;border:1px solid #168cff55;border-radius:50%;box-shadow:0 0 35px #087cff22}
+.orbit-one{transform:scaleX(1.55) rotate(-28deg)}.orbit-two{transform:scaleX(1.55) rotate(48deg);width:440px;height:440px;border-color:#20dfff33}
+@keyframes splashLoad{from{transform:translateX(-160%)}to{transform:translateX(390%)}}@keyframes splashRise{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@media(max-width:850px){
+ html,body{width:100%;height:100%;overflow:hidden}
+ #app.wrap{height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important;display:flex;flex-direction:column;overflow:hidden}
+ #app>.topbar{flex:0 0 58px;margin:0;border-radius:0;padding:6px 10px;border-left:0;border-right:0;border-top:0}
+ .layout{display:flex;flex:1;min-height:0;overflow:hidden;gap:0}
+ .sidebar{position:fixed!important;z-index:30!important;bottom:0!important;left:0!important;right:0!important;height:72px!important;padding:4px 4px calc(4px + env(safe-area-inset-bottom))!important;border-radius:17px 17px 0 0!important;border:0!important;border-top:1px solid #168cff99!important;background:linear-gradient(90deg,#061a36f7,#020d20f7)!important;box-shadow:0 -8px 28px #0009!important}
+ .sidebar>hr,.sidebar>.muted,.sidebar>#friendSidebar,.sidebar>#onlineSidebar{display:none!important}
+ .sidebar .nav{height:100%;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:2px!important;align-items:center!important}
+ .sidebar .nav button{height:58px!important;width:100%!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:3px 0!important;text-align:center!important;font-size:10px!important;border:1px solid transparent!important;background:transparent!important}
+ .sidebar .nav button.active{background:linear-gradient(180deg,#0754ad88,#087fdb22)!important;border-color:#22cfff77!important}
+ .content{flex:1;min-height:0;overflow:hidden;padding:9px 9px 80px!important}
+ .view{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:10px 8px 12px!important}
+ .view.hidden{display:none!important}
+ .you-hero{height:auto;min-height:180px;padding:14px 10px;grid-template-columns:1fr;gap:9px}
+ .hero-features{min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .hero-features span{font-size:10px;text-align:center;white-space:normal}
+ .you-logo{font-size:62px}.you-by{font-size:18px}.hero-ribbon{font-size:10px}
+ .home-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .shortcut{padding:9px 2px}.shortcut span{font-size:22px}.shortcut b{font-size:10px}
+ .chatbox{height:calc(100% - 45px);min-height:0}
+}
+@media(max-width:380px){.international-service{font-size:9px;padding:5px}.header-brand-square{min-width:46px}}

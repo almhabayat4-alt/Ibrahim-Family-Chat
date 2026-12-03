@@ -60,7 +60,7 @@ jobs:
           JSON.parse(fs.readFileSync("package.json", "utf8"));
           const capacitor = JSON.parse(fs.readFileSync("capacitor.config.json", "utf8"));
           if (capacitor.appId !== "com.ibrahimfamily.connect") throw new Error("Unexpected Android application ID");
-          if (capacitor.appName !== "Ibrahim Plus") throw new Error("Unexpected Android application name");
+          if (capacitor.appName !== "وصل الاتصالات") throw new Error("Unexpected Android application name");
           console.log("Package and Capacitor configuration validated.");
           NODE
 

@@ -1,6 +1,6 @@
 {
   "appId": "com.ibrahimfamily.connect",
-  "appName": "Ibrahim Plus",
+  "appName": "وصل الاتصالات",
   "webDir": "public",
   "plugins": {
     "PushNotifications": {
