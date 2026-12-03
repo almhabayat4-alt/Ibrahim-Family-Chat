@@ -63,7 +63,7 @@ jobs:
           const appConfig = JSON.parse(fs.readFileSync("capacitor.config.json", "utf8"));
           const firebase = JSON.parse(fs.readFileSync("firebase/google-services.json", "utf8"));
           const packageName = appConfig.appId;
-          const clients = (firebase.client || []).map(client => client.android_client_info && client.android_client_info.package_name).filter(Boolean);
+          const clients = (firebase.client || []).map(client => client.client_info && client.client_info.android_client_info && client.client_info.android_client_info.package_name).filter(Boolean);
           if (!clients.includes(packageName)) {
             throw new Error("Firebase package mismatch: expected " + packageName + ", found " + clients.join(", "));
           }
