@@ -24,7 +24,7 @@ function appendMessage(m,box,forceBottom=false){if(!box)return null;if(m.id&&box
 function renderMessages(items,box){if(!box)return;box.innerHTML="";(items||[]).forEach(m=>appendMessage(m,box));requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;});}
 function fitChatViewport(){const height=window.visualViewport?window.visualViewport.height:window.innerHeight;document.documentElement.style.setProperty("--wasool-viewport-height",Math.round(height)+"px");}
 fitChatViewport();window.addEventListener("resize",fitChatViewport);if(window.visualViewport){window.visualViewport.addEventListener("resize",fitChatViewport);window.visualViewport.addEventListener("scroll",fitChatViewport);}
-async function loadGeneral(){try{const items=await api("/api/room-messages?limit=150");renderMessages(items,$("generalMessages"));state.generalLoaded=true;}catch(e){toast(e.message);}}
+async function loadGeneral(){try{const items=await api("/api/room-messages?limit=150");renderMessages(items,$("generalMessages"));state.generalLoaded=true;}catch(e){const box=$("generalMessages");if(box&&!box.children.length)box.innerHTML='<div class="empty">تعذر تحميل رسائل المجموعة. تحقق من الاتصال ثم أعد المحاولة.</div>';toast(e.message);}}
 
 async function uploadChatFile(file){
   if(!file)throw new Error("اختر صورة أو فيديو أولاً");
