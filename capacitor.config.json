@@ -13,5 +13,8 @@
       ]
     }
   },
-  "appVersion": "2.0.6"
-}
+  "appVersion": "2.0.6",
+  "ios": {
+    "handleApplicationNotifications": false
+  }
+}\n
