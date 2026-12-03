@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b2d35"/><stop offset=".55" stop-color="#075b4d"/><stop offset="1" stop-color="#071c35"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1b8"/><stop offset=".45" stop-color="#e7c777"/><stop offset="1" stop-color="#a8792d"/></linearGradient><linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b4fff0"/><stop offset="1" stop-color="#39c5a0"/></linearGradient></defs><rect x="14" y="14" width="484" height="484" rx="112" fill="url(#bg)" stroke="url(#gold)" stroke-width="12"/><circle cx="256" cy="226" r="165" fill="#37c7a0" opacity=".10"/><path d="M256 67c-99 0-179 71-179 159 0 44 20 82 53 111l-22 79 86-39c19 6 40 9 62 9 99 0 179-71 179-160S355 67 256 67Z" fill="#062a31" stroke="url(#gold)" stroke-width="17" stroke-linejoin="round"/><path d="M184 184c-9-15-26-16-38-5l-18 17c-12 12-13 31-4 47 35 64 81 111 145 145 16 9 35 8 47-4l17-18c11-12 10-29-5-38l-39-24c-11-7-25-5-34 4l-14 14c-31-17-55-41-72-72l14-14c9-9 11-23 4-34l-23-38Z" fill="url(#gold)" stroke="#fff3c9" stroke-width="5" stroke-linejoin="round"/><path d="M334 151c23 14 39 37 44 63M354 112c39 22 67 59 76 103" fill="none" stroke="url(#teal)" stroke-width="14" stroke-linecap="round"/><text x="256" y="461" text-anchor="middle" font-size="62" font-weight="900" fill="url(#gold)" font-family="Tahoma,Arial,sans-serif">وصل</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07152f"/><stop offset=".55" stop-color="#063b78"/><stop offset="1" stop-color="#020817"/></linearGradient>
+ <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#79dcff"/><stop offset="1" stop-color="#168bff"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="256" cy="230" r="184" fill="#087cff" opacity=".12"/>
+<path d="M256 78v82m0-43-83-47m83 47 83-47M256 116l-120 25m120-25 120 25M256 158l-88 44m88-44 88 44" fill="none" stroke="#19a8ff" stroke-width="17" stroke-linecap="round" opacity=".5" filter="url(#blur)"/>
+<path d="M256 78v82m0-43-83-47m83 47 83-47M256 116l-120 25m120-25 120 25M256 158l-88 44m88-44 88 44" fill="none" stroke="url(#glow)" stroke-width="12" stroke-linecap="round"/>
+<path d="M256 158v95m0-61-74 35m74-35 74 35" fill="none" stroke="url(#glow)" stroke-width="11" stroke-linecap="round"/>
+<path d="M230 255h52l-9 23h-34z" fill="#b7edff"/>
+<g fill="#fff" stroke="#7adfff" stroke-width="3">
+ <circle cx="172" cy="296" r="25"/><circle cx="256" cy="282" r="30"/><circle cx="340" cy="296" r="25"/>
+ <path d="M125 390c3-48 20-70 47-70s44 22 47 70zM201 405c4-64 23-95 55-95s51 31 55 95zM293 390c3-48 20-70 47-70s44 22 47 70z"/>
+</g>
+<path d="M72 420c90-44 278-44 368 0" fill="none" stroke="#18aaff" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+<text x="256" y="477" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="43" font-weight="900" fill="#fff">إبراهيم</text>
+</svg>
