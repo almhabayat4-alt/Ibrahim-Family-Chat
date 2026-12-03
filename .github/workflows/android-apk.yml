@@ -70,20 +70,20 @@ jobs:
           const rootFile = "android/build.gradle";
           let root = fs.readFileSync(rootFile, "utf8");
           if (!root.includes("com.google.gms.google-services")) {
-            if (/plugins\\s*\\{/.test(root)) {
-              root = root.replace(/plugins\\s*\\{/, match => match + "\\n    id 'com.google.gms.google-services' version '4.4.4' apply false");
+            if (/plugins\s*\{/.test(root)) {
+              root = root.replace(/plugins\s*\{/, match => match + "\n    id 'com.google.gms.google-services' version '4.4.4' apply false");
             } else {
-              root = "buildscript { dependencies { classpath 'com.google.gms:google-services:4.4.4' } }\\n" + root;
+              root = "buildscript { dependencies { classpath 'com.google.gms:google-services:4.4.4' } }\n" + root;
             }
             fs.writeFileSync(rootFile, root);
           }
           const appFile = "android/app/build.gradle";
           let app = fs.readFileSync(appFile, "utf8");
           if (!app.includes("com.google.gms.google-services")) {
-            if (/plugins\\s*\\{/.test(app)) {
-              app = app.replace(/plugins\\s*\\{/, match => match + "\\n    id 'com.google.gms.google-services'");
+            if (/plugins\s*\{/.test(app)) {
+              app = app.replace(/plugins\s*\{/, match => match + "\n    id 'com.google.gms.google-services'");
             } else {
-              app += "\\napply plugin: 'com.google.gms.google-services'\\n";
+              app += "\napply plugin: 'com.google.gms.google-services'\n";
             }
             fs.writeFileSync(appFile, app);
           }
