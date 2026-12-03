@@ -704,9 +704,9 @@ input,textarea,select{font-size:17px;font-weight:700}
     } finally { registering=false; }
   };
   window.onNativePushOpened = function(notification){openCallFromPush(notification,true);};
-  /* The page app.js loads before this bridge; register here too for returning Android sessions. */
-  if (isAndroidNative && localStorage.getItem("ipf_token")) {
-    window.syncNativePushToken().catch(function(error){ console.warn("Native push startup:", error.message); });
+  /* Ask Android for notification permission on the first native app launch, even before sign-in. */
+  if (isAndroidNative && !localStorage.getItem("ipf_token") && !localStorage.getItem("ipf_native_push_token")) {
+    window.syncNativePushToken().catch(function(error){ console.warn("Native push permission:", error.message); });
   }
 })();
 </script>
