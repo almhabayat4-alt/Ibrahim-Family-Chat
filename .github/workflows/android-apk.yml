@@ -11,6 +11,7 @@ on:
       - "firebase/google-services.json"
       - "scripts/**"
       - "public/**"
+      - "!public/download/**"
       - "server.js"
   workflow_dispatch:
 
