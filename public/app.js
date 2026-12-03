@@ -211,7 +211,7 @@ const notificationTonePatterns={pop:[880,1175,0],soft:[523,659],double:[784,0,78
 function stopIncomingRingtone(){if(ringtoneTimer){clearInterval(ringtoneTimer);ringtoneTimer=null;}}
 function playToneSequence(notes,kind="notification"){
  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
- try{if(!ringtoneAudioContext)ringtoneAudioContext=new AudioCtx();const ctx=ringtoneAudioContext;if(ctx.state==="suspended")ctx.resume().catch(()=>{});const isCall=kind==="call",step=isCall?.19:.13,duration=isCall?.34:.12;
+ try{if(!ringtoneAudioContext)ringtoneAudioContext=new AudioCtx();const ctx=ringtoneAudioContext;if(ctx.state==="suspended")ctx.resume().catch(()=>{});const isCall=kind==="call",step=isCall ? 0.19 : 0.13,duration=isCall ? 0.34 : 0.12;
   notes.forEach((frequency,index)=>{if(!frequency)return;const start=ctx.currentTime+index*step;[[1,.10],[2,.018]].forEach(([ratio,volume])=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=isCall?"sine":"triangle";osc.frequency.setValueAtTime(frequency*ratio,start);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.01);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+duration+.02);});});
  }catch(error){console.warn("Tone playback failed:",error);}
 }
