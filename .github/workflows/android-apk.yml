@@ -62,6 +62,9 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Configure Android permissions
+        run: node scripts/configure-android.js
+
       - name: Generate Android app icons
         run: node scripts/generate-android-icons.js
 
