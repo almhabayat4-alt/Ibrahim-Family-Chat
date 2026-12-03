@@ -2,9 +2,11 @@ name: Build and publish وصل للاتصالات Android APK
 
 on:
   push:
-    branches: [main, wasool-communications-redesign]
+    branches: [main, wasool-communications-redesign, onesignal-integration]
     paths:
       - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/android-apk.yml"
       - "firebase/google-services.json"
       - "scripts/**"
