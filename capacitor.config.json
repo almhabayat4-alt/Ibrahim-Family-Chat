@@ -1,6 +1,6 @@
 {
   "appId": "com.ibrahimfamily.connect",
-  "appName": "Ibrahim Plus",
+  "appName": "إبراهيم بلس",
   "webDir": "public",
   "plugins": {
     "PushNotifications": {
@@ -13,5 +13,5 @@
       ]
     }
   },
-  "appVersion": "2.0.4"
+  "appVersion": "2.0.5"
 }
