@@ -733,35 +733,63 @@ body{background:radial-gradient(ellipse at 50% -18%,#0c4b91 0,transparent 48%),r
   }
   window.registerNativePushToken = saveToken;
   window.syncNativePushToken = async function() {
-    if (!isAndroidNative || !push) {
-      var legacy=localStorage.getItem("ipf_native_push_token");
-      return legacy ? saveToken(legacy) : {success:false,missingToken:true};
-    }
-    if (!listenersReady) {
-      listenersReady = true;
-      await push.addListener("registration", function(token){ saveToken(token.value).then(function(result){ if(resolveTokenWaiter){resolveTokenWaiter(result);resolveTokenWaiter=null;tokenWaiter=null;} }).catch(function(e){console.error("FCM token save:",e);if(resolveTokenWaiter){resolveTokenWaiter({success:false,error:e.message||"تعذر حفظ رمز الإشعارات"});resolveTokenWaiter=null;tokenWaiter=null;}}); });
-      await push.addListener("registrationError", function(error){console.error("FCM registration:",error);var message=error&&(error.message||error.error)||"فشل تسجيل Firebase لهذا الجهاز";if(resolveTokenWaiter){resolveTokenWaiter({success:false,error:message});resolveTokenWaiter=null;tokenWaiter=null;}});
-      await push.addListener("pushNotificationReceived", function(notification){openCallFromPush(notification,false);});
-      await push.addListener("pushNotificationActionPerformed", function(action){openCallFromPush(action.notification,true);});
-    }
+    if (!isAndroidNative) return {success:false,error:"هذا الجهاز لم يُكتشف كتطبيق Android أصلي. افتح نسخة وصل المثبتة على الجهاز، وليس رابط المتصفح."};
+    if (!push) return {success:false,error:"إضافة إشعارات Android (PushNotifications) غير محمّلة داخل APK. يلزم إعادة بناء التطبيق مع إضافة Capacitor."};
+    var requiredMethods=["addListener","checkPermissions","requestPermissions","register"];
+    var missing=requiredMethods.filter(function(name){return typeof push[name]!=="function";});
+    if(missing.length) return {success:false,error:"إضافة إشعارات Android غير مكتملة؛ الدوال غير متاحة: "+missing.join(", ")+". أعد بناء APK بعد مزامنة Capacitor."};
     if (registering) return {success:false,registering:true,error:"جاري تسجيل إشعارات هذا الجهاز، انتظر لحظة"};
     try {
-      await push.createChannel({id:"wasool_calls",name:"مكالمات وصل",description:"إشعارات المكالمات الواردة",importance:5,sound:"default",vibration:true});
-      await push.createChannel({id:"wasool_messages",name:"رسائل وصل",description:"إشعارات الرسائل الجديدة",importance:4,sound:"default",vibration:true});
-    } catch(channelError) { console.warn("Notification channels:",channelError); }
-    var savedToken=localStorage.getItem("ipf_native_push_token");
-    if(savedToken){var savedResult=await saveToken(savedToken);if(savedResult&&savedResult.success)return savedResult;}
-    registering = true;
-    try {
-      var permission=await push.checkPermissions();
-      if(permission.receive !== "granted") permission=await push.requestPermissions();
-      if(permission.receive !== "granted") throw new Error("يرجى السماح بإشعارات وصل من إعدادات الجهاز");
-      tokenWaiter=new Promise(function(resolve){resolveTokenWaiter=resolve;});
-      await push.register();
-      var tokenResult=await Promise.race([tokenWaiter,new Promise(function(resolve){setTimeout(function(){resolve({success:false,error:"لم يصل رمز Firebase من الجهاز. تأكد من تثبيت نسخة Android المحدثة واتصال الإنترنت."});},15000);})]);
-      if(!tokenResult||!tokenResult.success) throw new Error(tokenResult&&tokenResult.error||"تعذر ربط رمز الإشعارات بالخادم");
-      return tokenResult;
-    } finally { registering=false; }
+      if (!listenersReady) {
+        await push.addListener("registration", function(token){
+          saveToken(token&&token.value).then(function(result){
+            if(resolveTokenWaiter){resolveTokenWaiter(result);resolveTokenWaiter=null;tokenWaiter=null;}
+          }).catch(function(e){
+            console.error("FCM token save:",e);
+            if(resolveTokenWaiter){resolveTokenWaiter({success:false,error:e.message||"تعذر حفظ رمز الإشعارات على الخادم"});resolveTokenWaiter=null;tokenWaiter=null;}
+          });
+        });
+        await push.addListener("registrationError", function(error){
+          console.error("FCM registration:",error);
+          var message=error&&(error.message||error.error)||JSON.stringify(error)||"فشل تسجيل Firebase لهذا الجهاز";
+          if(resolveTokenWaiter){resolveTokenWaiter({success:false,error:"فشل تسجيل رمز Firebase: "+message});resolveTokenWaiter=null;tokenWaiter=null;}
+        });
+        await push.addListener("pushNotificationReceived", function(notification){openCallFromPush(notification,false);});
+        await push.addListener("pushNotificationActionPerformed", function(action){openCallFromPush(action.notification,true);});
+        listenersReady = true;
+      }
+      try {
+        if(typeof push.createChannel==="function"){
+          await push.createChannel({id:"wasool_calls",name:"مكالمات وصل",description:"إشعارات المكالمات الواردة",importance:5,sound:"default",vibration:true});
+          await push.createChannel({id:"wasool_messages",name:"رسائل وصل",description:"إشعارات الرسائل الجديدة",importance:4,sound:"default",vibration:true});
+        }
+      } catch(channelError) { console.warn("Notification channels:",channelError); }
+      var savedToken=localStorage.getItem("ipf_native_push_token");
+      if(savedToken){
+        try { var savedResult=await saveToken(savedToken); if(savedResult&&savedResult.success)return savedResult; }
+        catch(savedError){ console.warn("Saved FCM token re-link failed:",savedError); }
+      }
+      registering = true;
+      var timer;
+      try {
+        var permission=await push.checkPermissions();
+        if(!permission||permission.receive!=="granted") permission=await push.requestPermissions();
+        if(!permission||permission.receive!=="granted") throw new Error("لم يتم منح إذن الإشعارات. افتح إعدادات Android 13 ← التطبيقات ← وصل للاتصالات ← الإشعارات وفعّل السماح.");
+        tokenWaiter=new Promise(function(resolve){resolveTokenWaiter=resolve;});
+        await push.register();
+        var tokenResult=await Promise.race([tokenWaiter,new Promise(function(resolve){timer=setTimeout(function(){resolve({success:false,error:"لم يصل رمز FCM من Firebase خلال 15 ثانية. تحقق من اتصال الإنترنت ومن إعداد Firebase Android داخل APK."});},15000);})]);
+        if(!tokenResult||!tokenResult.success) throw new Error(tokenResult&&tokenResult.error||"تعذر ربط رمز الإشعارات بالخادم");
+        return tokenResult;
+      } finally {
+        if(timer) clearTimeout(timer);
+        registering=false;
+        resolveTokenWaiter=null;
+        tokenWaiter=null;
+      }
+    } catch(error) {
+      console.error("Native Android push diagnostic:",error);
+      return {success:false,error:error&&error.message?error.message:"خطأ غير معروف أثناء تفعيل إشعارات Android"};
+    }
   };
   window.onNativePushOpened = function(notification){openCallFromPush(notification,true);};
   /* Ask Android for notification permission on the first native app launch, even before sign-in. */
