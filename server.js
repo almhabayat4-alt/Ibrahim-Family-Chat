@@ -1368,6 +1368,8 @@ app.get("/api/room-messages", authMiddleware, async (req, res) => {
          m.media_url,
          m.media_public_id,
          m.media_type,
+         m.delivered_at,
+         m.read_at,
          m.created_at
        FROM messages m
        JOIN users u ON u.id = m.sender_id
