@@ -56,6 +56,41 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Enable Firebase Cloud Messaging in Android Gradle
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const appConfig = JSON.parse(fs.readFileSync("capacitor.config.json", "utf8"));
+          const firebase = JSON.parse(fs.readFileSync("firebase/google-services.json", "utf8"));
+          const packageName = appConfig.appId;
+          const clients = (firebase.client || []).map(client => client.android_client_info && client.android_client_info.package_name).filter(Boolean);
+          if (!clients.includes(packageName)) {
+            throw new Error("Firebase package mismatch: expected " + packageName + ", found " + clients.join(", "));
+          }
+          const rootFile = "android/build.gradle";
+          let root = fs.readFileSync(rootFile, "utf8");
+          if (!root.includes("com.google.gms.google-services")) {
+            if (/plugins\\s*\\{/.test(root)) {
+              root = root.replace(/plugins\\s*\\{/, match => match + "\\n    id 'com.google.gms.google-services' version '4.4.4' apply false");
+            } else {
+              root = "buildscript { dependencies { classpath 'com.google.gms:google-services:4.4.4' } }\\n" + root;
+            }
+            fs.writeFileSync(rootFile, root);
+          }
+          const appFile = "android/app/build.gradle";
+          let app = fs.readFileSync(appFile, "utf8");
+          if (!app.includes("com.google.gms.google-services")) {
+            if (/plugins\\s*\\{/.test(app)) {
+              app = app.replace(/plugins\\s*\\{/, match => match + "\\n    id 'com.google.gms.google-services'");
+            } else {
+              app += "\\napply plugin: 'com.google.gms.google-services'\\n";
+            }
+            fs.writeFileSync(appFile, app);
+          }
+          if (!fs.existsSync("android/app/google-services.json")) throw new Error("google-services.json was not copied");
+          console.log("Firebase Android package verified and Google Services Gradle plugin enabled for " + packageName);
+          NODE
+
       - name: Generate Android app icons
         run: node scripts/generate-android-icons.js
 
