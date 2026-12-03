@@ -1,3 +1,4 @@
+// Launcher artwork is the user-approved Wasool logo from https://yourimageshare.com/ib/fEJYMG6hIi
 const fs=require("node:fs");
 const path=require("node:path");
 const sharp=require("sharp");
