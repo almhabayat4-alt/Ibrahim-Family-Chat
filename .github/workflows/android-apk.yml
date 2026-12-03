@@ -104,9 +104,14 @@ jobs:
       - name: Verify APK launcher icon metadata
         run: |
           APK=android/app/build/outputs/apk/debug/app-debug.apk
-          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
-          "$AAPT" dump badging "$APK" | grep -E "^(package:|application-label:|application-icon-)"
-          "$AAPT" dump badging "$APK" | grep -q "application-label:\x27وصل للاتصالات\x27"
+          test -s "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$AAPT"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          printf '%s\\n' "$BADGING" | grep -E "^(package:|application-label:|application-icon-)"
+          printf '%s\\n' "$BADGING" | grep -Fq "com.ibrahimfamily.connect"
+          printf '%s\\n' "$BADGING" | grep -Fq "وصل للاتصالات"
+          printf '%s\\n' "$BADGING" | grep -q "^application-icon-"
 
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
