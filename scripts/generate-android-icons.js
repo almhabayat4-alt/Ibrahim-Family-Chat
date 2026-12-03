@@ -4,9 +4,8 @@ const path=require("node:path");
 const sharp=require("sharp");
 const root=path.resolve(__dirname,"..");
 const svg=fs.readFileSync(path.join(root,"public/icon.svg"),"utf8");
-const match=svg.match(/<image[^>]+href=["']data:image\/(?:webp|png|jpeg);base64,([^"']+)["']/i);
-if(!match) throw new Error("The approved launcher artwork was not found inside public/icon.svg");
-const artwork=Buffer.from(match[1],"base64");
+// Render the custom vector artwork directly; never fall back to Android default icons.
+const artwork=Buffer.from(svg);
 const res=path.join(root,"android/app/src/main/res");
 const sizes={mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192};
 function setAttr(tag,name,value){
@@ -46,5 +45,5 @@ async function png(size){
  const adaptiveXml='<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/wasool_icon_background"/><foreground android:drawable="@drawable/ic_launcher_foreground"/></adaptive-icon>';
  fs.writeFileSync(path.join(adaptive,"ic_launcher.xml"),adaptiveXml);
  fs.writeFileSync(path.join(adaptive,"ic_launcher_round.xml"),adaptiveXml);
- console.log("Generated Android launcher icons directly from the embedded approved bitmap.");
+ console.log("Generated Android launcher icons from the custom Wasool vector artwork.");
 })().catch(error=>{console.error(error);process.exit(1);});
