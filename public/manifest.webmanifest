@@ -1,11 +1,11 @@
 {
-  "name": "وصل للاتصالات",
-  "short_name": "وصل",
-  "description": "وصل للاتصالات — دردشة ومكالمات صوتية ومرئية برسائل فورية",
+  "name": "إبراهيم بلس — عالم العائلة الذكي",
+  "short_name": "إبراهيم",
+  "description": "إبراهيم بلس — عالم العائلة الذكي للتواصل والدردشة والمكالمات",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b2d35",
-  "theme_color": "#087e67",
+  "background_color": "#061329",
+  "theme_color": "#061329",
   "lang": "ar",
   "icons": [
     {
