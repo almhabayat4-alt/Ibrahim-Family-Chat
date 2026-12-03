@@ -381,7 +381,7 @@ $("callPanel").addEventListener("pointermove",e=>{const panel=$("callPanel");if(
 ["pointerup","pointercancel","lostpointercapture"].forEach(type=>$("callPanel").addEventListener(type,()=>{callDrag=null;}));
 
 setupRingtoneSettings();
- document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+ document.addEventListener("click",e=>{const b=e.target.closest(".sidebar .nav button[data-view]");if(!b)return;e.preventDefault();const target=b.dataset.view;if(target==="voice")return;showView(target);});
 $("headerProfileButton").onclick=()=>showView("profile");
  const logoutButton=$("logout");if(logoutButton)logoutButton.onclick=()=>{if(!confirm("هل تريد تسجيل الخروج من هذا الجهاز؟"))return;if(window.WasoolOneSignal)window.WasoolOneSignal.logout().catch(error=>console.warn("OneSignal logout:",error));localStorage.removeItem("ipf_token");if(state.socket)state.socket.disconnect();location.reload();};
 function updateAuthMode(){const registering=authMode==="register";$("authIntro").textContent=registering?"أنشئ حسابك باسم مستخدم وكلمة مرور ثابتة":"سجّل الدخول باسم المستخدم وكلمة المرور";$("authSubmit").textContent=registering?"إنشاء الحساب":"تسجيل الدخول";$("authModeToggle").textContent=registering?"لديك حساب؟ سجّل الدخول":"عضو جديد؟ قم بإنشاء حساب";$("password").autocomplete=registering?"new-password":"current-password";}
