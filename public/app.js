@@ -302,9 +302,31 @@ async function leaveRoom(notifyPeer=true){const room=state.room,kind=state.roomK
 $("joinVoice").onclick=async()=>{try{$("joinVoice").disabled=true;const d=await api("/api/voice/room-token",{method:"POST",body:"{}"});await connectRoom(d,"voice");}catch(e){$("joinVoice").disabled=false;toast(e.message);}};
 $("muteVoice").onclick=async()=>{if(!state.room)return;const on=!state.room.localParticipant.isMicrophoneEnabled;await state.room.localParticipant.setMicrophoneEnabled(on);$("muteVoice").textContent=on?"كتم المايك":"تشغيل المايك";};
 $("leaveVoice").onclick=()=>leaveRoom(false);
-function renderVoiceMembers(room){const names=Array.from(room.remoteParticipants.values()).map(p=>p.name||p.identity);$("voiceMembers").textContent="الموجودون في المجلس: "+([state.me&&state.me.username,...names].filter(Boolean).join(" • "));}
+const VOICE_BG_KEY="wasool_voice_room_background_v1";
+function renderVoiceProfileCard(){
+ const avatar=$("voiceProfileAvatar"),name=$("voiceProfileName");
+ if(!avatar||!name)return;
+ const me=state.me||{};
+ avatar.innerHTML=me.avatar?'<img src="'+esc(me.avatar)+'" alt="الصورة الشخصية">':"👤";
+ name.textContent=me.username||"ملفك في المجلس";
+ const bg=localStorage.getItem(VOICE_BG_KEY)||"";
+ $("voiceBackgroundPreview").style.backgroundImage=bg?'url("'+bg+'")':"none";
+}
+$("voiceEditProfile").onclick=()=>showView("profile");
+$("voiceAvatarChange")&&($("voiceAvatarChange").onclick=()=>$("myAvatarFile").click());
+$("voiceChooseBackground").onclick=()=>$("voiceBackgroundFile").click();
+$("voiceBackgroundFile").addEventListener("change",async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ if(!file.type.startsWith("image/")){toast("اختر صورة فقط");e.target.value="";return;}
+ if(file.size>12*1024*1024){toast("اختر صورة أقل من 12 ميجابايت");e.target.value="";return;}
+ try{const data=await resizeImageFile(file,1200,.72);localStorage.setItem(VOICE_BG_KEY,data);$("voiceBackgroundPreview").style.backgroundImage='url("'+data+'")';$("voiceView").style.backgroundImage='linear-gradient(#090908bb,#090908cc),url("'+data+'")';toast("تم حفظ خلفية المجلس على جهازك");}
+ catch(err){toast("تعذر حفظ الخلفية؛ جرّب صورة أصغر");}
+ finally{e.target.value="";}
+});
+$("voiceClearBackground").onclick=()=>{localStorage.removeItem(VOICE_BG_KEY);$("voiceBackgroundPreview").style.backgroundImage="none";$("voiceView").style.backgroundImage="";toast("تمت إزالة خلفية المجلس");};
+function renderVoiceMembers(room){const names=Array.from(room.remoteParticipants.values()).map(p=>p.name||p.identity);$("voiceMembers").textContent="الموجودون في المجلس: "+([state.me&&state.me.username,...names].filter(Boolean).join(" • "));renderVoiceProfileCard();}
 function attachLocalVoiceVideo(room){for(const publication of room.localParticipant.videoTrackPublications.values()){if(publication.track){const el=publication.track.attach();el.autoplay=true;el.muted=true;el.playsInline=true;el.className="local-video";$("voiceVideos").appendChild(el);}}}
-async function joinVoiceRoom(withVideo){try{state.voiceVideoRequested=!!withVideo;$("joinVoice").disabled=true;$("joinVideoVoice").disabled=true;const d=await api("/api/voice/room-token",{method:"POST",body:"{}"});await connectRoom(d,"voice");}catch(e){state.voiceVideoRequested=false;$("joinVoice").disabled=false;$("joinVideoVoice").disabled=false;toast(e.message);}}
+async function joinVoiceRoom(withVideo){try{renderVoiceProfileCard();state.voiceVideoRequested=!!withVideo;$("joinVoice").disabled=true;$("joinVideoVoice").disabled=true;const d=await api("/api/voice/room-token",{method:"POST",body:"{}"});await connectRoom(d,"voice");}catch(e){state.voiceVideoRequested=false;$("joinVoice").disabled=false;$("joinVideoVoice").disabled=false;toast(e.message);}}
 $("joinVoice").onclick=()=>joinVoiceRoom(false);
 $("joinVideoVoice").onclick=()=>joinVoiceRoom(true);
 $("toggleVoiceCamera").onclick=async()=>{if(!state.room||state.roomKind!=="voice")return;try{const on=!state.room.localParticipant.isCameraEnabled;if(on)callFacingMode="user";await state.room.localParticipant.setCameraEnabled(on);$("toggleVoiceCamera").textContent=on?"إيقاف الكاميرا":"تشغيل الكاميرا";if(on)attachLocalVoiceVideo(state.room);else $("voiceVideos").querySelectorAll(".local-video").forEach(el=>el.remove());}catch(e){toast("تعذر تشغيل الكاميرا؛ تحقق من إذن المتصفح");}};
