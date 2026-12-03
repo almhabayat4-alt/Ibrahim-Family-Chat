@@ -11,6 +11,7 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/workflows/build-apk.yml'
+      - 'scripts/generate-android-icons.js'
 
 permissions:
   contents: read
@@ -61,6 +62,22 @@ jobs:
 
       - name: Configure Android permissions
         run: node scripts/configure-android.js
+
+      - name: Generate Android launcher icons
+        run: node scripts/generate-android-icons.js
+
+      - name: Verify launcher icon resources
+        shell: bash
+        run: |
+          set -e
+          test -s android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          test -s android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          test -s android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          test -s android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:roundIcon="@mipmap/ic_launcher_round"' android/app/src/main/AndroidManifest.xml
+          echo "Verified custom launcher icon files and manifest references."
 
       - name: Build debug APK
         working-directory: android
