@@ -1,7 +1,7 @@
 {
-  "name": "wasool-communications",
+  "name": "ibrahim-family-plus",
   "version": "2.0.0",
-  "description": "Wasool Communications — chat and voice/video calls",
+  "description": "إبراهيم بلس — عالم العائلة الذكي",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
