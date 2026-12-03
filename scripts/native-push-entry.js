@@ -1,8 +1,25 @@
 import { PushNotifications } from "@capacitor/push-notifications";
+import { registerPlugin } from "@capacitor/core";
 import { initializeWasoolOneSignal, loginWasoolOneSignal, logoutWasoolOneSignal, requestWasoolOneSignalPermission } from "./onesignal-manager.js";
 
 // Keep the existing Firebase bridge active during the staged OneSignal rollout.
 window.WasoolPushNotifications = PushNotifications;
+
+const WasoolCallService = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === "android"
+  ? registerPlugin("WasoolCallService")
+  : null;
+if (WasoolCallService) window.WasoolCallService = WasoolCallService;
+if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === "android") {
+  PushNotifications.addListener("pushNotificationReceived", notification => {
+    const data = notification && notification.data ? notification.data : {};
+    window.dispatchEvent(new CustomEvent("wasool-native-push", { detail: data }));
+  });
+  PushNotifications.addListener("pushNotificationActionPerformed", action => {
+    const data = action && action.notification && action.notification.data ? action.notification.data : {};
+    window.dispatchEvent(new CustomEvent("wasool-native-push-action", { detail: data }));
+  });
+}
+
 if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === "android" && typeof PushNotifications.createChannel === "function") {
   const callTones = ["classic","royal","digital","bell","pulse","soft","arcade","rise"];
   const messageTones = ["pop","soft","double","bell","spark","drop","marimba","digital"];
