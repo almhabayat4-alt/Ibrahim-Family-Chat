@@ -41,6 +41,9 @@ jobs:
       - name: Install project dependencies
         run: npm install
 
+      - name: Build Capacitor push plugin bridge
+        run: npx esbuild scripts/native-push-entry.js --bundle --format=iife --target=es2020 --outfile=public/native-push-bundle.js
+
       - name: Generate web icons
         run: node scripts/generate-web-icons.js
 
