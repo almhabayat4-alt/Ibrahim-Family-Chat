@@ -452,17 +452,6 @@ html,body{background:#f6f7f8!important;color:#202124!important;font-family:Cairo
 #friendsView.private-chat-open .private-chatbox{display:flex;height:100%!important;min-height:0!important;flex-direction:column;overflow:hidden}
 #friendsView.private-chat-open #privateMessages{flex:1 1 0;min-height:0;overflow-y:auto}
 #friendsView.private-chat-open .chat-footer{flex:0 0 auto;position:sticky;bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
-
-/* Wasool upgrade: voice room visibility, readable private identity, and call audio */
-#voiceView{display:block!important}#voiceView.hidden{display:none!important}
-#privatePanel .private-chathead{background:#15191f!important;color:#fff!important;border-bottom:1px solid #303943!important}
-#privatePanel #privateHeadName{color:#fff!important;font-weight:800!important;text-shadow:0 1px 2px #0008}
-#privatePanel #privateHeadStatus{color:#c5cbd2!important}
-#privatePanel .private-chathead .call-icon{color:#fff!important;background:#28313a!important;border-color:#46515d!important}
-.msg-meta{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:3px;direction:ltr}
-.msg-status{font-size:14px;line-height:1;font-weight:900;color:#8a9299;letter-spacing:-4px;padding-right:3px}
-.msg-status.read{color:#22a8e8}.msg-status.delivered,.msg-status.sent{color:#8a9299}
-.call-audio-tracks{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 </style>
 <style id="ibrahim-bold-font">
 /* Ibrahim International — extra-bold Arabic typography */
@@ -658,6 +647,17 @@ body{background:radial-gradient(ellipse at 50% -18%,#0c4b91 0,transparent 48%),r
 #pushSettingsCard{background:#0b2040!important;border-color:#1766aa!important}
 .toast{background:#0b2c52!important;color:#fff!important;border:1px solid #168cff!important}
 @media(max-width:850px){.sidebar{background:linear-gradient(90deg,#06152d,#0b2850)!important;border-top:1px solid #1766aa!important}.sidebar .nav button{color:#a9c3e6!important}.sidebar .nav button.active{background:#0a3d70!important;color:#fff!important}.content{background:#041126!important}}
+
+/* Wasool upgrade: voice room visibility, readable private identity, and call audio */
+#voiceView{display:block!important}#voiceView.hidden{display:none!important}
+#privatePanel .private-chathead{background:#15191f!important;color:#fff!important;border-bottom:1px solid #303943!important}
+#privatePanel #privateHeadName{color:#fff!important;font-weight:800!important;text-shadow:0 1px 2px #0008}
+#privatePanel #privateHeadStatus{color:#c5cbd2!important}
+#privatePanel .private-chathead .call-icon{color:#fff!important;background:#28313a!important;border-color:#46515d!important}
+.msg-meta{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:3px;direction:ltr}
+.msg-status{font-size:14px;line-height:1;font-weight:900;color:#8a9299;letter-spacing:-4px;padding-right:3px}
+.msg-status.read{color:#22a8e8}.msg-status.delivered,.msg-status.sent{color:#8a9299}
+.call-audio-tracks{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 </style></head><body>
 <section id="auth" class="auth"><div class="glass authcard"><div class="brand"><div class="iv-mark"><img src="/icon.svg" alt="شعار إبراهيم" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div><div class="iv-title">إبراهيم بلس</div><div class="iv-online"><i></i> عالم العائلة الذكي</div></div><h2>مرحباً بك في إبراهيم بلس</h2><p id="authIntro">سجّل الدخول باسم المستخدم وكلمة المرور</p><form id="authForm"><div class="field"><label>اسم المستخدم</label><input id="username" required minlength="3" maxlength="24" autocomplete="username"></div><div class="field"><label>كلمة المرور <span class="muted">— احفظها لتتمكن من الدخول لاحقاً</span></label><input id="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password"></div><button id="authSubmit" class="btn primary" type="submit" style="width:100%;margin-top:10px">تسجيل الدخول</button></form><button id="authModeToggle" class="btn" type="button" style="width:100%;margin-top:12px">عضو جديد؟ قم بإنشاء حساب</button></div></section>
 <div id="app" class="hidden wrap"><header class="glass topbar app-topbar"><div id="pushPermissionNudge" role="status" aria-live="polite" hidden style="margin:10px 12px 0;padding:13px 15px;border:1px solid #168cff;border-radius:16px;background:linear-gradient(110deg,#0a3768,#071a35);box-shadow:0 0 20px #087bdb33;color:#f2f7ff">
