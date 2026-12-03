@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - android-capacitor-fcm
       - wasool-communications-redesign
     paths:
@@ -11,8 +12,11 @@ on:
       - "package.json"
       - "capacitor.config.json"
       - "public/**"
+      - "!public/download/**"
       - "firebase/google-services.json"
       - ".github/workflows/android-debug.yml"
+      - ".github/workflows/android-apk.yml"
+      - ".github/workflows/build-apk.yml"
       - "scripts/**"
   pull_request:
     branches:
