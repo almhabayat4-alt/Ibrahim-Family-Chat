@@ -961,12 +961,15 @@ app.post("/api/friends/add-by-number", authMiddleware, async (req, res) => {
     if (existing.rowCount) return res.status(409).json({ error: "الطلب مرسل مسبقًا" });
     const result = await pool.query("INSERT INTO friendships(requester_id,addressee_id,status) VALUES ($1,$2,'pending') RETURNING id", [req.user.id, target.id]);
     io.to(`user:${target.id}`).emit("friend:request:new", { requestId: result.rows[0].id, userId: req.user.id, username: req.user.username });
-    try {
-      const subscriptions = await pool.query("SELECT id,subscription FROM push_subscriptions WHERE user_id=$1", [target.id]);
-      const payload = JSON.stringify({kind:"friend",id:result.rows[0].id,senderId:req.user.id,title:"طلب صداقة جديد",body:req.user.username+" أرسل لك طلب صداقة"});
-      await Promise.allSettled(subscriptions.rows.map(async item => { try { await webpush.sendNotification(item.subscription,payload,{TTL:86400,urgency:"high"}); } catch(error) { if(error.statusCode===404||error.statusCode===410) await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[item.id]); throw error; } }));
-    } catch(error) { console.warn("Friend request web push:",error.message); }
-    try { await sendNativePush(target.id,{kind:"friend",id:result.rows[0].id,senderId:req.user.id,title:"طلب صداقة جديد",body:req.user.username+" أرسل لك طلب صداقة"}); } catch(error) { console.warn("Native friend push:",error.message); }
+    // Keep the add-by-code response fast; deliver background notifications asynchronously.
+    void (async()=>{
+      try {
+        const subscriptions = await pool.query("SELECT id,subscription FROM push_subscriptions WHERE user_id=$1", [target.id]);
+        const payload = JSON.stringify({kind:"friend",id:result.rows[0].id,senderId:req.user.id,title:"طلب صداقة جديد",body:req.user.username+" أرسل لك طلب صداقة"});
+        await Promise.allSettled(subscriptions.rows.map(async item => { try { await webpush.sendNotification(item.subscription,payload,{TTL:86400,urgency:"high"}); } catch(error) { if(error.statusCode===404||error.statusCode===410) await pool.query("DELETE FROM push_subscriptions WHERE id=$1",[item.id]); throw error; } }));
+      } catch(error) { console.warn("Friend request web push:",error.message); }
+      try { await sendNativePush(target.id,{kind:"friend",id:result.rows[0].id,senderId:req.user.id,title:"طلب صداقة جديد",body:req.user.username+" أرسل لك طلب صداقة"}); } catch(error) { console.warn("Native friend push:",error.message); }
+    })();
     return res.json({ success: true, requestId: result.rows[0].id, pending: true });
   } catch (err) {
     console.error("Add friend by number:", err.message);
