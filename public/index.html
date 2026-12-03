@@ -861,8 +861,11 @@ body{background:radial-gradient(ellipse at 50% -18%,#0c4b91 0,transparent 48%),r
       }
       try {
         if(typeof push.createChannel==="function"){
-          await push.createChannel({id:"wasool_calls",name:"مكالمات وصل",description:"إشعارات المكالمات الواردة",importance:5,sound:"default",vibration:true});
-          await push.createChannel({id:"wasool_messages",name:"رسائل وصل",description:"إشعارات الرسائل الجديدة",importance:4,sound:"default",vibration:true});
+          // Create every tone-specific channel used by the server's FCM payload.
+          var callTones=["classic","royal","digital","bell","pulse","soft","arcade","rise"];
+          var messageTones=["pop","soft","double","bell","spark","drop","marimba","digital"];
+          await Promise.all(callTones.map(function(tone){return push.createChannel({id:"wasool_call_"+tone,name:"مكالمات وصل — "+tone,description:"تنبيه المكالمات الواردة",importance:5,sound:"wasool_call_"+tone,vibration:true});}));
+          await Promise.all(messageTones.map(function(tone){return push.createChannel({id:"wasool_message_"+tone,name:"رسائل وصل — "+tone,description:"تنبيه الرسائل والإشعارات",importance:4,sound:"wasool_message_"+tone,vibration:true});}));
         }
       } catch(channelError) { console.warn("Notification channels:",channelError); }
       var savedToken=localStorage.getItem("ipf_native_push_token");
