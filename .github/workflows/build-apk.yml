@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - wasool-premium-native-release
     paths:
       - 'public/**'
       - 'package.json'
@@ -26,7 +27,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
