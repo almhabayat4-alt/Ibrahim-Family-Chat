@@ -380,6 +380,13 @@ async function initDatabase() {
     );
     CREATE INDEX IF NOT EXISTS native_push_tokens_user_idx ON native_push_tokens(user_id);
 
+    CREATE TABLE IF NOT EXISTS notification_preferences (
+      user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      call_tone VARCHAR(30) NOT NULL DEFAULT 'classic',
+      notification_tone VARCHAR(30) NOT NULL DEFAULT 'pop',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
     CREATE TABLE IF NOT EXISTS pending_calls (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       caller_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -428,16 +435,25 @@ function markOffline(userId, socketId) {
 
 async function sendNativePush(userId, payload) {
   if (!firebaseReady) return { sent: 0 };
-  const result = await pool.query("SELECT id, token FROM native_push_tokens WHERE user_id=$1", [userId]);
-  if (!result.rowCount) return { sent: 0 };
+  const [tokens, preference] = await Promise.all([
+    pool.query("SELECT id, token FROM native_push_tokens WHERE user_id=$1", [userId]),
+    pool.query("SELECT call_tone, notification_tone FROM notification_preferences WHERE user_id=$1", [userId])
+  ]);
+  if (!tokens.rowCount) return { sent: 0 };
+  const selected = preference.rows[0] || {};
+  const callTone = /^[a-z0-9_]{1,30}$/.test(selected.call_tone || "") ? selected.call_tone : "classic";
+  const notificationTone = /^[a-z0-9_]{1,30}$/.test(selected.notification_tone || "") ? selected.notification_tone : "pop";
+  const isCall = payload.kind === "call";
+  const channelId = isCall ? "wasool_call_" + callTone : "wasool_message_" + notificationTone;
+  const sound = channelId;
   const response = await admin.messaging().sendEachForMulticast({
-    tokens: result.rows.map(row => row.token),
+    tokens: tokens.rows.map(row => row.token),
     notification: { title: payload.title || "وصل للاتصالات", body: payload.body || "لديك إشعار جديد" },
     data: Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? "")])),
-    android: { priority: "high", notification: { channelId: payload.kind === "call" ? "wasool_calls" : "wasool_messages", sound: payload.kind === "call" ? "wasool_call" : "wasool_message" } }
+    android: { priority: "high", notification: { channelId, sound } }
   });
   const invalid=[];
-  response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(result.rows[index].id); });
+  response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(tokens.rows[index].id); });
   if(invalid.length) await pool.query("DELETE FROM native_push_tokens WHERE id=ANY($1::uuid[])",[invalid]);
   return { sent: response.successCount, failed: response.failureCount };
 }
@@ -1616,6 +1632,29 @@ app.post("/api/push/native-token", authMiddleware, async (req, res) => {
 app.get("/api/push/native-status", authMiddleware, async (req,res)=>{
   try { const r=await pool.query("SELECT COUNT(*)::int AS devices FROM native_push_tokens WHERE user_id=$1",[req.user.id]); res.json({firebaseReady,devices:r.rows[0].devices}); }
   catch(error) { res.status(500).json({error:"تعذر قراءة حالة الإشعارات"}); }
+});
+
+const allowedCallTones = new Set(["classic","royal","digital","bell","pulse","soft","arcade","rise"]);
+const allowedNotificationTones = new Set(["pop","soft","double","bell","spark","drop","marimba","digital"]);
+app.get("/api/push/preferences", authMiddleware, async (req,res) => {
+  try {
+    const result = await pool.query("SELECT call_tone, notification_tone FROM notification_preferences WHERE user_id=$1",[req.user.id]);
+    res.json(result.rows[0] || {call_tone:"classic",notification_tone:"pop"});
+  } catch(error) { console.error("Read notification preferences:",error.message); res.status(500).json({error:"تعذر قراءة إعدادات النغمات"}); }
+});
+app.put("/api/push/preferences", authMiddleware, async (req,res) => {
+  const callTone=String(req.body.callTone||"classic");
+  const notificationTone=String(req.body.notificationTone||"pop");
+  if(!allowedCallTones.has(callTone)||!allowedNotificationTones.has(notificationTone)) return res.status(400).json({error:"اختيار النغمة غير صالح"});
+  try {
+    await pool.query(
+      `INSERT INTO notification_preferences(user_id,call_tone,notification_tone)
+       VALUES ($1,$2,$3)
+       ON CONFLICT(user_id) DO UPDATE SET call_tone=EXCLUDED.call_tone,notification_tone=EXCLUDED.notification_tone,updated_at=NOW()`,
+      [req.user.id,callTone,notificationTone]
+    );
+    res.json({success:true,callTone,notificationTone});
+  } catch(error) { console.error("Save notification preferences:",error.message); res.status(500).json({error:"تعذر حفظ إعدادات النغمات"}); }
 });
 
 app.post("/api/push/unsubscribe", authMiddleware, async (req, res) => {
