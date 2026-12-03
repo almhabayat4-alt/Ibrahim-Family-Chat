@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - 'public/**'
+      - '!public/download/**'
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/workflows/build-apk.yml'
