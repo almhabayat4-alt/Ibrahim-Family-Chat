@@ -1,11 +1,11 @@
 {
-  "name": "وصل للاتصالات",
+  "name": "وصل الاتصالات",
   "short_name": "وصل",
-  "description": "وصل للاتصالات — دردشة ومكالمات صوتية ومرئية برسائل فورية",
+  "description": "وصل الاتصالات — دردشة ومكالمات صوتية ومرئية برسائل فورية",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b2d35",
-  "theme_color": "#087e67",
+  "theme_color": "#087cff",
   "lang": "ar",
   "icons": [
     {
