@@ -17,6 +17,7 @@ const permissions = [
   "android.permission.WAKE_LOCK",
   "android.permission.FOREGROUND_SERVICE",
   "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+  "android.permission.FOREGROUND_SERVICE_CAMERA",
   "android.permission.BLUETOOTH_CONNECT"
 ];
 const features = [
@@ -40,7 +41,7 @@ if (!/android:hardwareAccelerated=/.test(xml)) {
   xml = xml.replace(/<application\b/, '<application android:hardwareAccelerated="true"');
 }
 
-const serviceDeclaration = '    <service android:name=".WasoolCallForegroundService" android:enabled="true" android:exported="false" android:foregroundServiceType="microphone" />';
+const serviceDeclaration = '    <service android:name=".WasoolCallForegroundService" android:enabled="true" android:exported="false" android:foregroundServiceType="microphone|camera" />';
 if (!xml.includes('android:name=".WasoolCallForegroundService"')) {
   xml = xml.replace("</application>", serviceDeclaration + "\n  </application>");
 }
@@ -92,8 +93,11 @@ public class WasoolCallForegroundService extends Service {
       .setCategory(Notification.CATEGORY_CALL).setVisibility(Notification.VISIBILITY_PUBLIC)
       .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(contentIntent);
     Notification notification = builder.build();
-    if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
-    else startForeground(NOTIFICATION_ID, notification);
+    if (Build.VERSION.SDK_INT >= 29) {
+      int foregroundTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+      if ("video".equals(callType) && Build.VERSION.SDK_INT >= 30) foregroundTypes |= ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
+      startForeground(NOTIFICATION_ID, notification, foregroundTypes);
+    } else startForeground(NOTIFICATION_ID, notification);
     return START_STICKY;
   }
   @Override public void onDestroy() { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); super.onDestroy(); }
