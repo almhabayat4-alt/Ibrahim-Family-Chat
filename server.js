@@ -71,7 +71,7 @@ const configuredOrigins = process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(",").map(v => v.trim()).filter(Boolean)
   : null;
 const allowedOrigins = configuredOrigins
-  ? [...new Set([...configuredOrigins, "https://localhost", "capacitor://localhost"])]
+  ? [...new Set([...configuredOrigins, "https://localhost", "http://localhost", "http://127.0.0.1", "capacitor://localhost", "ionic://localhost"])]
   : null;
 
 app.use(cors({
