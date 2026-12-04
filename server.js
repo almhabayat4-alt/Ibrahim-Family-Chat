@@ -26,6 +26,53 @@ try {
     firebaseReady = true;
   }
 } catch (error) { console.error("Firebase Admin configuration:", error.message); }
+const huaweiAppId = process.env.HUAWEI_APP_ID || "";
+const huaweiAppSecret = process.env.HUAWEI_APP_SECRET || "";
+const huaweiReady = !!(huaweiAppId && huaweiAppSecret);
+let huaweiAccessTokenCache = null;
+
+async function getHuaweiAccessToken() {
+  if (huaweiAccessTokenCache && huaweiAccessTokenCache.expiresAt > Date.now() + 60000) return huaweiAccessTokenCache.token;
+  const body = new URLSearchParams({ grant_type: "client_credentials", client_id: huaweiAppId, client_secret: huaweiAppSecret });
+  const response = await fetch("https://oauth-login.cloud.huawei.com/oauth2/v3/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.access_token) throw new Error("Huawei OAuth failed: " + (data.error_description || data.error || response.status));
+  huaweiAccessTokenCache = { token: data.access_token, expiresAt: Date.now() + Number(data.expires_in || 3600) * 1000 };
+  return huaweiAccessTokenCache.token;
+}
+
+async function sendHuaweiPushTokens(tokens, payload) {
+  if (!huaweiReady || !tokens.length) return { sent: 0, failed: 0 };
+  const accessToken = await getHuaweiAccessToken();
+  const title = String(payload.title || "وصل للاتصالات").slice(0, 100);
+  const body = String(payload.body || "لديك إشعار جديد").slice(0, 500);
+  const data = Object.fromEntries(Object.entries(payload).map(([key, value]) => [key, String(value ?? "")]));
+  let sent = 0, failed = 0;
+  for (let offset = 0; offset < tokens.length; offset += 1000) {
+    const batch = tokens.slice(offset, offset + 1000);
+    const response = await fetch("https://push-api.cloud.huawei.com/v1/" + encodeURIComponent(huaweiAppId) + "/messages:send", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json; charset=UTF-8" },
+      body: JSON.stringify({
+        validate_only: false,
+        message: {
+          notification: { title, body },
+          android: { urgency: "NORMAL", ttl: "86400s", notification: { title, body, click_action: { type: 3 } } },
+          data: JSON.stringify(data),
+          token: batch
+        }
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || (result.code && result.code !== "80000000" && result.code !== "80100000")) {
+      throw new Error("Huawei Push API failed: " + (result.msg || result.code || response.status));
+    }
+    sent += batch.length;
+  }
+  return { sent, failed };
+}
 const crypto = require("crypto");
 const path = require("path");
 
@@ -374,6 +421,16 @@ async function initDatabase() {
     );
     CREATE INDEX IF NOT EXISTS native_push_tokens_user_idx ON native_push_tokens(user_id);
 
+    CREATE TABLE IF NOT EXISTS huawei_push_tokens (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token TEXT NOT NULL UNIQUE,
+      platform VARCHAR(20) NOT NULL DEFAULT 'huawei',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS huawei_push_tokens_user_idx ON huawei_push_tokens(user_id);
+
     CREATE TABLE IF NOT EXISTS pending_calls (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       caller_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -421,19 +478,30 @@ function markOffline(userId, socketId) {
 }
 
 async function sendNativePush(userId, payload) {
-  if (!firebaseReady) return { sent: 0 };
-  const result = await pool.query("SELECT id, token FROM native_push_tokens WHERE user_id=$1", [userId]);
-  if (!result.rowCount) return { sent: 0 };
-  const response = await admin.messaging().sendEachForMulticast({
-    tokens: result.rows.map(row => row.token),
-    notification: { title: payload.title || "وصل للاتصالات", body: payload.body || "لديك إشعار جديد" },
-    data: Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? "")])),
-    android: { priority: "high", notification: { channelId: payload.kind === "call" ? "wasool_calls" : "wasool_messages", sound: "default" } }
-  });
-  const invalid=[];
-  response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(result.rows[index].id); });
-  if(invalid.length) await pool.query("DELETE FROM native_push_tokens WHERE id=ANY($1::uuid[])",[invalid]);
-  return { sent: response.successCount, failed: response.failureCount };
+  let sent = 0, failed = 0;
+  if (firebaseReady) {
+    const result = await pool.query("SELECT id, token FROM native_push_tokens WHERE user_id=$1", [userId]);
+    if (result.rowCount) {
+      const response = await admin.messaging().sendEachForMulticast({
+        tokens: result.rows.map(row => row.token),
+        notification: { title: payload.title || "وصل للاتصالات", body: payload.body || "لديك إشعار جديد" },
+        data: Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? "")])),
+        android: { priority: "high", notification: { channelId: payload.kind === "call" ? "wasool_calls" : "wasool_messages", sound: "default" } }
+      });
+      const invalid=[];
+      response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(result.rows[index].id); });
+      if(invalid.length) await pool.query("DELETE FROM native_push_tokens WHERE id=ANY($1::uuid[])",[invalid]);
+      sent += response.successCount; failed += response.failureCount;
+    }
+  }
+  if (huaweiReady) {
+    const result = await pool.query("SELECT id, token FROM huawei_push_tokens WHERE user_id=$1", [userId]);
+    if (result.rowCount) {
+      const hms = await sendHuaweiPushTokens(result.rows.map(row => row.token), payload);
+      sent += hms.sent; failed += hms.failed;
+    }
+  }
+  return { sent, failed };
 }
 
 function isOnline(userId) {
@@ -1591,8 +1659,18 @@ app.post("/api/push/native-token", authMiddleware, async (req, res) => {
   } catch(error) { console.error("Native token:",error.message); res.status(500).json({error:"تعذر حفظ رمز الجهاز"}); }
 });
 
+app.post("/api/push/huawei-token", authMiddleware, async (req,res)=>{
+  try {
+    const token=String(req.body.token || "").trim();
+    if(!token || token.length>4096) return res.status(400).json({error:"رمز هواوي غير صالح"});
+    if(!huaweiReady) return res.status(503).json({error:"إعداد Huawei Push Kit غير مكتمل على الخادم"});
+    await pool.query("INSERT INTO huawei_push_tokens(user_id,token,platform) VALUES ($1,$2,'huawei') ON CONFLICT(token) DO UPDATE SET user_id=EXCLUDED.user_id,updated_at=NOW()",[req.user.id,token]);
+    res.json({success:true,provider:"huawei"});
+  } catch(error) { console.error("Huawei token:",error.message); res.status(500).json({error:"تعذر حفظ رمز هواوي"}); }
+});
+
 app.get("/api/push/native-status", authMiddleware, async (req,res)=>{
-  try { const r=await pool.query("SELECT COUNT(*)::int AS devices FROM native_push_tokens WHERE user_id=$1",[req.user.id]); res.json({firebaseReady,devices:r.rows[0].devices}); }
+  try { const r=await pool.query("SELECT COUNT(*)::int AS devices FROM native_push_tokens WHERE user_id=$1",[req.user.id]); const h=await pool.query("SELECT COUNT(*)::int AS devices FROM huawei_push_tokens WHERE user_id=$1",[req.user.id]); res.json({firebaseReady,huaweiReady,devices:r.rows[0].devices,huaweiDevices:h.rows[0].devices}); }
   catch(error) { res.status(500).json({error:"تعذر قراءة حالة الإشعارات"}); }
 });
 
