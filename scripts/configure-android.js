@@ -41,6 +41,12 @@ if (missingPermissions.length || missingFeatures.length) {
 if (!/android:hardwareAccelerated=/.test(xml)) {
   xml = xml.replace(/<application\b/, '<application android:hardwareAccelerated="true"');
 }
+xml = xml.replace(/<activity\b([^>]*android:name="[^"]*MainActivity"[^>]*)>/, (match, attrs) => {
+  let next = attrs;
+  if (!/android:supportsPictureInPicture=/.test(next)) next += ' android:supportsPictureInPicture="true"';
+  if (!/android:resizeableActivity=/.test(next)) next += ' android:resizeableActivity="true"';
+  return '<activity' + next + '>';
+});
 
 const serviceDeclaration = '    <service android:name=".WasoolCallForegroundService" android:enabled="true" android:exported="false" android:foregroundServiceType="microphone|camera|mediaPlayback" />';
 if (!xml.includes('android:name=".WasoolCallForegroundService"')) {
@@ -66,6 +72,8 @@ import android.os.PowerManager;
 import android.os.Handler;
 import android.os.Looper;
 public class WasoolCallForegroundService extends Service {
+  private static volatile boolean videoCallActive = false;
+  public static boolean isVideoCallActive() { return videoCallActive; }
   private static final String CHANNEL_ID = "wasool_active_call";
   private static final int NOTIFICATION_ID = 4701;
   private PowerManager.WakeLock wakeLock;
@@ -111,6 +119,7 @@ public class WasoolCallForegroundService extends Service {
     String callType = intent == null ? "audio" : intent.getStringExtra("callType");
     String peerName = intent == null ? "مكالمة وصل" : intent.getStringExtra("peerName");
     boolean incoming = "incoming".equals(callType);
+    videoCallActive = !incoming && "video".equals(callType);
     Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
     PendingIntent contentIntent = launch == null ? null : PendingIntent.getActivity(this, NOTIFICATION_ID, launch,
       PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
@@ -129,7 +138,7 @@ public class WasoolCallForegroundService extends Service {
     if (incoming) startIncomingRingtone(); else stopIncomingRingtone();
     return START_STICKY;
   }
-  @Override public void onDestroy() { stopIncomingRingtone(); if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); super.onDestroy(); }
+  @Override public void onDestroy() { videoCallActive = false; stopIncomingRingtone(); if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); super.onDestroy(); }
   @Override public IBinder onBind(Intent intent) { return null; }
 }
 `;
@@ -170,6 +179,26 @@ if (!activity.includes("WasoolCallServicePlugin.class")) {
   @Override public void onCreate(android.os.Bundle savedInstanceState) {
     registerPlugin(WasoolCallServicePlugin.class);
     super.onCreate(savedInstanceState);
+  }
+  private void updateWasoolPictureInPictureParams() {
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && WasoolCallForegroundService.isVideoCallActive()) {
+      android.app.PictureInPictureParams.Builder params = new android.app.PictureInPictureParams.Builder()
+        .setAspectRatio(new android.util.Rational(16, 9));
+      if (android.os.Build.VERSION.SDK_INT >= 31) params.setAutoEnterEnabled(true);
+      setPictureInPictureParams(params.build());
+    }
+  }
+  @Override protected void onResume() {
+    super.onResume();
+    updateWasoolPictureInPictureParams();
+  }
+  @Override public void onUserLeaveHint() {
+    super.onUserLeaveHint();
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && WasoolCallForegroundService.isVideoCallActive()) {
+      updateWasoolPictureInPictureParams();
+      enterPictureInPictureMode(new android.app.PictureInPictureParams.Builder()
+        .setAspectRatio(new android.util.Rational(16, 9)).build());
+    }
   }
 `);
 }
