@@ -133,7 +133,14 @@ public class WasoolCallForegroundService extends Service {
     if (Build.VERSION.SDK_INT >= 29) {
       int foregroundTypes = incoming ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
       if ("video".equals(callType) && Build.VERSION.SDK_INT >= 30) foregroundTypes |= ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
-      startForeground(NOTIFICATION_ID, notification, foregroundTypes);
+      try {
+        startForeground(NOTIFICATION_ID, notification, foregroundTypes);
+      } catch (SecurityException | IllegalArgumentException error) {
+        // Do not let a restricted microphone/camera foreground-service type crash the whole app.
+        // This service only maintains the call notification and wake lock; WebRTC owns media capture.
+        android.util.Log.w("WasoolCallService", "Falling back to media-playback foreground type", error);
+        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+      }
     } else startForeground(NOTIFICATION_ID, notification);
     if (incoming) startIncomingRingtone(); else stopIncomingRingtone();
     return START_STICKY;
