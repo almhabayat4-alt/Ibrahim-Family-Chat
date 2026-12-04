@@ -72,14 +72,9 @@ fs.writeFileSync(pluginFile, pluginSource);
 const rootGradle = path.join(androidDir, "build.gradle");
 if (fs.existsSync(rootGradle)) {
   let root = fs.readFileSync(rootGradle, "utf8");
-  if (!root.includes("com.huawei.agconnect")) {
-    if (/plugins\s*\{/.test(root)) {
-      root = root.replace(/plugins\s*\{/, m => m + "\n    id 'com.huawei.agconnect' version '1.6.0.300' apply false");
-    } else if (/dependencies\s*\{/.test(root)) {
-      root = root.replace(/dependencies\s*\{/, m => m + "\n        classpath 'com.huawei.agconnect:agcp:1.6.0.300'");
-    } else {
-      root = "buildscript { dependencies { classpath 'com.huawei.agconnect:agcp:1.6.0.300' } }\n" + root;
-    }
+  if (!root.includes("com.huawei.agconnect:agcp")) {
+    const buildscript = "buildscript {\\n    repositories { maven { url 'https://developer.huawei.com/repo/' } }\\n    dependencies { classpath 'com.huawei.agconnect:agcp:1.6.0.300' }\\n}\\n";
+    root = buildscript + root;
   }
   if (!root.includes("developer.huawei.com/repo")) root = root.replace(/repositories\s*\{/g, m => m + "\n        maven { url 'https://developer.huawei.com/repo/' }");
   fs.writeFileSync(rootGradle, root);
