@@ -188,7 +188,7 @@ if (!activity.includes("WasoolCallServicePlugin.class")) {
       setPictureInPictureParams(params.build());
     }
   }
-  @Override protected void onResume() {
+  @Override public void onResume() {
     super.onResume();
     updateWasoolPictureInPictureParams();
   }
