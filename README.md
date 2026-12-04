@@ -61,8 +61,10 @@ LIVEKIT_API_KEY=
 LIVEKIT_API_SECRET=
 LIVEKIT_URL=
 FIREBASE_SERVICE_ACCOUNT_JSON=
+HUAWEI_APP_ID=
+HUAWEI_APP_SECRET=
 
-يجب وضع القيم الحقيقية في إعدادات البيئة، وعدم نشر مفاتيح الاتصال أو الأسرار في ملفات الواجهة أو المستودع العام. لإشعارات Android عبر Firebase Cloud Messaging، أضف متغير FIREBASE_SERVICE_ACCOUNT_JSON في إعدادات خدمة Render، وضع فيه محتوى ملف حساب الخدمة JSON من Firebase (Project settings ← Service accounts ← Generate new private key). لا ترفع ملف حساب الخدمة إلى GitHub ولا ترسله في المحادثات.
+يجب وضع القيم الحقيقية في إعدادات البيئة، وعدم نشر مفاتيح الاتصال أو الأسرار في ملفات الواجهة أو المستودع العام. لإشعارات Android عبر Firebase Cloud Messaging، أضف متغير FIREBASE_SERVICE_ACCOUNT_JSON في إعدادات خدمة Render، وضع فيه محتوى ملف حساب الخدمة JSON من Firebase (Project settings ← Service accounts ← Generate new private key). لا ترفع ملف حساب الخدمة إلى GitHub ولا ترسله في المحادثات. لدعم أجهزة Huawei، أضف HUAWEI_APP_ID وHUAWEI_APP_SECRET في Render فقط، وجهّز ملف agconnect-services.json وفق docs/HUAWEI-PUSH-SETUP.md.
 
 🌐 النشر
 
