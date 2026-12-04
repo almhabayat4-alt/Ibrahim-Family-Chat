@@ -2143,6 +2143,14 @@ app.delete("/api/owner/messages/all", ownerAuthMiddleware, async (req, res) => {
   } catch (err) { console.error("Owner delete all DMs:", err.message); res.status(500).json({ error: "تعذر حذف جميع الرسائل المباشرة" }); }
 });
 
+app.delete("/api/owner/public-messages/all", ownerAuthMiddleware, async (req, res) => {
+  try {
+    const result = await pool.query("DELETE FROM messages WHERE receiver_id IS NULL AND room = 'family-general'");
+    io.to("family:general").emit("family:history-cleared-by-owner", { deletedCount: result.rowCount });
+    res.json({ success: true, deletedCount: result.rowCount });
+  } catch (err) { console.error("Owner delete public messages:", err.message); res.status(500).json({ error: "تعذر حذف الدردشات العامة" }); }
+});
+
 async function updateOwnerModeration(req, res, field, value) {
   try {
     const userId = String(req.params.userId || "");
