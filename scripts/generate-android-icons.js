@@ -43,19 +43,12 @@ function setAttr(tag,name,value){
   const values=path.join(res,"values");
   fs.mkdirSync(values,{recursive:true});
   fs.writeFileSync(path.join(values,"wasool_launcher.xml"),'<resources><color name="wasool_launcher_background">#061329</color></resources>');
-  const strings=path.join(values,"strings.xml");
-  let stringsXml=fs.existsSync(strings)?fs.readFileSync(strings,"utf8"):"<resources>\\n</resources>\\n";
-  if(/<string\\s+name=["']app_name["']/.test(stringsXml)){
-    stringsXml=stringsXml.replace(/<string\\s+name=["']app_name["'][^>]*>[\\s\\S]*?<\\/string>/,'<string name="app_name">وصل للاتصالات</string>');
-  } else {
-    stringsXml=stringsXml.replace("</resources>",'  <string name="app_name">وصل للاتصالات</string>\\n</resources>');
-  }
-  fs.writeFileSync(strings,stringsXml);
+  fs.writeFileSync(path.join(values,"wasool_launcher_strings.xml"), "<resources><string name=\"wasool_app_name\">وصل للاتصالات</string></resources>");
   const manifest=path.join(root,"android/app/src/main/AndroidManifest.xml");
   let manifestXml=fs.readFileSync(manifest,"utf8");
-  const appTag=manifestXml.match(/<application\\b[^>]*>/);
+  const appTag=manifestXml.match(/<application\b[^>]*>/);
   if(!appTag) throw new Error("Android application tag not found");
-  let next=setAttr(appTag[0],"android:label","@string/app_name");
+  let next=setAttr(appTag[0],"android:label","@string/wasool_app_name");
   next=setAttr(next,"android:icon","@mipmap/"+iconName);
   next=setAttr(next,"android:roundIcon","@mipmap/"+iconName+"_round");
   manifestXml=manifestXml.replace(appTag[0],next);
