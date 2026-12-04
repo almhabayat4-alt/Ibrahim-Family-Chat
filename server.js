@@ -163,6 +163,7 @@ function publicMessage(row) {
     mediaType: row.media_type || null,
     deliveredAt: row.delivered_at || null,
     readAt: row.read_at || null,
+    deletedForEveryone: Boolean(row.deleted_for_everyone),
     createdAt: row.created_at,
   };
 }
@@ -333,7 +334,9 @@ async function initDatabase() {
       ADD COLUMN IF NOT EXISTS media_public_id TEXT,
       ADD COLUMN IF NOT EXISTS media_type VARCHAR(20),
       ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ;
+      ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS hidden_for UUID[] NOT NULL DEFAULT '{}',
+      ADD COLUMN IF NOT EXISTS deleted_for_everyone BOOLEAN NOT NULL DEFAULT FALSE;
 
     DO $body$
     DECLARE
@@ -1291,6 +1294,53 @@ app.delete("/api/friends/:userId", authMiddleware, async (req, res) => {
   }
 });
 
+// Permanently remove the complete private conversation for both members.
+app.delete("/api/messages/:userId/history", authMiddleware, async (req, res) => {
+  try {
+    const otherId = String(req.params.userId || "");
+    if (!isUuid(otherId) || otherId === String(req.user.id)) return res.status(400).json({ error: "مستخدم غير صالح" });
+    const result = await pool.query(
+      `DELETE FROM messages
+       WHERE (sender_id = $1 AND receiver_id = $2)
+          OR (sender_id = $2 AND receiver_id = $1)`,
+      [req.user.id, otherId]
+    );
+    io.to(`user:${req.user.id}`).emit("private:history-cleared", { peerId: otherId });
+    io.to(`user:${otherId}`).emit("private:history-cleared", { peerId: String(req.user.id) });
+    res.json({ success: true, deletedCount: result.rowCount });
+  } catch (err) {
+    console.error("Delete private history:", err.message);
+    res.status(500).json({ error: "تعذر حذف سجل المحادثة بالكامل" });
+  }
+});
+
+// Delete one message for this member, or for both when its sender requests it.
+app.delete("/api/message/:messageId", authMiddleware, async (req, res) => {
+  try {
+    const messageId = String(req.params.messageId || "");
+    const scope = req.body && req.body.scope === "everyone" ? "everyone" : "me";
+    if (!isUuid(messageId)) return res.status(400).json({ error: "رسالة غير صالحة" });
+    const found = await pool.query("SELECT id, sender_id, receiver_id FROM messages WHERE id = $1 LIMIT 1", [messageId]);
+    if (!found.rowCount) return res.status(404).json({ error: "الرسالة غير موجودة" });
+    const row = found.rows[0];
+    if (String(row.sender_id) !== String(req.user.id) && String(row.receiver_id) !== String(req.user.id)) return res.status(403).json({ error: "لا تملك صلاحية حذف هذه الرسالة" });
+    if (scope === "everyone") {
+      if (String(row.sender_id) !== String(req.user.id)) return res.status(403).json({ error: "حذف الرسالة لدى الجميع متاح لمرسلها فقط" });
+      await pool.query("UPDATE messages SET message = NULL, media_url = NULL, media_public_id = NULL, media_type = NULL, deleted_for_everyone = TRUE WHERE id = $1", [messageId]);
+      const event = { messageId, peerId: String(row.receiver_id), deletedForEveryone: true };
+      io.to(`user:${row.sender_id}`).emit("private:message-deleted", event);
+      io.to(`user:${row.receiver_id}`).emit("private:message-deleted", { ...event, peerId: String(row.sender_id) });
+    } else {
+      await pool.query("UPDATE messages SET hidden_for = CASE WHEN $2 = ANY(COALESCE(hidden_for, '{}'::uuid[])) THEN COALESCE(hidden_for, '{}'::uuid[]) ELSE array_append(COALESCE(hidden_for, '{}'::uuid[]), $2) END WHERE id = $1", [messageId, req.user.id]);
+      io.to(`user:${req.user.id}`).emit("private:message-hidden", { messageId });
+    }
+    res.json({ success: true, scope });
+  } catch (err) {
+    console.error("Delete private message:", err.message);
+    res.status(500).json({ error: "تعذر حذف الرسالة" });
+  }
+});
+
 // ============================================================
 // BLOCK / UNBLOCK
 // ============================================================
@@ -1389,6 +1439,7 @@ app.get("/api/room-messages", authMiddleware, async (req, res) => {
          m.media_type,
          m.delivered_at,
          m.read_at,
+         m.deleted_for_everyone,
          m.created_at
        FROM messages m
        JOIN users u ON u.id = m.sender_id
@@ -1417,6 +1468,7 @@ app.get("/api/room-messages/media", authMiddleware, async (req, res) => {
        WHERE m.receiver_id IS NULL
          AND (m.room = 'family-general' OR m.room IS NULL)
          AND m.media_url IS NOT NULL
+         AND NOT ($1 = ANY(COALESCE(m.hidden_for, '{}'::uuid[])))
        ORDER BY m.created_at DESC
        LIMIT $1`,
       [limit]
@@ -1466,9 +1518,10 @@ app.get("/api/messages/:userId", authMiddleware, async (req, res) => {
        FROM messages m
        JOIN users su ON su.id = m.sender_id
        WHERE
-         (m.sender_id = $1 AND m.receiver_id = $2)
+         ((m.sender_id = $1 AND m.receiver_id = $2)
          OR
-         (m.sender_id = $2 AND m.receiver_id = $1)
+         (m.sender_id = $2 AND m.receiver_id = $1))
+         AND NOT ($1 = ANY(COALESCE(m.hidden_for, '{}'::uuid[])))
        ORDER BY m.created_at ASC
        LIMIT 200`,
       [req.user.id, otherId]
