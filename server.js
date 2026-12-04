@@ -798,6 +798,7 @@ io.on("connection", (socket) => {
       if (!isUuid(peerId) || !(await areFriends(userId, peerId))) return;
       const result = await pool.query(`UPDATE messages SET delivered_at = COALESCE(delivered_at, NOW()), read_at = COALESCE(read_at, NOW()) WHERE sender_id = $1 AND receiver_id = $2 AND read_at IS NULL RETURNING id`, [peerId, userId]);
       await pool.query("UPDATE app_notifications SET read_at = COALESCE(read_at, NOW()) WHERE user_id=$1 AND sender_id=$2 AND kind='message' AND read_at IS NULL", [userId, peerId]);
+      io.to(`user:${userId}`).emit("notifications:refresh");
       if (result.rowCount) io.to(`user:${peerId}`).emit("private:receipt", { messageIds: result.rows.map(row => row.id), status: "read" });
     } catch (error) { console.warn("Message read receipt:", error.message); }
   });
@@ -1766,7 +1767,8 @@ app.get("/api/notifications", authMiddleware, async (req, res) => {
        ORDER BY n.created_at DESC LIMIT 100`,
       [req.user.id]
     );
-    const unread = result.rows.reduce((count, item) => count + (item.read_at ? 0 : 1), 0);
+    const countResult = await pool.query("SELECT COUNT(*)::int AS unread FROM app_notifications WHERE user_id=$1 AND read_at IS NULL", [req.user.id]);
+    const unread = Number(countResult.rows[0]?.unread || 0);
     res.json({ items: result.rows, unread });
   } catch (err) { console.error("Notifications:", err.message); res.status(500).json({ error: "تعذر تحميل الإشعارات" }); }
 });
