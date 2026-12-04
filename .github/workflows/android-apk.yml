@@ -2,7 +2,7 @@ name: Build and publish Ibrahim Plus Android APK
 
 on:
   push:
-    branches: [main, wasool-communications-redesign]
+    branches: [main, wasool-communications-redesign, huawei-push-integration]
     paths:
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
@@ -46,6 +46,18 @@ jobs:
 
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Add optional Huawei AppGallery configuration
+        run: |
+          if [ -s huawei/agconnect-services.json ]; then
+            cp huawei/agconnect-services.json android/app/agconnect-services.json
+            echo "Huawei AppGallery configuration supplied."
+          else
+            echo "::warning::Huawei config is not supplied yet; Firebase build continues, Huawei registration remains inactive."
+          fi
+
+      - name: Prepare Huawei Push Kit native bridge
+        run: node scripts/prepare-huawei-android.js
 
       - name: Add Firebase Android configuration
         run: |
