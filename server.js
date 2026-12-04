@@ -480,26 +480,30 @@ function markOffline(userId, socketId) {
 async function sendNativePush(userId, payload) {
   let sent = 0, failed = 0;
   if (firebaseReady) {
-    const result = await pool.query("SELECT id, token FROM native_push_tokens WHERE user_id=$1", [userId]);
-    if (result.rowCount) {
-      const response = await admin.messaging().sendEachForMulticast({
-        tokens: result.rows.map(row => row.token),
-        notification: { title: payload.title || "وصل للاتصالات", body: payload.body || "لديك إشعار جديد" },
-        data: Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? "")])),
-        android: { priority: "high", notification: { channelId: payload.kind === "call" ? "wasool_calls" : "wasool_messages", sound: "default" } }
-      });
-      const invalid=[];
-      response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(result.rows[index].id); });
-      if(invalid.length) await pool.query("DELETE FROM native_push_tokens WHERE id=ANY($1::uuid[])",[invalid]);
-      sent += response.successCount; failed += response.failureCount;
-    }
+    try {
+      const result = await pool.query("SELECT id, token FROM native_push_tokens WHERE user_id=$1", [userId]);
+      if (result.rowCount) {
+        const response = await admin.messaging().sendEachForMulticast({
+          tokens: result.rows.map(row => row.token),
+          notification: { title: payload.title || "وصل للاتصالات", body: payload.body || "لديك إشعار جديد" },
+          data: Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? "")])),
+          android: { priority: "high", notification: { channelId: payload.kind === "call" ? "wasool_calls" : "wasool_messages", sound: "default" } }
+        });
+        const invalid=[];
+        response.responses.forEach((item,index)=>{ if(!item.success && ["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)) invalid.push(result.rows[index].id); });
+        if(invalid.length) await pool.query("DELETE FROM native_push_tokens WHERE id=ANY($1::uuid[])",[invalid]);
+        sent += response.successCount; failed += response.failureCount;
+      }
+    } catch(error) { console.warn("Firebase native push:", error.message); failed++; }
   }
   if (huaweiReady) {
-    const result = await pool.query("SELECT id, token FROM huawei_push_tokens WHERE user_id=$1", [userId]);
-    if (result.rowCount) {
-      const hms = await sendHuaweiPushTokens(result.rows.map(row => row.token), payload);
-      sent += hms.sent; failed += hms.failed;
-    }
+    try {
+      const result = await pool.query("SELECT id, token FROM huawei_push_tokens WHERE user_id=$1", [userId]);
+      if (result.rowCount) {
+        const hms = await sendHuaweiPushTokens(result.rows.map(row => row.token), payload);
+        sent += hms.sent; failed += hms.failed;
+      }
+    } catch(error) { console.warn("Huawei native push:", error.message); failed++; }
   }
   return { sent, failed };
 }
