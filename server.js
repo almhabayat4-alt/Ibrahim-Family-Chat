@@ -407,6 +407,20 @@ async function initDatabase() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    CREATE TABLE IF NOT EXISTS app_notifications (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      kind VARCHAR(30) NOT NULL DEFAULT 'message',
+      title VARCHAR(160) NOT NULL,
+      body TEXT NOT NULL DEFAULT '',
+      sender_id UUID REFERENCES users(id) ON DELETE SET NULL,
+      message_id UUID REFERENCES messages(id) ON DELETE CASCADE,
+      read_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS app_notifications_user_created_idx ON app_notifications(user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS app_notifications_unread_idx ON app_notifications(user_id, read_at) WHERE read_at IS NULL;
+
     CREATE TABLE IF NOT EXISTS pending_calls (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       caller_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -721,6 +735,15 @@ io.on("connection", (socket) => {
 
       const row = result.rows[0];
 
+      const notificationBody = message
+        ? message.slice(0, 180)
+        : (mediaType && String(mediaType).startsWith("video") ? "أرسل لك مقطع فيديو" : "أرسل لك صورة أو مرفق");
+      await pool.query(
+        `INSERT INTO app_notifications(user_id, kind, title, body, sender_id, message_id)
+         VALUES($1, 'message', $2, $3, $4, $5)`,
+        [receiverId, "رسالة جديدة من " + user.username, notificationBody, userId, row.id]
+      );
+
       const outgoing = {
         id: row.id,
         senderId: userId,
@@ -774,6 +797,7 @@ io.on("connection", (socket) => {
       const peerId = String(payload.peerId || "");
       if (!isUuid(peerId) || !(await areFriends(userId, peerId))) return;
       const result = await pool.query(`UPDATE messages SET delivered_at = COALESCE(delivered_at, NOW()), read_at = COALESCE(read_at, NOW()) WHERE sender_id = $1 AND receiver_id = $2 AND read_at IS NULL RETURNING id`, [peerId, userId]);
+      await pool.query("UPDATE app_notifications SET read_at = COALESCE(read_at, NOW()) WHERE user_id=$1 AND sender_id=$2 AND kind='message' AND read_at IS NULL", [userId, peerId]);
       if (result.rowCount) io.to(`user:${peerId}`).emit("private:receipt", { messageIds: result.rows.map(row => row.id), status: "read" });
     } catch (error) { console.warn("Message read receipt:", error.message); }
   });
@@ -1731,6 +1755,38 @@ app.post("/api/push/subscribe", authMiddleware, async (req, res) => {
   }
 });
 
+app.get("/api/notifications", authMiddleware, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT n.id, n.kind, n.title, n.body, n.sender_id, n.message_id, n.read_at, n.created_at,
+              u.username AS sender_name
+       FROM app_notifications n
+       LEFT JOIN users u ON u.id=n.sender_id
+       WHERE n.user_id=$1
+       ORDER BY n.created_at DESC LIMIT 100`,
+      [req.user.id]
+    );
+    const unread = result.rows.reduce((count, item) => count + (item.read_at ? 0 : 1), 0);
+    res.json({ items: result.rows, unread });
+  } catch (err) { console.error("Notifications:", err.message); res.status(500).json({ error: "تعذر تحميل الإشعارات" }); }
+});
+
+app.patch("/api/notifications/:id/read", authMiddleware, async (req, res) => {
+  try {
+    const id = String(req.params.id || "");
+    if (!isUuid(id)) return res.status(400).json({ error: "إشعار غير صالح" });
+    await pool.query("UPDATE app_notifications SET read_at=COALESCE(read_at,NOW()) WHERE id=$1 AND user_id=$2", [id, req.user.id]);
+    res.json({ success: true });
+  } catch (err) { console.error("Read notification:", err.message); res.status(500).json({ error: "تعذر تحديث الإشعار" }); }
+});
+
+app.patch("/api/notifications/read-all", authMiddleware, async (req, res) => {
+  try {
+    const result = await pool.query("UPDATE app_notifications SET read_at=NOW() WHERE user_id=$1 AND read_at IS NULL", [req.user.id]);
+    res.json({ success: true, updatedCount: result.rowCount });
+  } catch (err) { console.error("Read all notifications:", err.message); res.status(500).json({ error: "تعذر تحديث الإشعارات" }); }
+});
+
 app.post("/api/push/native-token", authMiddleware, async (req, res) => {
   try {
     const token=String(req.body.token || "").trim();
@@ -1983,6 +2039,10 @@ app.post("/api/owner/notifications", ownerAuthMiddleware, async (req, res) => {
     const payload = JSON.stringify({ kind: "owner_announcement", title, body, sender: "الملك إبراهيم بلس" });
 
     for (const user of users.rows) {
+      await pool.query(
+        "INSERT INTO app_notifications(user_id, kind, title, body) VALUES($1, 'owner', $2, $3)",
+        [user.id, title, body]
+      );
       const subscriptions = await pool.query("SELECT id, subscription FROM push_subscriptions WHERE user_id=$1", [user.id]);
       const nativeTokens = await pool.query("SELECT id FROM native_push_tokens WHERE user_id=$1", [user.id]);
       if (!subscriptions.rowCount && !nativeTokens.rowCount) noDevices++;
