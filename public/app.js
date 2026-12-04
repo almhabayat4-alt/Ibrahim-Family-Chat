@@ -440,15 +440,44 @@ $("headerProfileButton").onclick=()=>showView("profile");
 function updateAuthMode(){const registering=authMode==="register";$("authIntro").textContent=registering?"أنشئ حسابك باسم مستخدم وكلمة مرور ثابتة":"سجّل الدخول باسم المستخدم وكلمة المرور";$("authSubmit").textContent=registering?"إنشاء الحساب":"تسجيل الدخول";$("authModeToggle").textContent=registering?"لديك حساب؟ سجّل الدخول":"عضو جديد؟ قم بإنشاء حساب";$("password").autocomplete=registering?"new-password":"current-password";}
 $("authModeToggle").addEventListener("click",()=>{authMode=authMode==="login"?"register":"login";updateAuthMode();});
 $("authForm").addEventListener("submit",async e=>{e.preventDefault();const username=$("username").value.trim(),password=$("password").value;try{const endpoint=authMode==="register"?"/api/register":"/api/login";const d=await api(endpoint,{method:"POST",body:JSON.stringify({username,password})});state.token=d.token;localStorage.setItem("ipf_token",state.token);await startApp();}catch(err){toast(err.message);}});
- async function startApp(){const auth=$("auth"),app=$("app");let startupStep="التحقق من جلسة الدخول";auth.classList.add("hidden");app.classList.add("hidden");try{let lastError;for(let attempt=0;attempt<3;attempt++){try{state.me=await api("/api/me");await loadTonePreferences();lastError=null;break;}catch(error){lastError=error;if(error.status===401)throw error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)));}}if(lastError)throw lastError;if(!state.me||!state.me.username)throw new Error("الخادم لم يُرجع بيانات الحساب بشكل صحيح؛ حاول تحديث التطبيق");if(window.WasoolOneSignal){try{await window.WasoolOneSignal.login(state.me.id);}catch(oneSignalError){console.warn("OneSignal account linking:",oneSignalError);}}startupStep="تجهيز الواجهة";$("myName").textContent=state.me.username;renderHeaderAvatar();app.classList.remove("hidden");auth.classList.add("hidden");startupStep="توصيل المحادثات";connectSocket();registerCallServiceWorker();showView("home");await loadFriends();await loadNotificationInbox(false);if(window.__pendingNativeMessage&&window.openWasoolPrivateChat){const pending=window.__pendingNativeMessage;window.__pendingNativeMessage=null;if(pending.senderId){await window.openWasoolPrivateChat(pending.senderId);}}startupStep="فحص المكالمات الواردة";await loadPendingCalls();if(window.syncNativePushToken){try{await window.syncNativePushToken();}catch(pushError){console.warn("Native push registration:",pushError.message);}}setTimeout(showNotificationPermissionNudge,700);}catch(e){console.error("App startup failed at "+startupStep,e);if(e.status===401){localStorage.removeItem("ipf_token");state.token="";if(state.socket){state.socket.disconnect();state.socket=null;}app.classList.add("hidden");auth.classList.remove("hidden");authMode="login";updateAuthMode();toast("انتهت صلاحية جلسة الدخول؛ سجّل الدخول مرة أخرى");return;}if(state.me&&state.me.username){app.classList.remove("hidden");auth.classList.add("hidden");toast("تم فتح حسابك، لكن تعذر "+startupStep+". تحقق من الاتصال ثم أعد المحاولة.");}else{app.classList.add("hidden");auth.classList.remove("hidden");authMode="login";updateAuthMode();const message="تعذر تشغيل التطبيق أثناء "+startupStep+": "+(e&&e.message?e.message:"خطأ اتصال")+". حسابك محفوظ؛ تحقق من الإنترنت ثم أعد المحاولة.";console.error(message);toast(message);}}}
+ async function startApp(){const auth=$("auth"),app=$("app");let startupStep="التحقق من جلسة الدخول";auth.classList.add("hidden");app.classList.add("hidden");try{let lastError;for(let attempt=0;attempt<3;attempt++){try{state.me=await api("/api/me");await loadTonePreferences();lastError=null;break;}catch(error){lastError=error;if(error.status===401)throw error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)));}}if(lastError)throw lastError;if(!state.me||!state.me.username)throw new Error("الخادم لم يُرجع بيانات الحساب بشكل صحيح؛ حاول تحديث التطبيق");if(window.WasoolOneSignal){try{await window.WasoolOneSignal.login(state.me.id);}catch(oneSignalError){console.warn("OneSignal account linking:",oneSignalError);}}startupStep="تجهيز الواجهة";$("myName").textContent=state.me.username;renderHeaderAvatar();app.classList.remove("hidden");auth.classList.add("hidden");startupStep="توصيل المحادثات";connectSocket();registerCallServiceWorker();showView("home");await loadFriends();await loadNotificationInbox(false);if(window.__pendingNativeMessage&&window.openWasoolPrivateChat){const pending=window.__pendingNativeMessage;window.__pendingNativeMessage=null;if(pending.senderId){await window.openWasoolPrivateChat(pending.senderId);}}startupStep="فحص المكالمات الواردة";await loadPendingCalls();setTimeout(showNotificationPermissionNudge,700);}catch(e){console.error("App startup failed at "+startupStep,e);if(e.status===401){localStorage.removeItem("ipf_token");state.token="";if(state.socket){state.socket.disconnect();state.socket=null;}app.classList.add("hidden");auth.classList.remove("hidden");authMode="login";updateAuthMode();toast("انتهت صلاحية جلسة الدخول؛ سجّل الدخول مرة أخرى");return;}if(state.me&&state.me.username){app.classList.remove("hidden");auth.classList.add("hidden");toast("تم فتح حسابك، لكن تعذر "+startupStep+". تحقق من الاتصال ثم أعد المحاولة.");}else{app.classList.add("hidden");auth.classList.remove("hidden");authMode="login";updateAuthMode();const message="تعذر تشغيل التطبيق أثناء "+startupStep+": "+(e&&e.message?e.message:"خطأ اتصال")+". حسابك محفوظ؛ تحقق من الإنترنت ثم أعد المحاولة.";console.error(message);toast(message);}}}
 async function showNotificationPermissionNudge(){
   const nativeAndroid=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&window.Capacitor.getPlatform()==="android");
   if(nativeAndroid){
-    if(window.WasoolOneSignal&&typeof window.WasoolOneSignal.requestPermission==="function"){
-      try{
-        const result=await window.WasoolOneSignal.requestPermission();
-        if(!result||!result.granted)toast("فعّل إشعارات وصل من إعدادات الجهاز لتصلك الرسائل والمكالمات");
-      }catch(error){console.warn("Android notification permission:",error);toast("تعذر طلب إذن الإشعارات؛ يمكنك تفعيله من إعدادات التطبيق");}
+    const banner=$("pushPermissionNudge"),copy=$("pushPermissionNudgeText"),enable=$("pushNudgeEnable"),later=$("pushNudgeLater");
+    if(!banner||!enable||!later)return;
+    if(localStorage.getItem("ipf_native_push_token")){banner.hidden=true;return;}
+    if(window.__wasoolPushNudgeDismissed){banner.hidden=true;return;}
+    const match=(navigator.userAgent||"").match(/Android\s([0-9.]+)/i);
+    const version=match?parseFloat(match[1]):0;
+    if(copy){
+      copy.textContent=version>0&&version<13
+        ?"فعّل تنبيهات وصل لتصلك الرسائل والمكالمات. في Android 10 إلى 12 لا تظهر نافذة إذن مستقلة؛ اضغط تفعيل لتسجيل جهازك، وإذا كانت إشعارات التطبيق معطّلة من إعدادات الهاتف فعّلها يدوياً."
+        :"فعّل تنبيهات وصل لتصلك الرسائل والمكالمات حتى عندما يكون التطبيق مغلقاً. عند الضغط سيطلب Android الإذن الرسمي إذا لم يكن ممنوحاً.";
+    }
+    banner.hidden=false;
+    if(!enable.dataset.bound){
+      enable.dataset.bound="1";
+      enable.addEventListener("click",async()=>{
+        if(enable.disabled)return;
+        enable.disabled=true;enable.textContent="جارٍ تفعيل الإشعارات…";
+        try{
+          if(window.WasoolOneSignal&&typeof window.WasoolOneSignal.requestPermission==="function"&&version>=13){
+            try{await window.WasoolOneSignal.requestPermission();}catch(error){console.warn("OneSignal permission:",error);}
+          }
+          if(typeof window.syncNativePushToken!=="function")throw new Error("إضافة إشعارات Android غير متاحة في هذه النسخة. حدّث التطبيق إلى أحدث إصدار.");
+          const result=await window.syncNativePushToken();
+          if(!result||!result.success)throw new Error(result&&result.error||"تعذر تسجيل هذا الجهاز للإشعارات");
+          banner.hidden=true;
+          window.__wasoolPushNudgeDismissed=true;
+          toast("تم تفعيل إشعارات وصل على هذا الجهاز");
+        }catch(error){
+          console.warn("Enable Android notifications:",error);
+          if(copy)copy.textContent=error.message||"تعذر تفعيل الإشعارات. تحقق من إعدادات التطبيق وحاول مجدداً.";
+          enable.textContent="إعادة المحاولة";
+        }finally{enable.disabled=false;if(!banner.hidden&&enable.textContent!=="إعادة المحاولة")enable.textContent="تفعيل الإشعارات الآن";}
+      });
+      later.addEventListener("click",()=>{window.__wasoolPushNudgeDismissed=true;banner.hidden=true;});
     }
     return;
   }
