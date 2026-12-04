@@ -78,6 +78,11 @@ if (fs.existsSync(rootGradle) && hasAgcConfig) {
     const buildscript = "buildscript {\n    repositories { google(); mavenCentral(); maven { url 'https://developer.huawei.com/repo/' } }\n    dependencies { classpath 'com.huawei.agconnect:agcp:1.6.0.300' }\n}\n";
     root = buildscript + root;
   }
+  if (!root.includes("https://developer.huawei.com/repo/")) {
+    root += "\nallprojects { repositories { maven { url 'https://developer.huawei.com/repo/' } } }\n";
+  } else if (!/allprojects\\s*\\{[\\s\\S]*?repositories\\s*\\{[\\s\\S]*?developer\\.huawei\\.com\\/repo/.test(root)) {
+    root += "\nallprojects { repositories { maven { url 'https://developer.huawei.com/repo/' } } }\n";
+  }
   fs.writeFileSync(rootGradle, root);
 }
 const settings = path.join(androidDir, "settings.gradle");
