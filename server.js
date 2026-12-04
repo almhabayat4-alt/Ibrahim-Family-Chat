@@ -1540,8 +1540,8 @@ app.get("/api/messages/:userId", authMiddleware, async (req, res) => {
       return res.status(400).json({ error: "مستخدم غير صالح" });
     }
 
-    if (await isBlocked(req.user.id, otherId)) {
-      return res.status(403).json({ error: "المحادثة محظورة" });
+    if (await isBlocked(req.user.id, otherId) || await isDirectMessageRestricted(req.user.id) || await isDirectMessageRestricted(otherId)) {
+      return res.status(403).json({ error: "المحادثة محظورة أو مقيّدة من الإدارة" });
     }
 
     // History is limited to friends
@@ -1588,8 +1588,8 @@ app.get("/api/messages/:userId/media", authMiddleware, async (req, res) => {
     if (!isUuid(otherId) || otherId === String(req.user.id)) {
       return res.status(400).json({ error: "مستخدم غير صالح" });
     }
-    if (await isBlocked(req.user.id, otherId)) {
-      return res.status(403).json({ error: "المحادثة محظورة" });
+    if (await isBlocked(req.user.id, otherId) || await isDirectMessageRestricted(req.user.id) || await isDirectMessageRestricted(otherId)) {
+      return res.status(403).json({ error: "المحادثة محظورة أو مقيّدة من الإدارة" });
     }
     if (!(await areFriends(req.user.id, otherId))) {
       return res.status(403).json({ error: "الوسائط متاحة للأصدقاء فقط" });
