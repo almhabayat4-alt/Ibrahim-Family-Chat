@@ -798,11 +798,12 @@ io.on("connection", (socket) => {
       const roomName = callRoomName(userId, receiverId);
       const subscriptions = await pool.query("SELECT id, subscription FROM push_subscriptions WHERE user_id = $1",[receiverId]);
       const nativeTokens = await pool.query("SELECT id FROM native_push_tokens WHERE user_id=$1",[receiverId]);
+      const huaweiTokens = await pool.query("SELECT id FROM huawei_push_tokens WHERE user_id=$1",[receiverId]);
       const online = isOnline(receiverId);
-      if (!online && !subscriptions.rowCount && !nativeTokens.rowCount) return callback?.({success:false,error:"العضو غير متصل ولم يفعّل إشعارات المكالمات على جهازه"});
+      if (!online && !subscriptions.rowCount && !nativeTokens.rowCount && !huaweiTokens.rowCount) return callback?.({success:false,error:"العضو غير متصل ولم يفعّل إشعارات المكالمات على جهازه"});
       // Push is sent even while Socket.IO still considers the mobile app online.
       let callId=null,pushDelivered=false;
-      if(subscriptions.rowCount || nativeTokens.rowCount){
+      if(subscriptions.rowCount || nativeTokens.rowCount || huaweiTokens.rowCount){
         const pending=await pool.query(`INSERT INTO pending_calls(caller_id,receiver_id,call_type) VALUES ($1,$2,$3) RETURNING id`,[userId,receiverId,callType]);
         callId=pending.rows[0].id;
         const pushPayload=JSON.stringify({title:"مكالمة واردة — وصل للاتصالات",body:user.username+(callType==="video"?" يتصل بك فيديو":" يتصل بك صوتياً"),callId,callerName:user.username,callType});
