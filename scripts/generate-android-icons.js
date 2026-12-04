@@ -20,7 +20,7 @@ async function adaptiveForeground(size,artwork){
     .composite([{input:fitted,gravity:"center"}]).png().toBuffer();
 }
 function setAttr(tag,name,value){
-  const re=new RegExp("\\s"+name+"\\s*=\\s*\\"[^\\"]*\\"");
+  const re=new RegExp("\\s"+name+"\\s*=\\s*"+'"'+'[^"]*'+'"');
   if(re.test(tag)) return tag.replace(re," "+name+"=\\""+value+"\\"");
   return tag.replace(/>$/, " "+name+"=\\""+value+"\\">");
 }
