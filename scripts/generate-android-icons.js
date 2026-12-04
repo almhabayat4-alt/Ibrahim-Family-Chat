@@ -21,8 +21,8 @@ async function adaptiveForeground(size,artwork){
 }
 function setAttr(tag,name,value){
   const re=new RegExp("\\s"+name+"\\s*=\\s*"+'"'+'[^"]*'+'"');
-  if(re.test(tag)) return tag.replace(re," "+name+"=\\""+value+"\\"");
-  return tag.replace(/>$/, " "+name+"=\\""+value+"\\">");
+  if(re.test(tag)) return tag.replace(re, " "+name+"="+String.fromCharCode(34)+value+String.fromCharCode(34));
+  return tag.replace(/>$/, " "+name+"="+String.fromCharCode(34)+value+String.fromCharCode(34)+">");
 }
 (async()=>{
   const response=await fetch(iconUrl);
