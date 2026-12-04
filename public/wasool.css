@@ -187,3 +187,15 @@ button{cursor:pointer}
  .you-hero{grid-template-columns:1fr 102px;height:154px}.you-logo{font-size:44px}
  .hero-features span{font-size:7px}
 }
+
+/* Wasool blue theme and destructive chat actions */
+:root{--w-green:#1769c2;--w-green-dark:#124f98;--w-green-soft:#e8f2ff}
+.chathead,.private-chathead{background:linear-gradient(110deg,#1769c2,#0e4384)!important;border-bottom-color:#2e80d8!important}
+#generalView .chatbox,#privatePanel .private-chatbox{border-color:#cfe0f4!important}
+#friendsList .feature-actions .btn{display:inline-flex!important;align-items:center!important;gap:4px!important;margin:3px 4px!important;padding:5px 8px!important;border-radius:9px!important;font-size:11px!important}
+#friendsList .feature-actions [data-open-chat]{border:1px solid #b9d5f5!important;background:#edf5ff!important;color:#145da8!important}
+.danger-action{border:1px solid #f2b9bd!important;background:#fff0f1!important;color:#c62828!important}
+#friendProfileContent .danger-action{color:#c62828!important}
+.request-count{background:#d71920!important;color:#fff!important;border:2px solid #fff!important;box-shadow:0 1px 5px #0002!important}
+.msg.selected .bubble{outline:2px solid #1769c2!important;outline-offset:2px!important}
+.deleted-message{color:#8a929b;font-style:italic;font-size:13px}
