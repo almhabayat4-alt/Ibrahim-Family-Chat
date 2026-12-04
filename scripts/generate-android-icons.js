@@ -8,7 +8,7 @@ const iconUrl="https://i.ibb.co/fzW3QL0T/image.png";
 const res=path.join(root,"android/app/src/main/res");
 const sizes={mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192};
 const iconName="wasool_launcher";
-async function png(size){
+async function png(size,artwork){
   return sharp(artwork).resize(size,size,{fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).png().toBuffer();
 }
 function setAttr(tag,name,value){
@@ -25,13 +25,13 @@ function setAttr(tag,name,value){
   for(const [density,size] of Object.entries(sizes)){
     const dir=path.join(res,"mipmap-"+density);
     fs.mkdirSync(dir,{recursive:true});
-    const image=await png(size);
+    const image=await png(size,artwork);
     fs.writeFileSync(path.join(dir,iconName+".png"),image);
     fs.writeFileSync(path.join(dir,iconName+"_round.png"),image);
   }
   const drawable=path.join(res,"drawable");
   fs.mkdirSync(drawable,{recursive:true});
-  fs.writeFileSync(path.join(drawable,iconName+"_foreground.png"),await png(432));
+  fs.writeFileSync(path.join(drawable,iconName+"_foreground.png"),await png(432,artwork));
   const values=path.join(res,"values");
   fs.mkdirSync(values,{recursive:true});
   fs.writeFileSync(path.join(values,"wasool_launcher.xml"),'<resources><color name="wasool_launcher_background">#061329</color></resources>');
