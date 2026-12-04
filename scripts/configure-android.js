@@ -18,6 +18,7 @@ const permissions = [
   "android.permission.FOREGROUND_SERVICE",
   "android.permission.FOREGROUND_SERVICE_MICROPHONE",
   "android.permission.FOREGROUND_SERVICE_CAMERA",
+  "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
   "android.permission.BLUETOOTH_CONNECT"
 ];
 const features = [
@@ -41,7 +42,7 @@ if (!/android:hardwareAccelerated=/.test(xml)) {
   xml = xml.replace(/<application\b/, '<application android:hardwareAccelerated="true"');
 }
 
-const serviceDeclaration = '    <service android:name=".WasoolCallForegroundService" android:enabled="true" android:exported="false" android:foregroundServiceType="microphone|camera" />';
+const serviceDeclaration = '    <service android:name=".WasoolCallForegroundService" android:enabled="true" android:exported="false" android:foregroundServiceType="microphone|camera|mediaPlayback" />';
 if (!xml.includes('android:name=".WasoolCallForegroundService"')) {
   xml = xml.replace("</application>", serviceDeclaration + "\n  </application>");
 }
@@ -57,13 +58,39 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.Handler;
+import android.os.Looper;
 public class WasoolCallForegroundService extends Service {
   private static final String CHANNEL_ID = "wasool_active_call";
   private static final int NOTIFICATION_ID = 4701;
   private PowerManager.WakeLock wakeLock;
+  private ToneGenerator ringtone;
+  private final Handler ringtoneHandler = new Handler(Looper.getMainLooper());
+  private Runnable ringtoneLoop;
+  private void startIncomingRingtone() {
+    stopIncomingRingtone();
+    try {
+      ringtone = new ToneGenerator(AudioManager.STREAM_RING, 90);
+      ringtoneLoop = new Runnable() {
+        @Override public void run() {
+          if (ringtone == null) return;
+          ringtone.startTone(ToneGenerator.TONE_SUP_RINGTONE, 2300);
+          ringtoneHandler.postDelayed(this, 3000);
+        }
+      };
+      ringtoneHandler.post(ringtoneLoop);
+    } catch (Exception error) { android.util.Log.e("WasoolCallService", "Incoming ringtone failed", error); }
+  }
+  private void stopIncomingRingtone() {
+    if (ringtoneLoop != null) ringtoneHandler.removeCallbacks(ringtoneLoop);
+    ringtoneLoop = null;
+    if (ringtone != null) { ringtone.stopTone(); ringtone.release(); ringtone = null; }
+  }
   @Override public void onCreate() {
     super.onCreate();
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -83,24 +110,26 @@ public class WasoolCallForegroundService extends Service {
   @Override public int onStartCommand(Intent intent, int flags, int startId) {
     String callType = intent == null ? "audio" : intent.getStringExtra("callType");
     String peerName = intent == null ? "مكالمة وصل" : intent.getStringExtra("peerName");
+    boolean incoming = "incoming".equals(callType);
     Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
     PendingIntent contentIntent = launch == null ? null : PendingIntent.getActivity(this, NOTIFICATION_ID, launch,
       PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
     Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
     builder.setSmallIcon(getApplicationInfo().icon)
       .setContentTitle("وصل للاتصالات")
-      .setContentText("مكالمة " + ("video".equals(callType) ? "مرئية" : "صوتية") + " مستمرة مع " + (peerName == null ? "عضو" : peerName))
+      .setContentText(incoming ? "اتصال وارد من " + (peerName == null ? "عضو" : peerName) : "مكالمة " + ("video".equals(callType) ? "مرئية" : "صوتية") + " مستمرة مع " + (peerName == null ? "عضو" : peerName))
       .setCategory(Notification.CATEGORY_CALL).setVisibility(Notification.VISIBILITY_PUBLIC)
       .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(contentIntent);
     Notification notification = builder.build();
     if (Build.VERSION.SDK_INT >= 29) {
-      int foregroundTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+      int foregroundTypes = incoming ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
       if ("video".equals(callType) && Build.VERSION.SDK_INT >= 30) foregroundTypes |= ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
       startForeground(NOTIFICATION_ID, notification, foregroundTypes);
     } else startForeground(NOTIFICATION_ID, notification);
+    if (incoming) startIncomingRingtone(); else stopIncomingRingtone();
     return START_STICKY;
   }
-  @Override public void onDestroy() { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); super.onDestroy(); }
+  @Override public void onDestroy() { stopIncomingRingtone(); if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); super.onDestroy(); }
   @Override public IBinder onBind(Intent intent) { return null; }
 }
 `;
