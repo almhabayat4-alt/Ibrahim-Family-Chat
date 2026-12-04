@@ -56,9 +56,6 @@ jobs:
             echo "::warning::Huawei config is not supplied yet; Firebase build continues, Huawei registration remains inactive."
           fi
 
-      - name: Prepare Huawei Push Kit native bridge
-        run: node scripts/prepare-huawei-android.js
-
       - name: Add Firebase Android configuration
         run: |
           test -s firebase/google-services.json
@@ -127,6 +124,9 @@ jobs:
           `);
           NODE
 
+
+      - name: Prepare Huawei Push Kit native bridge
+        run: node scripts/prepare-huawei-android.js
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
