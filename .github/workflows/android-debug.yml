@@ -6,6 +6,7 @@ on:
     branches:
       - android-capacitor-fcm
       - wasool-communications-redesign
+      - huawei-push-integration
     paths:
       - "server.js"
       - "package.json"
