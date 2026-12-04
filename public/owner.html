@@ -25,7 +25,7 @@ input{width:100%;border:1px solid #d4dfed;border-radius:11px;padding:13px;margin
 <section id="login" class="panel login"><h2>دخول المالك</h2><p class="muted">هذه لوحة مستقلة، ولا يمكن فتح أدوات الإدارة بحساب عضو عادي.</p>
 <form id="loginForm"><label>اسم المستخدم</label><input id="username" value="إبراهيم بلس" autocomplete="username" required><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required><button class="primary" style="width:100%">دخول آمن</button></form><p id="loginError" class="error"></p></section>
 <section id="dashboard">
-<div class="panel toolbar"><div><h2>إدارة الرسائل المباشرة</h2><span class="muted">اختر عضوًا لمراجعة محادثاته وإدارة صلاحياته</span></div><button id="deleteAll" class="danger">حذف جميع الرسائل المباشرة</button></div>
+<div class="panel toolbar"><div><h2>إدارة الدردشات والرسائل</h2><span class="muted">اختر نوع الدردشة المراد مسحه؛ الحذف نهائي</span></div><div class="actions"><button id="deletePublicAll" class="danger">مسح الدردشات العامة</button><button id="deleteAll" class="danger">مسح الرسائل المباشرة</button></div></div>
 <section class="panel notify-panel">
 <h3>إرسال إشعارات — الملك إبراهيم بلس</h3>
 <p class="muted">أرسل تنبيهًا للأعضاء المسجلين في التطبيق، حتى عند إغلاقه إذا كانت إشعارات أجهزتهم مفعّلة.</p>
@@ -60,6 +60,7 @@ async function moderation(kind,active){if(!selected)return;const verb=kind==="bl
 $("blockBtn").onclick=()=>moderation("block",!selected.direct_message_blocked);
 $("freezeBtn").onclick=()=>moderation("freeze",!selected.direct_message_frozen);
 $("deleteMemberMessages").onclick=async()=>{if(!selected||!confirm("سيتم حذف جميع الرسائل المباشرة التي أرسلها أو استقبلها هذا العضو نهائيًا. متابعة؟"))return;try{const r=await api("/api/owner/conversations/"+selected.id,{method:"DELETE"});alert("تم حذف "+r.deletedCount+" رسالة");await loadMembers();await loadMessages()}catch(e){alert(e.message)}};
+$("deletePublicAll").onclick=async()=>{if(!confirm("سيتم حذف جميع رسائل الدردشة العامة لكل الأعضاء نهائيًا، ولن تتأثر الرسائل المباشرة. متابعة؟"))return;if(!confirm("تأكيد أخير: حذف الدردشات العامة نهائي ولا يمكن التراجع عنه. هل تريد المتابعة؟"))return;try{const r=await api("/api/owner/public-messages/all",{method:"DELETE"});alert("تم حذف "+r.deletedCount+" رسالة عامة");}catch(e){alert(e.message)}};
 $("deleteAll").onclick=async()=>{if(!confirm("تنبيه: سيتم حذف جميع الرسائل المباشرة في التطبيق لكل الأعضاء نهائيًا. هل أنت متأكد؟"))return;if(!confirm("تأكيد أخير: لا يمكن استرجاع الرسائل بعد الحذف. متابعة؟"))return;try{const r=await api("/api/owner/messages/all",{method:"DELETE"});alert("تم حذف "+r.deletedCount+" رسالة مباشرة");if(selected)await loadMessages();await loadMembers()}catch(e){alert(e.message)}};
 
 $("notifyForm").addEventListener("submit",async e=>{
