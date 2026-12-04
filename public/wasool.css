@@ -199,3 +199,18 @@ button{cursor:pointer}
 .request-count{background:#d71920!important;color:#fff!important;border:2px solid #fff!important;box-shadow:0 1px 5px #0002!important}
 .msg.selected .bubble{outline:2px solid #1769c2!important;outline-offset:2px!important}
 .deleted-message{color:#8a929b;font-style:italic;font-size:13px}
+
+/* Consistent blue visual language for profile, private calls and family room */
+.viewhead h2{color:#164f91!important}
+.btn.primary,.primary{background:linear-gradient(135deg,#2584e8,#145bb0)!important;color:#fff!important;box-shadow:0 5px 14px #1769c228!important}
+.family-welcome{border-color:#cfe1f7!important;background:linear-gradient(120deg,#e7f2ff,#fff)!important;color:#174f8c!important}
+.you-hero{background:linear-gradient(125deg,#124f98,#1769c2 60%,#62a7ed)!important;box-shadow:0 15px 34px #124f9824!important}
+.council-title{color:#164f91!important}
+.general-presence,.presence-chip{background:#eaf3ff!important;border-color:#d5e6fb!important;color:#1c5fa8!important}
+.call-overlay{background:linear-gradient(145deg,#0d2f58,#12579e 58%,#0c2443)!important}
+.call-overlay .call-topbar{background:linear-gradient(110deg,#1769c2,#0e4384)!important;border-bottom:1px solid #4b91d8!important}
+.call-overlay .call-control{border:1px solid #75a8df!important;background:#174f8c!important;color:#fff!important}
+.call-overlay .call-end{background:#d52b37!important;border-color:#ef8b92!important}
+#profileView .profile{border-color:#cfe0f4!important;background:linear-gradient(150deg,#fff,#f5f9ff)!important}
+#profileView .profile h3{color:#174f8c!important}
+#profileView .profile .btn.primary{background:linear-gradient(135deg,#2584e8,#145bb0)!important}
