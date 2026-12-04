@@ -4,8 +4,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const sharp=require("sharp");
 const root=path.resolve(__dirname,"..");
-const svg=fs.readFileSync(path.join(root,"public/icon.svg"),"utf8");
-const artwork=Buffer.from(svg);
+const iconUrl="https://i.ibb.co/fzW3QL0T/image.png";
 const res=path.join(root,"android/app/src/main/res");
 const sizes={mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192};
 const iconName="wasool_launcher";
@@ -18,6 +17,11 @@ function setAttr(tag,name,value){
   return tag.replace(/>$/, " "+name+"=\""+value+"\">");
 }
 (async()=>{
+  const response=await fetch(iconUrl);
+  if(!response.ok) throw new Error("Could not download replacement icon: HTTP "+response.status);
+  const artwork=Buffer.from(await response.arrayBuffer());
+  if(artwork.length<1000) throw new Error("Replacement icon download is unexpectedly small");
+  console.log("Using replacement icon from "+iconUrl+" ("+artwork.length+" bytes)");
   for(const [density,size] of Object.entries(sizes)){
     const dir=path.join(res,"mipmap-"+density);
     fs.mkdirSync(dir,{recursive:true});
@@ -53,5 +57,5 @@ function setAttr(tag,name,value){
   const adaptiveXml='<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/wasool_launcher_background"/><foreground android:drawable="@drawable/wasool_launcher_foreground"/></adaptive-icon>';
   fs.writeFileSync(path.join(adaptive,iconName+".xml"),adaptiveXml);
   fs.writeFileSync(path.join(adaptive,iconName+"_round.xml"),adaptiveXml);
-  console.log("Generated unique Wasool launcher icons; AndroidManifest now references @mipmap/"+iconName+".");
+  console.log("Generated custom replacement image as unique Wasool launcher icons; AndroidManifest now references @mipmap/"+iconName+".");
 })().catch(error=>{console.error(error);process.exit(1);});
