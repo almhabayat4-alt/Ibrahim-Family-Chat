@@ -69,14 +69,15 @@ const pluginSource = [
 "}",
 ""].join("\n");
 fs.writeFileSync(pluginFile, pluginSource);
+const agcFile = path.join(androidDir, "app/agconnect-services.json");
+const hasAgcConfig = fs.existsSync(agcFile);
 const rootGradle = path.join(androidDir, "build.gradle");
-if (fs.existsSync(rootGradle)) {
+if (fs.existsSync(rootGradle) && hasAgcConfig) {
   let root = fs.readFileSync(rootGradle, "utf8");
   if (!root.includes("com.huawei.agconnect:agcp")) {
     const buildscript = "buildscript {\n    repositories { maven { url 'https://developer.huawei.com/repo/' } }\n    dependencies { classpath 'com.huawei.agconnect:agcp:1.6.0.300' }\n}\n";
     root = buildscript + root;
   }
-  if (!root.includes("developer.huawei.com/repo")) root = root.replace(/repositories\s*\{/g, m => m + "\n        maven { url 'https://developer.huawei.com/repo/' }");
   fs.writeFileSync(rootGradle, root);
 }
 const settings = path.join(androidDir, "settings.gradle");
@@ -89,7 +90,6 @@ const appGradle = path.join(androidDir, "app/build.gradle");
 if (!fs.existsSync(appGradle)) throw new Error("android/app/build.gradle not found");
 let app = fs.readFileSync(appGradle, "utf8");
 if (!app.includes("com.huawei.hms:push:")) app = app.replace(/dependencies\s*\{/, m => m + "\n    implementation 'com.huawei.hms:push:6.3.0.302'");
-const agcFile = path.join(androidDir, "app/agconnect-services.json");
-if (fs.existsSync(agcFile) && !app.includes("apply plugin: 'com.huawei.agconnect'")) app += "\napply plugin: 'com.huawei.agconnect'\n";
+if (hasAgcConfig && !app.includes("apply plugin: 'com.huawei.agconnect'")) app += "\napply plugin: 'com.huawei.agconnect'\n";
 fs.writeFileSync(appGradle, app);
 console.log("Huawei Push Kit native bridge prepared. AGC config present:", fs.existsSync(agcFile));
