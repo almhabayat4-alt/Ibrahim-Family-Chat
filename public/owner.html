@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123f78"><title>إبراهيم بلس | لوحة المالك</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#15263d;background:#eef3f9;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#eaf2fc,#f7f9fc 55%,#e9f0f9)}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:11px 14px;font-weight:700}
+.top{background:linear-gradient(110deg,#103b70,#1769c2);color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 26px #143f7028}
+.top h1{font-size:20px;margin:0}.top p{margin:5px 0 0;color:#dbeaff;font-size:12px}
+.wrap{max-width:1200px;margin:24px auto;padding:0 14px}
+.panel{background:white;border:1px solid #dce6f2;border-radius:18px;box-shadow:0 12px 32px #173c6810}
+.login{max-width:420px;margin:8vh auto;padding:28px}.login h2{margin-top:0;color:#174f91}
+input{width:100%;border:1px solid #d4dfed;border-radius:11px;padding:13px;margin:7px 0 14px;background:#fbfdff;outline:none}input:focus{border-color:#3989db;box-shadow:0 0 0 3px #3989db18}
+.primary{background:linear-gradient(120deg,#2584e8,#1456a5);color:#fff}.danger{background:#fff0f1;color:#bd202b;border:1px solid #f0c4c7}.warn{background:#fff6e7;color:#9a5b00;border:1px solid #f2ddb5}.muted{color:#6c7b8e;font-size:13px}.error{color:#b4232d;min-height:20px;font-size:13px}
+#dashboard{display:none}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;margin-bottom:16px;flex-wrap:wrap}.toolbar h2{margin:0;color:#174f91;font-size:18px}.layout{display:grid;grid-template-columns:320px 1fr;gap:16px}.members{padding:14px;max-height:75vh;overflow:auto}.members h3,.chat h3{margin:5px 0 14px;color:#174f91}.member{width:100%;text-align:right;background:#f7faff;border:1px solid #e2eaf4;margin:5px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#1c304b}.member.active{background:#e7f2ff;border-color:#7bb4ed}.member small{display:block;color:#6d7d91;font-weight:400;margin-top:5px}.pill{font-size:11px;border-radius:20px;padding:4px 8px;background:#e7eef7;color:#53657c;white-space:nowrap}.pill.red{background:#ffebed;color:#bd202b}.pill.amber{background:#fff3db;color:#945b00}
+.chat{padding:18px;min-height:520px}.chat-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border-bottom:1px solid #e6edf5;padding-bottom:14px}.chat-head h3{margin:0 0 5px}.actions{display:flex;gap:8px;flex-wrap:wrap}.messages{height:48vh;min-height:300px;overflow:auto;padding:14px 4px;display:flex;flex-direction:column;gap:9px}.message{max-width:min(82%,560px);background:#f0f5fb;border:1px solid #e1e9f3;border-radius:14px;padding:10px 12px;align-self:flex-start;overflow-wrap:anywhere}.message.mine{align-self:flex-end;background:#e7f2ff;border-color:#d1e5fb}.message b{display:block;color:#1b5e9e;font-size:12px;margin-bottom:5px}.message time{display:block;color:#8090a2;font-size:10px;margin-top:6px}.empty{color:#8290a1;text-align:center;padding:50px 10px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.members{max-height:280px}.messages{height:42vh}.top{padding:15px}.chat{padding:13px}}
+</style>
+</head>
+<body>
+<header class="top"><div><h1>إبراهيم بلس — لوحة المالك</h1><p>إدارة الأعضاء والرسائل المباشرة</p></div><button id="logout" class="danger" style="display:none">تسجيل الخروج</button></header>
+<main class="wrap">
+<section id="login" class="panel login"><h2>دخول المالك</h2><p class="muted">هذه لوحة مستقلة، ولا يمكن فتح أدوات الإدارة بحساب عضو عادي.</p>
+<form id="loginForm"><label>اسم المستخدم</label><input id="username" value="إبراهيم بلس" autocomplete="username" required><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required><button class="primary" style="width:100%">دخول آمن</button></form><p id="loginError" class="error"></p></section>
+<section id="dashboard">
+<div class="panel toolbar"><div><h2>إدارة الرسائل المباشرة</h2><span class="muted">اختر عضوًا لمراجعة محادثاته وإدارة صلاحياته</span></div><button id="deleteAll" class="danger">حذف جميع الرسائل المباشرة</button></div>
+<div class="layout">
+<aside class="panel members"><h3>الأعضاء</h3><input id="search" placeholder="ابحث بالاسم أو رقم العضوية"><div id="memberList"></div></aside>
+<section class="panel chat"><div class="chat-head"><div><h3 id="selectedName">اختر عضوًا من القائمة</h3><div id="selectedMeta" class="muted">ستظهر هنا حالة العضو ورسائله المباشرة</div></div><div class="actions"><button id="blockBtn" class="danger" disabled>حظر من الرسائل</button><button id="freezeBtn" class="warn" disabled>تجميد الرسائل</button><button id="deleteMemberMessages" class="danger" disabled>حذف رسائل العضو</button></div></div><div id="messages" class="messages"><div class="empty">لم يتم اختيار عضو بعد</div></div></section>
+</div>
+</section>
+</main>
+<script>
+(()=> {
+const $=id=>document.getElementById(id);let token=sessionStorage.getItem("wasool_owner_token")||"";let members=[];let selected=null;
+async function api(path,options={}){const headers={...(options.headers||{}),Authorization:"Bearer "+token};if(options.body)headers["Content-Type"]="application/json";const res=await fetch(path,{...options,headers});let data={};try{data=await res.json()}catch{}if(!res.ok)throw new Error(data.error||"تعذر تنفيذ الطلب");return data}
+function setLoggedIn(on){$("login").style.display=on?"none":"block";$("dashboard").style.display=on?"block":"none";$("logout").style.display=on?"inline-block":"none"}
+function escapeText(v){return String(v??"")}
+function statusText(m){return [m.direct_message_blocked?"محظور":"",m.direct_message_frozen?"مجمّد":""].filter(Boolean).join(" • ")||"نشط"}
+async function login(){ $("loginError").textContent="";try{const r=await fetch("/api/owner/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("username").value,password:$("password").value})});const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر تسجيل الدخول");token=d.token;sessionStorage.setItem("wasool_owner_token",token);$("password").value="";setLoggedIn(true);await loadMembers()}catch(e){$("loginError").textContent=e.message}}
+$("loginForm").addEventListener("submit",e=>{e.preventDefault();login()});
+$("logout").onclick=()=>{token="";sessionStorage.removeItem("wasool_owner_token");selected=null;setLoggedIn(false)};
+async function loadMembers(){members=await api("/api/owner/members?q="+encodeURIComponent($("search").value));renderMembers()}
+function renderMembers(){const list=$("memberList");list.replaceChildren();if(!members.length){list.innerHTML='<div class="empty">لا يوجد أعضاء مطابقون</div>';return}members.forEach(m=>{const b=document.createElement("button");b.className="member"+(selected&&selected.id===m.id?" active":"");const left=document.createElement("span");left.textContent=m.username+" ";const sub=document.createElement("small");sub.textContent="عضوية "+(m.user_number||"—")+" · "+m.direct_message_count+" رسالة";left.append(sub);const p=document.createElement("span");p.className="pill"+((m.direct_message_blocked)?" red":m.direct_message_frozen?" amber":"");p.textContent=statusText(m);b.append(left,p);b.onclick=()=>selectMember(m);list.append(b)})}
+async function selectMember(m){selected=m;$("selectedName").textContent=m.username;$("selectedMeta").textContent="رقم العضوية: "+(m.user_number||"—")+" · الحالة: "+statusText(m);$("blockBtn").disabled=$("freezeBtn").disabled=$("deleteMemberMessages").disabled=false;$("blockBtn").textContent=m.direct_message_blocked?"فك الحظر":"حظر من الرسائل";$("freezeBtn").textContent=m.direct_message_frozen?"فك التجميد":"تجميد الرسائل";await loadMessages()}
+async function loadMessages(){const box=$("messages");box.innerHTML='<div class="empty">جارٍ تحميل الرسائل…</div>';try{const rows=await api("/api/owner/conversations/"+encodeURIComponent(selected.id));box.replaceChildren();if(!rows.length){box.innerHTML='<div class="empty">لا توجد رسائل مباشرة لهذا العضو</div>';return}rows.forEach(m=>{const el=document.createElement("article");el.className="message"+(m.sender_id===selected.id?" mine":"");const name=document.createElement("b");name.textContent=m.sender_name+" → "+(m.receiver_name||"عضو");const body=document.createElement("div");body.textContent=m.deleted_for_everyone?"تم حذف الرسالة":(m.message|| (m.media_url?"مرفق وسائط":"رسالة فارغة"));const time=document.createElement("time");time.textContent=new Date(m.created_at).toLocaleString("ar-SA");el.append(name,body,time);box.append(el)});box.scrollTop=box.scrollHeight}catch(e){box.innerHTML='<div class="empty">'+e.message+'</div>'}}
+async function moderation(kind,active){if(!selected)return;const verb=kind==="block"?(active?"حظر هذا العضو من الرسائل المباشرة؟":"فك الحظر عن هذا العضو؟"):(active?"تجميد إرسال واستقبال الرسائل لهذا العضو؟":"فك تجميد الرسائل لهذا العضو؟");if(!confirm(verb))return;const method=active?"POST":"DELETE";try{await api("/api/owner/members/"+selected.id+"/"+kind,{method});await loadMembers();selected=members.find(m=>m.id===selected.id)||selected;await selectMember(selected)}catch(e){alert(e.message)}}
+$("blockBtn").onclick=()=>moderation("block",!selected.direct_message_blocked);
+$("freezeBtn").onclick=()=>moderation("freeze",!selected.direct_message_frozen);
+$("deleteMemberMessages").onclick=async()=>{if(!selected||!confirm("سيتم حذف جميع الرسائل المباشرة التي أرسلها أو استقبلها هذا العضو نهائيًا. متابعة؟"))return;try{const r=await api("/api/owner/conversations/"+selected.id,{method:"DELETE"});alert("تم حذف "+r.deletedCount+" رسالة");await loadMembers();await loadMessages()}catch(e){alert(e.message)}};
+$("deleteAll").onclick=async()=>{if(!confirm("تنبيه: سيتم حذف جميع الرسائل المباشرة في التطبيق لكل الأعضاء نهائيًا. هل أنت متأكد؟"))return;if(!confirm("تأكيد أخير: لا يمكن استرجاع الرسائل بعد الحذف. متابعة؟"))return;try{const r=await api("/api/owner/messages/all",{method:"DELETE"});alert("تم حذف "+r.deletedCount+" رسالة مباشرة");if(selected)await loadMessages();await loadMembers()}catch(e){alert(e.message)}};
+$("search").addEventListener("input",()=>loadMembers().catch(e=>alert(e.message)));
+if(token){api("/api/owner/me").then(()=>{setLoggedIn(true);loadMembers().catch(()=>{})}).catch(()=>{token="";sessionStorage.removeItem("wasool_owner_token");setLoggedIn(false)})}
+})();
+</script>
+</body></html>
