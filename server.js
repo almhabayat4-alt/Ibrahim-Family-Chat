@@ -735,13 +735,13 @@ io.on("connection", (socket) => {
 
       const row = result.rows[0];
 
-      const notificationBody = message
+      const storedNotificationBody = message
         ? message.slice(0, 180)
         : (mediaType && String(mediaType).startsWith("video") ? "أرسل لك مقطع فيديو" : "أرسل لك صورة أو مرفق");
       await pool.query(
         `INSERT INTO app_notifications(user_id, kind, title, body, sender_id, message_id)
          VALUES($1, 'message', $2, $3, $4, $5)`,
-        [receiverId, "رسالة جديدة من " + user.username, notificationBody, userId, row.id]
+        [receiverId, "رسالة جديدة من " + user.username, storedNotificationBody, userId, row.id]
       );
 
       const outgoing = {
