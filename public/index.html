@@ -733,6 +733,12 @@ body{background:radial-gradient(ellipse at 50% -15%,#164a91 0,transparent 55%),#
     }
     if (hmsPush && typeof hmsPush.getToken === "function") {
       try {
+        if (push && typeof push.requestPermissions === "function") {
+          var hmsPermission = await push.requestPermissions();
+          if (hmsPermission && hmsPermission.receive && hmsPermission.receive !== "granted") {
+            throw new Error("يرجى السماح بإشعارات وصل من إعدادات الجهاز");
+          }
+        }
         var hmsResult = await hmsPush.getToken();
         if (hmsResult && hmsResult.token) {
           var hmsAuth = localStorage.getItem("ipf_token");
