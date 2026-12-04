@@ -263,10 +263,19 @@ async function isBlocked(a, b) {
   return result.rowCount > 0;
 }
 
+async function isDirectMessageRestricted(userId) {
+  const result = await pool.query(
+    "SELECT direct_message_blocked, direct_message_frozen FROM user_moderation WHERE user_id = $1",
+    [userId]
+  );
+  return Boolean(result.rows[0] && (result.rows[0].direct_message_blocked || result.rows[0].direct_message_frozen));
+}
+
 async function canMessage(senderId, receiverId) {
   const receiver = await getUserById(receiverId);
 
   if (!receiver) return false;
+  if (await isDirectMessageRestricted(senderId) || await isDirectMessageRestricted(receiverId)) return false;
   if (!receiver.private_enabled) return false;
   if (!receiver.allow_messages) return false;
   if (await isBlocked(senderId, receiverId)) return false;
@@ -356,6 +365,14 @@ async function initDatabase() {
     END $body$;
 
     CREATE UNIQUE INDEX IF NOT EXISTS users_user_number_uidx ON users(user_number);
+
+    CREATE TABLE IF NOT EXISTS user_moderation (
+      user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      direct_message_blocked BOOLEAN NOT NULL DEFAULT FALSE,
+      direct_message_frozen BOOLEAN NOT NULL DEFAULT FALSE,
+      updated_by TEXT,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
 
     CREATE TABLE IF NOT EXISTS push_config (
       id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id = TRUE),
@@ -468,6 +485,37 @@ function isOnline(userId) {
 // ============================================================
 // AUTHENTICATION
 // ============================================================
+
+async function ownerAuthMiddleware(req, res, next) {
+  try {
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+    if (!token) return res.status(401).json({ error: "سجّل دخول المالك أولاً" });
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded.owner !== true || decoded.username !== process.env.OWNER_USERNAME) {
+      return res.status(403).json({ error: "هذه الصلاحية للمالك فقط" });
+    }
+    req.owner = { username: decoded.username };
+    next();
+  } catch {
+    return res.status(401).json({ error: "جلسة المالك غير صالحة" });
+  }
+}
+
+function verifyOwnerPassword(password) {
+  const encoded = process.env.OWNER_PASSWORD_HASH || "";
+  const parts = encoded.split("$");
+  if (parts.length !== 5 || parts[0] !== "pbkdf2" || parts[1] !== "sha256") return false;
+  const iterations = Number(parts[2]);
+  if (!Number.isInteger(iterations) || iterations < 200000 || iterations > 1000000) return false;
+  try {
+    const salt = Buffer.from(parts[3], "hex");
+    const expected = Buffer.from(parts[4], "hex");
+    if (salt.length < 16 || expected.length !== 32) return false;
+    const actual = crypto.pbkdf2Sync(String(password), salt, iterations, 32, "sha256");
+    return crypto.timingSafeEqual(actual, expected);
+  } catch { return false; }
+}
 
 async function authMiddleware(req, res, next) {
   try {
@@ -1890,6 +1938,109 @@ app.get("/api/health", async (req, res) => {
     });
   }
 });
+
+// ============================================================
+// OWNER CONSOLE — separate owner-only authentication and tools
+// ============================================================
+
+const ownerLoginAttempts = new Map();
+app.post("/api/owner/login", (req, res) => {
+  const ip = String(req.ip || req.socket.remoteAddress || "unknown");
+  const now = Date.now();
+  const recent = (ownerLoginAttempts.get(ip) || []).filter(t => now - t < 15 * 60 * 1000);
+  if (recent.length >= 8) return res.status(429).json({ error: "محاولات كثيرة، حاول بعد 15 دقيقة" });
+  const username = String(req.body.username || "").trim();
+  const password = String(req.body.password || "");
+  if (!process.env.OWNER_USERNAME || !process.env.OWNER_PASSWORD_HASH) {
+    return res.status(503).json({ error: "حساب المالك غير مهيأ على الخادم" });
+  }
+  const userMatches = username === process.env.OWNER_USERNAME;
+  const passMatches = verifyOwnerPassword(password);
+  if (!userMatches || !passMatches) {
+    recent.push(now); ownerLoginAttempts.set(ip, recent);
+    return res.status(401).json({ error: "اسم المستخدم أو كلمة المرور غير صحيحة" });
+  }
+  ownerLoginAttempts.delete(ip);
+  const token = jwt.sign({ owner: true, username }, JWT_SECRET, { expiresIn: "12h" });
+  res.json({ success: true, token, username });
+});
+
+app.get("/api/owner/me", ownerAuthMiddleware, (req, res) => res.json({ success: true, username: req.owner.username }));
+
+app.get("/api/owner/members", ownerAuthMiddleware, async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim().slice(0, 80);
+    const result = await pool.query(
+      `SELECT u.id, u.username, u.user_number, u.avatar, u.created_at,
+              COALESCE(m.direct_message_blocked, FALSE) AS direct_message_blocked,
+              COALESCE(m.direct_message_frozen, FALSE) AS direct_message_frozen,
+              (SELECT COUNT(*) FROM messages x WHERE x.receiver_id IS NOT NULL AND (x.sender_id=u.id OR x.receiver_id=u.id))::int AS direct_message_count
+       FROM users u LEFT JOIN user_moderation m ON m.user_id=u.id
+       WHERE ($1 = '' OR u.username ILIKE '%' || $1 || '%' OR u.user_number ILIKE '%' || $1 || '%')
+       ORDER BY u.created_at DESC LIMIT 500`,
+      [q]
+    );
+    res.json(result.rows);
+  } catch (err) { console.error("Owner members:", err.message); res.status(500).json({ error: "تعذر تحميل الأعضاء" }); }
+});
+
+app.get("/api/owner/conversations/:userId", ownerAuthMiddleware, async (req, res) => {
+  try {
+    const userId = String(req.params.userId || "");
+    if (!isUuid(userId)) return res.status(400).json({ error: "معرّف العضو غير صحيح" });
+    const result = await pool.query(
+      `SELECT m.id, m.sender_id, su.username AS sender_name, m.receiver_id,
+              ru.username AS receiver_name, m.message, m.media_url, m.media_type,
+              m.deleted_for_everyone, m.created_at
+       FROM messages m
+       JOIN users su ON su.id=m.sender_id
+       LEFT JOIN users ru ON ru.id=m.receiver_id
+       WHERE m.receiver_id IS NOT NULL AND (m.sender_id=$1 OR m.receiver_id=$1)
+       ORDER BY m.created_at DESC LIMIT 300`,
+      [userId]
+    );
+    res.json(result.rows.reverse());
+  } catch (err) { console.error("Owner conversation:", err.message); res.status(500).json({ error: "تعذر تحميل الرسائل المباشرة" }); }
+});
+
+app.delete("/api/owner/conversations/:userId", ownerAuthMiddleware, async (req, res) => {
+  try {
+    const userId = String(req.params.userId || "");
+    if (!isUuid(userId)) return res.status(400).json({ error: "معرّف العضو غير صحيح" });
+    const result = await pool.query("DELETE FROM messages WHERE receiver_id IS NOT NULL AND (sender_id=$1 OR receiver_id=$1)", [userId]);
+    io.to(`user:${userId}`).emit("private:history-cleared-by-owner", {});
+    res.json({ success: true, deletedCount: result.rowCount });
+  } catch (err) { console.error("Owner delete member DMs:", err.message); res.status(500).json({ error: "تعذر حذف رسائل العضو" }); }
+});
+
+app.delete("/api/owner/messages/all", ownerAuthMiddleware, async (req, res) => {
+  try {
+    const result = await pool.query("DELETE FROM messages WHERE receiver_id IS NOT NULL");
+    io.emit("owner:direct-messages-cleared");
+    res.json({ success: true, deletedCount: result.rowCount });
+  } catch (err) { console.error("Owner delete all DMs:", err.message); res.status(500).json({ error: "تعذر حذف جميع الرسائل المباشرة" }); }
+});
+
+async function updateOwnerModeration(req, res, field, value) {
+  try {
+    const userId = String(req.params.userId || "");
+    if (!isUuid(userId)) return res.status(400).json({ error: "معرّف العضو غير صحيح" });
+    const target = await getUserById(userId);
+    if (!target) return res.status(404).json({ error: "العضو غير موجود" });
+    await pool.query(
+      `INSERT INTO user_moderation(user_id, ${field}, updated_by, updated_at)
+       VALUES($1, $2, $3, NOW())
+       ON CONFLICT(user_id) DO UPDATE SET ${field}=EXCLUDED.${field}, updated_by=EXCLUDED.updated_by, updated_at=NOW()`,
+      [userId, value, req.owner.username]
+    );
+    const state = await pool.query("SELECT direct_message_blocked, direct_message_frozen FROM user_moderation WHERE user_id=$1", [userId]);
+    res.json({ success: true, moderation: state.rows[0] });
+  } catch (err) { console.error("Owner moderation:", err.message); res.status(500).json({ error: "تعذر تحديث حالة العضو" }); }
+}
+app.post("/api/owner/members/:userId/block", ownerAuthMiddleware, (req,res)=>updateOwnerModeration(req,res,"direct_message_blocked",true));
+app.delete("/api/owner/members/:userId/block", ownerAuthMiddleware, (req,res)=>updateOwnerModeration(req,res,"direct_message_blocked",false));
+app.post("/api/owner/members/:userId/freeze", ownerAuthMiddleware, (req,res)=>updateOwnerModeration(req,res,"direct_message_frozen",true));
+app.delete("/api/owner/members/:userId/freeze", ownerAuthMiddleware, (req,res)=>updateOwnerModeration(req,res,"direct_message_frozen",false));
 
 // STATIC FRONTEND
 // ============================================================
