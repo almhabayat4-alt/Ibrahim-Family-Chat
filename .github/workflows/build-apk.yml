@@ -71,13 +71,15 @@ jobs:
         shell: bash
         run: |
           set -e
-          test -s android/app/src/main/res/mipmap-mdpi/ic_launcher.png
-          test -s android/app/src/main/res/mipmap-hdpi/ic_launcher.png
-          test -s android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
-          test -s android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
-          test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
-          grep -q 'android:roundIcon="@mipmap/ic_launcher_round"' android/app/src/main/AndroidManifest.xml
+          test -s android/app/src/main/res/mipmap-mdpi/wasool_launcher.png
+          test -s android/app/src/main/res/mipmap-hdpi/wasool_launcher.png
+          test -s android/app/src/main/res/mipmap-xhdpi/wasool_launcher.png
+          test -s android/app/src/main/res/mipmap-xxhdpi/wasool_launcher.png
+          test -s android/app/src/main/res/mipmap-xxxhdpi/wasool_launcher.png
+          test -s android/app/src/main/res/drawable/wasool_launcher_foreground.png
+          test -s android/app/src/main/res/mipmap-anydpi-v26/wasool_launcher.xml
+          grep -q 'android:icon="@mipmap/wasool_launcher"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:roundIcon="@mipmap/wasool_launcher_round"' android/app/src/main/AndroidManifest.xml
           echo "Verified custom launcher icon files and manifest references."
 
       - name: Build debug APK
