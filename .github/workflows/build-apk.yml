@@ -12,6 +12,7 @@ on:
       - 'capacitor.config.json'
       - '.github/workflows/build-apk.yml'
       - 'scripts/generate-android-icons.js'
+      - 'scripts/configure-android.js'
 
 permissions:
   contents: read
