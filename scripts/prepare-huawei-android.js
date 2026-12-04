@@ -75,7 +75,7 @@ const rootGradle = path.join(androidDir, "build.gradle");
 if (fs.existsSync(rootGradle) && hasAgcConfig) {
   let root = fs.readFileSync(rootGradle, "utf8");
   if (!root.includes("com.huawei.agconnect:agcp")) {
-    const buildscript = "buildscript {\n    repositories { maven { url 'https://developer.huawei.com/repo/' } }\n    dependencies { classpath 'com.huawei.agconnect:agcp:1.6.0.300' }\n}\n";
+    const buildscript = "buildscript {\n    repositories { google(); mavenCentral(); maven { url 'https://developer.huawei.com/repo/' } }\n    dependencies { classpath 'com.huawei.agconnect:agcp:1.6.0.300' }\n}\n";
     root = buildscript + root;
   }
   fs.writeFileSync(rootGradle, root);
