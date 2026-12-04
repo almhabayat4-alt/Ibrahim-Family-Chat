@@ -9,7 +9,15 @@ const res=path.join(root,"android/app/src/main/res");
 const sizes={mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192};
 const iconName="wasool_launcher";
 async function png(size,artwork){
-  return sharp(artwork).resize(size,size,{fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).png().toBuffer();
+  const fitted=await sharp(artwork).resize(Math.round(size*0.88),Math.round(size*0.88),{fit:"contain"}).png().toBuffer();
+  return sharp({create:{width:size,height:size,channels:4,background:{r:6,g:19,b:41,alpha:1}}})
+    .composite([{input:fitted,gravity:"center"}]).png().toBuffer();
+}
+async function adaptiveForeground(size,artwork){
+  // Keep the complete logo inside Android's adaptive-icon safe zone.
+  const fitted=await sharp(artwork).resize(Math.round(size*0.62),Math.round(size*0.62),{fit:"contain"}).png().toBuffer();
+  return sharp({create:{width:size,height:size,channels:4,background:{r:0,g:0,b:0,alpha:0}}})
+    .composite([{input:fitted,gravity:"center"}]).png().toBuffer();
 }
 function setAttr(tag,name,value){
   const re=new RegExp("\\s"+name+"\\s*=\\s*\"[^\"]*\"");
@@ -31,7 +39,7 @@ function setAttr(tag,name,value){
   }
   const drawable=path.join(res,"drawable");
   fs.mkdirSync(drawable,{recursive:true});
-  fs.writeFileSync(path.join(drawable,iconName+"_foreground.png"),await png(432,artwork));
+  fs.writeFileSync(path.join(drawable,iconName+"_foreground.png"),await adaptiveForeground(432,artwork));
   const values=path.join(res,"values");
   fs.mkdirSync(values,{recursive:true});
   fs.writeFileSync(path.join(values,"wasool_launcher.xml"),'<resources><color name="wasool_launcher_background">#061329</color></resources>');
