@@ -94,7 +94,7 @@ if (fs.existsSync(settings)) {
 const appGradle = path.join(androidDir, "app/build.gradle");
 if (!fs.existsSync(appGradle)) throw new Error("android/app/build.gradle not found");
 let app = fs.readFileSync(appGradle, "utf8");
-if (!app.includes("com.huawei.hms:push:")) app = app.replace(/dependencies\s*\{/, m => m + "\n    implementation 'com.huawei.hms:push:6.3.0.302'");
+if (!app.includes("com.huawei.hms:push:")) app = app.replace(/dependencies\s*\{/, m => m + "\n    implementation 'com.huawei.hms:push:6.13.0.301'");
 if (hasAgcConfig && !app.includes("apply plugin: 'com.huawei.agconnect'")) app += "\napply plugin: 'com.huawei.agconnect'\n";
 fs.writeFileSync(appGradle, app);
 console.log("Huawei Push Kit native bridge prepared. AGC config present:", fs.existsSync(agcFile));
