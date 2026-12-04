@@ -934,10 +934,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#0c4b91 0,transparent 48%),r
     }
   };
   window.onNativePushOpened = function(notification){openCallFromPush(notification,true);};
-  /* Ask Android for notification permission on the first native app launch, even before sign-in. */
-  if (isAndroidNative && !localStorage.getItem("ipf_token") && !localStorage.getItem("ipf_native_push_token")) {
-    window.syncNativePushToken().catch(function(error){ console.warn("Native push permission:", error.message); });
-  }
+  /* Notification permission is requested after sign-in from the in-app notification prompt. */
 })();
 </script>
 
