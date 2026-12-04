@@ -682,12 +682,13 @@ body{background:radial-gradient(ellipse at 50% -15%,#164a91 0,transparent 55%),#
 (function(){
   var nativeCap = window.Capacitor || null;
   var isAndroidNative = !!(nativeCap && nativeCap.isNativePlatform && nativeCap.isNativePlatform() && nativeCap.getPlatform() === "android");
-  var push = null, listenersReady = false, registering = false, resolveTokenWaiter = null, tokenWaiter = null;
+  var push = null, hmsPush = null, listenersReady = false, registering = false, resolveTokenWaiter = null, tokenWaiter = null;
   window.__wasoolNativeAndroid = isAndroidNative;
   if (isAndroidNative) {
     try {
       if (nativeCap.Plugins && nativeCap.Plugins.PushNotifications) push = nativeCap.Plugins.PushNotifications;
       else if (typeof nativeCap.registerPlugin === "function") push = nativeCap.registerPlugin("PushNotifications");
+      if (typeof nativeCap.registerPlugin === "function") hmsPush = nativeCap.registerPlugin("WasoolHmsPush");
     } catch (pluginError) { console.error("Load native PushNotifications plugin:", pluginError); }
   }
   async function saveToken(token) {
@@ -730,7 +731,29 @@ body{background:radial-gradient(ellipse at 50% -15%,#164a91 0,transparent 55%),#
       var legacy=localStorage.getItem("ipf_native_push_token");
       return legacy ? saveToken(legacy) : {success:false,error:"افتح تطبيق وصل المثبّت على أندرويد، وليس رابط الموقع، لتسجيل إشعارات Firebase."};
     }
-    if (!push) return {success:false,error:"إضافة إشعارات Android غير محمّلة داخل هذه النسخة. ثبّت أحدث APK بعد اكتمال بناء Firebase."};
+    if (hmsPush && typeof hmsPush.getToken === "function") {
+      try {
+        var hmsResult = await hmsPush.getToken();
+        if (hmsResult && hmsResult.token) {
+          var hmsAuth = localStorage.getItem("ipf_token");
+          if (!hmsAuth) return {success:false,pendingLogin:true};
+          var hmsResponse = await fetch((window.__WASOOL_API_BASE__||"")+"/api/push/huawei-token", {
+            method:"POST",
+            headers:{"Content-Type":"application/json",Authorization:"Bearer "+hmsAuth},
+            body:JSON.stringify({token:hmsResult.token,platform:"huawei"})
+          });
+          var hmsData = await hmsResponse.json().catch(function(){return {};});
+          if (hmsResponse.ok && hmsData.success) {
+            localStorage.setItem("ipf_huawei_push_token",hmsResult.token);
+            return {success:true,provider:"huawei"};
+          }
+          console.warn("Huawei token registration:",hmsData.error||hmsResponse.status);
+        }
+      } catch (hmsError) {
+        console.info("Huawei Push Kit unavailable; trying Firebase:",hmsError && hmsError.message || hmsError);
+      }
+    }
+    if (!push) return {success:false,error:"تعذر تفعيل إشعارات هذا الجهاز. تأكد من إعداد Huawei Push Kit أو خدمات Google ثم أعد المحاولة."};
     if (!listenersReady) {
       listenersReady = true;
       await push.addListener("registration", function(token){ saveToken(token.value).then(function(result){ if(resolveTokenWaiter){resolveTokenWaiter(result);resolveTokenWaiter=null;tokenWaiter=null;} }).catch(function(e){console.error("FCM token save:",e);if(resolveTokenWaiter){resolveTokenWaiter({success:false,error:e.message||"تعذر حفظ رمز الإشعارات"});resolveTokenWaiter=null;tokenWaiter=null;}}); });
