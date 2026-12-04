@@ -1967,6 +1967,66 @@ app.post("/api/owner/login", (req, res) => {
 
 app.get("/api/owner/me", ownerAuthMiddleware, (req, res) => res.json({ success: true, username: req.owner.username }));
 
+app.post("/api/owner/notifications", ownerAuthMiddleware, async (req, res) => {
+  try {
+    const title = String(req.body.title || "").trim().slice(0, 90);
+    const body = String(req.body.body || "").trim().slice(0, 500);
+    const userId = req.body.userId ? String(req.body.userId) : "";
+    if (!title || !body) return res.status(400).json({ error: "اكتب عنوان الإشعار ونصه" });
+    if (userId && !isUuid(userId)) return res.status(400).json({ error: "معرّف العضو غير صحيح" });
+    if (userId && !(await getUserById(userId))) return res.status(404).json({ error: "العضو غير موجود" });
+
+    const users = userId
+      ? { rows: [{ id: userId }] }
+      : await pool.query("SELECT id FROM users ORDER BY created_at DESC");
+    let webSent = 0, nativeSent = 0, failed = 0, noDevices = 0;
+    const payload = JSON.stringify({ kind: "owner_announcement", title, body, sender: "الملك إبراهيم بلس" });
+
+    for (const user of users.rows) {
+      const subscriptions = await pool.query("SELECT id, subscription FROM push_subscriptions WHERE user_id=$1", [user.id]);
+      const nativeTokens = await pool.query("SELECT id FROM native_push_tokens WHERE user_id=$1", [user.id]);
+      if (!subscriptions.rowCount && !nativeTokens.rowCount) noDevices++;
+      const webResults = await Promise.allSettled(subscriptions.rows.map(async item => {
+        try {
+          await webpush.sendNotification(item.subscription, payload, { TTL: 86400, urgency: "high" });
+          webSent++;
+        } catch (error) {
+          if (error.statusCode === 404 || error.statusCode === 410) {
+            await pool.query("DELETE FROM push_subscriptions WHERE id=$1", [item.id]);
+          }
+          throw error;
+        }
+      }));
+      failed += webResults.filter(result => result.status === "rejected").length;
+      try {
+        const result = await sendNativePush(user.id, {
+          kind: "owner_announcement",
+          title,
+          body,
+          sender: "الملك إبراهيم بلس"
+        });
+        nativeSent += result.sent || 0;
+        failed += result.failed || 0;
+      } catch (error) {
+        console.warn("Owner announcement native push:", error.message);
+        failed += nativeTokens.rowCount;
+      }
+    }
+    res.json({
+      success: true,
+      recipientCount: users.rows.length,
+      webSent,
+      nativeSent,
+      failed,
+      noDevices
+    });
+  } catch (err) {
+    console.error("Owner announcement:", err.message);
+    res.status(500).json({ error: "تعذر إرسال الإشعارات" });
+  }
+});
+
+
 app.get("/api/owner/members", ownerAuthMiddleware, async (req, res) => {
   try {
     const q = String(req.query.q || "").trim().slice(0, 80);
