@@ -452,6 +452,11 @@ html,body{background:#f6f7f8!important;color:#202124!important;font-family:Cairo
 #friendsView.private-chat-open .private-chatbox{display:flex;height:100%!important;min-height:0!important;flex-direction:column;overflow:hidden}
 #friendsView.private-chat-open #privateMessages{flex:1 1 0;min-height:0;overflow-y:auto}
 #friendsView.private-chat-open .chat-footer{flex:0 0 auto;position:sticky;bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+
+/* Homepage welcome and Wasool title update */
+.family-cover .family-title{max-width:760px;margin:12px auto 0;padding:0 12px;font-size:clamp(20px,4vw,34px);line-height:1.65;letter-spacing:0;font-weight:900;color:#f3d58b;text-shadow:0 0 16px #d9ad5a88,0 2px 5px #000;overflow-wrap:anywhere}
+.wasl-home-heading h1{color:#f3d58b!important;font-size:clamp(27px,5vw,36px);font-weight:900;text-shadow:0 0 16px #d9ad5a66}
+
 </style>
 <style id="ibrahim-bold-font">
 /* Ibrahim International — extra-bold Arabic typography */
@@ -650,11 +655,11 @@ body{background:radial-gradient(ellipse at 50% -15%,#164a91 0,transparent 55%),#
  <div class="family-tree-art" aria-label="شجرة عائلة إبراهيم">
   <svg viewBox="0 0 340 210" role="img" aria-label="شجرة العائلة"><defs><linearGradient id="treeGold" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff7d8"/><stop offset=".55" stop-color="#e8c77f"/><stop offset="1" stop-color="#8bdfff"/></linearGradient><filter id="treeGlow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M170 162V88m0 27-45-35m45 22 47-38m-47 7-4-43m-41 53-28-25m120 20 30-26m-77-17-24-23m25 24 27-22" fill="none" stroke="url(#treeGold)" stroke-width="5" stroke-linecap="round" filter="url(#treeGlow)"/><g fill="none" stroke="#e8c77f" stroke-width="2"><path d="M170 88Q105 5 72 54Q35 10 21 64Q2 86 30 109Q46 144 86 121Q112 155 144 124Q170 143 190 122Q229 151 252 120Q303 145 315 95Q343 63 309 42Q280 5 246 44Q214 5 170 18Q126 -2 103 35"/></g><g fill="url(#treeGold)" filter="url(#treeGlow)"><circle cx="72" cy="54" r="5"/><circle cx="21" cy="64" r="4"/><circle cx="103" cy="35" r="5"/><circle cx="170" cy="18" r="6"/><circle cx="246" cy="44" r="5"/><circle cx="309" cy="42" r="4"/><circle cx="315" cy="95" r="5"/><circle cx="86" cy="121" r="4"/><circle cx="252" cy="120" r="4"/></g><g fill="#f7f2e7" stroke="#b8eaff" stroke-width="1"><circle cx="137" cy="148" r="9"/><circle cx="170" cy="140" r="11"/><circle cx="204" cy="148" r="9"/><path d="M125 183q1-24 12-24t12 24m6 0q1-30 15-30t15 30m6 0q1-24 12-24t12 24" fill="#e8f7ff"/></g><path d="M58 188Q170 205 282 188" fill="none" stroke="#4fdcff" stroke-width="3" filter="url(#treeGlow)"/></svg>
  </div>
- <div class="family-title">إبراهيم</div><div class="family-motto">معاً .. دائماً وأبداً</div>
+ <div class="family-title">أهلاً وسهلاً بكم في وصل، حيث يجمعنا التواصل وتقترب المسافات.</div><div class="family-motto">معاً .. دائماً وأبداً</div>
  <div class="family-earth">✧　عائلة واحدة • تواصل بلا حدود　✧</div>
  <button class="family-enter" type="button" onclick="document.getElementById('auth').scrollIntoView({behavior:'smooth'})">أهلاً بكم في وصل <b>›</b></button>
 </div>
-<div class="wasl-home-heading"><span class="wasl-eyebrow">WASL COMMUNICATIONS</span><h1>أهلاً بك في عالم إبراهيم</h1><p>عائلتنا أقرب… أينما كنتم</p></div>
+<div class="wasl-home-heading"><span class="wasl-eyebrow">WASL COMMUNICATIONS</span><h1>وصل للاتصالات</h1><p>عائلتنا أقرب… أينما كنتم</p></div>
 <div class="wasl-feature-banner"><div><span class="wasl-eyebrow">عائلتنا • قوتنا</span><h2>معاً في كل وقت ومكان</h2><p>تواصل مع أهلك بالصوت والصورة والرسائل</p><button class="wasl-cta" type="button" onclick="setView('members')">عرض الأعضاء <b>←</b></button></div><div class="wasl-banner-orbit">✦</div></div>
 <div class="wasl-shortcut-grid">
 <button class="wasl-shortcut" onclick="setView('friends')"><span>💬</span><b>المحادثات</b></button><button class="wasl-shortcut" onclick="setView('calls')"><span>📞</span><b>المكالمات</b></button><button class="wasl-shortcut" onclick="setView('general')"><span>👨‍👩‍👧‍👦</span><b>المجموعات</b></button><button class="wasl-shortcut" onclick="setView('members')"><span>👥</span><b>الأعضاء</b></button><button class="wasl-shortcut" onclick="setView('profile')"><span>🗂️</span><b>ملفي</b></button><button class="wasl-shortcut" onclick="setView('privacy')"><span>🛡️</span><b>الخصوصية</b></button>
