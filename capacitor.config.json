@@ -18,7 +18,8 @@
       "resetWhenUpdate": true,
       "autoDeleteFailed": true,
       "autoDeletePrevious": true,
-      "appReadyTimeout": 20000
+      "appReadyTimeout": 20000,
+      "defaultChannel": "beta"
     }
   },
   "appVersion": "2.0.6",
