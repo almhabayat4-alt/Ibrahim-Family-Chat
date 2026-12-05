@@ -490,7 +490,22 @@ html,body{background:#f6f7f8!important;color:#202124!important;font-family:Cairo
     min-height: 100svh !important;
     min-height: 100dvh !important;
     padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)) !important;
-    overflow: hidden !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding: 18px 0;
+  }
+  .auth.keyboard-open {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    padding-top: max(8px, env(safe-area-inset-top)) !important;
+    padding-bottom: 24px !important;
+  }
+  .auth.keyboard-open .authcard {
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 auto !important;
   }
   .authcard {
     width: min(100%, 390px) !important;
@@ -1036,6 +1051,49 @@ document.addEventListener("cut",function(event){if(event.target.closest&&event.t
 </script>
 
 <script>
+/* Move the login form into view when the iOS/Android keyboard opens. */
+(function(){
+  var auth=document.getElementById("auth");
+  if(!auth) return;
+  var focused=null, frame=0;
+  function scrollFocusedField(){
+    if(!focused || !auth.contains(focused) || document.activeElement!==focused) return;
+    var rect=focused.getBoundingClientRect();
+    var viewport=window.visualViewport;
+    var visibleBottom=viewport ? viewport.height : window.innerHeight;
+    var visibleTop=viewport ? viewport.offsetTop : 0;
+    var topLimit=visibleTop+12, bottomLimit=visibleBottom-24;
+    if(rect.bottom>bottomLimit) auth.scrollTop+=rect.bottom-bottomLimit;
+    else if(rect.top<topLimit) auth.scrollTop-=topLimit-rect.top;
+  }
+  function scheduleScroll(){
+    if(frame) cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(function(){
+      scrollFocusedField();
+      requestAnimationFrame(scrollFocusedField);
+    });
+  }
+  auth.addEventListener("focusin",function(event){
+    if(!event.target.matches("input, textarea")) return;
+    focused=event.target;
+    auth.classList.add("keyboard-open");
+    scheduleScroll();
+  });
+  auth.addEventListener("focusout",function(){
+    window.setTimeout(function(){
+      if(!auth.contains(document.activeElement) || !document.activeElement.matches("input, textarea")){
+        focused=null;
+        auth.classList.remove("keyboard-open");
+        auth.scrollTop=0;
+      }
+    },180);
+  });
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",scheduleScroll);
+    window.visualViewport.addEventListener("scroll",scheduleScroll);
+  }
+  window.addEventListener("orientationchange",scheduleScroll);
+})();
 /* Keep login/signup at a fixed zoom level without affecting the signed-in app. */
 (function(){
   function isAuthTarget(target){
