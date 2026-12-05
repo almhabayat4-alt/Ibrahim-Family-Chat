@@ -59,7 +59,7 @@ const edit=async(el,key)=>{
  await save(el,key,{[field]:value});
 };
 const scan=()=>{
- document.querySelectorAll("h1,h2,h3,h4,p,span,strong,b,label,a,button,option,li,img,input[placeholder],textarea[placeholder]").forEach(el=>{
+ document.querySelectorAll("h1,h2,h3,h4,p,span,strong,b,label,a,button,option,li,img,input[placeholder],textarea[placeholder],.you-logo,.council-title").forEach(el=>{
   if(el.closest(".wasool-editor-banner")||el.classList.contains("wasool-edit-pencil")||el.dataset.wasoolEditorDone)return;
   if(!el.isConnected||el.getClientRects().length===0)return;
   const field=el.tagName==="INPUT"||el.tagName==="TEXTAREA";
