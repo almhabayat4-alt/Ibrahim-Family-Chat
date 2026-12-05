@@ -105,5 +105,5 @@ jobs:
           npx --yes @capgo/cli@latest bundle upload com.ibrahimfamily.connect \
             --path public \
             --channel beta \
-            --bundle "2.0.7" \
+            --bundle "2.0.8" \
             --apikey "$CAPGO_API_KEY"
