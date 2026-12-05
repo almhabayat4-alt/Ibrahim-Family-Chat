@@ -4,7 +4,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const sharp=require("sharp");
 const root=path.resolve(__dirname,"..");
-const iconUrl="https://i.ibb.co/ycCzV7sx/image.png";
+const iconSource=path.join(root,"public/icon.svg");
 const res=path.join(root,"android/app/src/main/res");
 const sizes={mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192};
 const iconName="wasool_launcher";
@@ -25,11 +25,10 @@ function setAttr(tag,name,value){
   return tag.replace(/>$/, " "+name+"="+String.fromCharCode(34)+value+String.fromCharCode(34)+">");
 }
 (async()=>{
-  const response=await fetch(iconUrl);
-  if(!response.ok) throw new Error("Could not download replacement icon: HTTP "+response.status);
-  const artwork=Buffer.from(await response.arrayBuffer());
-  if(artwork.length<1000) throw new Error("Replacement icon download is unexpectedly small");
-  console.log("Using replacement icon from "+iconUrl+" ("+artwork.length+" bytes)");
+  if(!fs.existsSync(iconSource)) throw new Error("Local Wasool icon is missing: "+iconSource);
+  const artwork=await sharp(iconSource).png().toBuffer();
+  if(artwork.length<1000) throw new Error("Local Wasool icon is unexpectedly small");
+  console.log("Using bundled Wasool icon ("+artwork.length+" bytes)");
   for(const [density,size] of Object.entries(sizes)){
     const dir=path.join(res,"mipmap-"+density);
     fs.mkdirSync(dir,{recursive:true});
