@@ -1,0 +1,58 @@
+name: Upload Wasool OTA update to Capgo
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "public/**"
+      - "scripts/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/capgo-ota.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasool-capgo-ota-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  upload-ota:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Rebuild native push bridge
+        run: npx esbuild scripts/native-push-entry.js --bundle --format=iife --target=es2020 --outfile=public/native-push-bundle.js
+
+      - name: Verify OTA web directory
+        run: |
+          test -s public/index.html
+          test -s public/native-push-bundle.js
+
+      - name: Upload and deploy OTA bundle to production
+        env:
+          CAPGO_API_KEY: ${{ secrets.CAPGO_API_KEY }}
+        run: |
+          test -n "$CAPGO_API_KEY" || { echo "CAPGO_API_KEY secret is missing"; exit 1; }
+          npx @capgo/cli@latest bundle upload com.ibrahimfamily.connect \
+            --path public \
+            --channel production \
+            --apikey "$CAPGO_API_KEY" \
+            --auto-bump patch \
+            --delta \
+            --comment "Wasool OTA update from commit ${GITHUB_SHA}"
