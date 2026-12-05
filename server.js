@@ -407,6 +407,13 @@ async function initDatabase() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    CREATE TABLE IF NOT EXISTS owner_content_settings (
+      setting_key TEXT PRIMARY KEY,
+      setting_value JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_by TEXT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
     CREATE TABLE IF NOT EXISTS app_notifications (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -2171,6 +2178,57 @@ app.post("/api/owner/members/:userId/block", ownerAuthMiddleware, (req,res)=>upd
 app.delete("/api/owner/members/:userId/block", ownerAuthMiddleware, (req,res)=>updateOwnerModeration(req,res,"direct_message_blocked",false));
 app.post("/api/owner/members/:userId/freeze", ownerAuthMiddleware, (req,res)=>updateOwnerModeration(req,res,"direct_message_frozen",true));
 app.delete("/api/owner/members/:userId/freeze", ownerAuthMiddleware, (req,res)=>updateOwnerModeration(req,res,"direct_message_frozen",false));
+
+// OWNER-ONLY VISUAL CONTENT EDITOR
+app.get("/api/owner/content-settings", ownerAuthMiddleware, async (req, res) => {
+  try {
+    const result = await pool.query("SELECT setting_key, setting_value FROM owner_content_settings ORDER BY setting_key");
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Owner content settings read:", err.message);
+    res.status(500).json({ error: "تعذر تحميل تعديلات واجهة التطبيق" });
+  }
+});
+app.put("/api/owner/content-settings", ownerAuthMiddleware, async (req, res) => {
+  try {
+    const key = String(req.body.key || "");
+    const value = req.body.value;
+    if (!key || key.length > 700 || !value || typeof value !== "object" || Array.isArray(value)) {
+      return res.status(400).json({ error: "بيانات التعديل غير صحيحة" });
+    }
+    const allowed = {};
+    if (typeof value.text === "string") allowed.text = value.text.slice(0, 2000);
+    if (typeof value.placeholder === "string") allowed.placeholder = value.placeholder.slice(0, 300);
+    if (typeof value.color === "string" && value.color.length <= 80) allowed.color = value.color;
+    if (typeof value.background === "string" && value.background.length <= 80) allowed.background = value.background;
+    if (typeof value.hidden === "boolean") allowed.hidden = value.hidden;
+    if (typeof value.alt === "string") allowed.alt = value.alt.slice(0, 300);
+    if (typeof value.title === "string") allowed.title = value.title.slice(0, 300);
+    if (typeof value.ariaLabel === "string") allowed.ariaLabel = value.ariaLabel.slice(0, 300);
+    if (typeof value.imageUrl === "string" && /^https:\/\//i.test(value.imageUrl) && value.imageUrl.length <= 2000) allowed.imageUrl = value.imageUrl;
+    if (!Object.keys(allowed).length) return res.status(400).json({ error: "لا توجد قيمة قابلة للحفظ" });
+    await pool.query(
+      `INSERT INTO owner_content_settings(setting_key, setting_value, updated_by, updated_at)
+       VALUES($1, $2::jsonb, $3, NOW())
+       ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,
+       updated_by=EXCLUDED.updated_by, updated_at=NOW()`,
+      [key, JSON.stringify(allowed), req.owner.username]
+    );
+    res.json({ success: true, key, value: allowed });
+  } catch (err) {
+    console.error("Owner content settings save:", err.message);
+    res.status(500).json({ error: "تعذر حفظ التعديل" });
+  }
+});
+app.delete("/api/owner/content-settings", ownerAuthMiddleware, async (req, res) => {
+  try {
+    const result = await pool.query("DELETE FROM owner_content_settings");
+    res.json({ success: true, deletedCount: result.rowCount });
+  } catch (err) {
+    console.error("Owner content settings reset:", err.message);
+    res.status(500).json({ error: "تعذر استعادة النصوص الأصلية" });
+  }
+});
 
 // STATIC FRONTEND
 // ============================================================
