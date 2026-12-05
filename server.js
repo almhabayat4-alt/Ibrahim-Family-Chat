@@ -2199,6 +2199,13 @@ app.put("/api/owner/content-settings", ownerAuthMiddleware, async (req, res) => 
     const allowed = {};
     if (typeof value.text === "string") allowed.text = value.text.slice(0, 2000);
     if (typeof value.placeholder === "string") allowed.placeholder = value.placeholder.slice(0, 300);
+    if (typeof value.color === "string" && value.color.length <= 80) allowed.color = value.color;
+    if (typeof value.background === "string" && value.background.length <= 80) allowed.background = value.background;
+    if (typeof value.hidden === "boolean") allowed.hidden = value.hidden;
+    if (typeof value.alt === "string") allowed.alt = value.alt.slice(0, 300);
+    if (typeof value.title === "string") allowed.title = value.title.slice(0, 300);
+    if (typeof value.ariaLabel === "string") allowed.ariaLabel = value.ariaLabel.slice(0, 300);
+    if (typeof value.imageUrl === "string" && /^https:\/\//i.test(value.imageUrl) && value.imageUrl.length <= 2000) allowed.imageUrl = value.imageUrl;
     if (!Object.keys(allowed).length) return res.status(400).json({ error: "لا توجد قيمة قابلة للحفظ" });
     await pool.query(
       `INSERT INTO owner_content_settings(setting_key, setting_value, updated_by, updated_at)
