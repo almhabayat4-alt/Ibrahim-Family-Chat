@@ -533,6 +533,9 @@ html,body{background:#f6f7f8!important;color:#202124!important;font-family:Cairo
   #authSubmit, #authModeToggle { min-height: 38px !important; margin-top: 5px !important; }
 }
 
+
+/* Disable double-tap and pinch zoom on the authentication screen only. */
+.auth, .auth * { touch-action: pan-y !important; -ms-touch-action: pan-y !important; }
 </style>
 <style id="ibrahim-bold-font">
 /* Ibrahim International — extra-bold Arabic typography */
