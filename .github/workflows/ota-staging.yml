@@ -1,0 +1,80 @@
+name: Validate Wasool v236 OTA staging (no production release)
+
+on:
+  push:
+    branches:
+      - wasool-236-ota-staging
+    paths:
+      - "package.json"
+      - "capacitor.config.json"
+      - "public/**"
+      - "scripts/**"
+      - ".github/workflows/ota-staging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build native push bridge
+        run: npx esbuild scripts/native-push-entry.js --bundle --format=iife --target=es2020 --outfile=public/native-push-bundle.js
+
+      - name: Generate web icons
+        run: node scripts/generate-web-icons.js
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Add Firebase Android configuration
+        run: |
+          test -s firebase/google-services.json
+          mkdir -p android/app
+          cp firebase/google-services.json android/app/google-services.json
+
+      - name: Sync Capacitor plugins (including OTA)
+        run: npx cap sync android
+
+      - name: Configure Android permissions and icons
+        run: |
+          node scripts/configure-android.js
+          node scripts/generate-android-icons.js
+
+      - name: Build staging APK (never publish a release)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --max-workers=2
+
+      - name: Upload staging-only APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasool-v236-ota-staging-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
