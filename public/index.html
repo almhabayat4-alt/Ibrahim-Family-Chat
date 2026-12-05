@@ -482,6 +482,8 @@ html,body{background:#f6f7f8!important;color:#202124!important;font-family:Cairo
 @media(max-width:850px){#app .sidebar .nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:2px!important;overflow:visible!important}#app .sidebar .nav button{min-width:0!important;width:100%!important;flex:1 1 0!important;height:58px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;font-size:10px!important;white-space:nowrap!important}#app .sidebar .nav button .nav-icon{display:block!important;visibility:visible!important;opacity:1!important;font-size:21px!important;line-height:24px!important}#app .sidebar .nav button .nav-label{display:block!important;visibility:visible!important;opacity:1!important;font-size:10px!important;line-height:14px!important}#app .sidebar .nav button[data-view="home"]{order:1!important}#app .sidebar .nav button[data-view="friends"]{order:2!important}#app .sidebar .nav button[data-view="general"]{order:3!important}#app .sidebar .nav button[data-view="calls"]{order:4!important}#app .sidebar .nav button[data-view="profile"]{order:5!important}}
 
 /* Compact, no-scroll mobile authentication screen */
+/* Disable pinch zoom only while the authentication screen is active. */
+.auth, .auth * { touch-action: pan-y; }
 @media (max-width: 600px) {
   html, body { min-height: 100%; }
   .auth {
@@ -1029,4 +1031,20 @@ document.addEventListener("cut",function(event){if(event.target.closest&&event.t
   else{var attempts=0;var wait=setInterval(function(){attempts++;if(window.lottie){clearInterval(wait);startWaslLogo();}else if(attempts>=30){clearInterval(wait);}},100);}
 })();
 </script>
+
+<script>
+/* Keep login/signup at a fixed zoom level without affecting the signed-in app. */
+(function(){
+  function isAuthTarget(target){
+    return !!(target && target.closest && target.closest(".auth"));
+  }
+  document.addEventListener("gesturestart",function(event){
+    if(isAuthTarget(event.target)) event.preventDefault();
+  },{passive:false});
+  document.addEventListener("touchmove",function(event){
+    if(isAuthTarget(event.target) && event.touches && event.touches.length>1) event.preventDefault();
+  },{passive:false});
+})();
+</script>
+
 </body></html>
