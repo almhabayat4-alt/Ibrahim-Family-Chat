@@ -11,6 +11,14 @@
         "banner",
         "list"
       ]
+    },
+    "CapacitorUpdater": {
+      "appId": "com.ibrahimfamily.connect",
+      "autoUpdate": "atBackground",
+      "resetWhenUpdate": true,
+      "autoDeleteFailed": true,
+      "autoDeletePrevious": true,
+      "appReadyTimeout": 20000
     }
   },
   "appVersion": "2.0.6",
