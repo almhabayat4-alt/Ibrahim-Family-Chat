@@ -23,7 +23,8 @@ const apply=(el,v)=>{
 };
 (async()=>{
  try{
-  const response=await fetch("/api/owner/content-settings",{cache:"no-store"});
+  const apiBase=window.__WASOOL_API_BASE__||"";
+  const response=await fetch(apiBase+"/api/owner/content-settings",{cache:"no-store"});
   if(!response.ok)throw new Error("settings unavailable");
   const rows=await response.json();
   const settings={};rows.forEach(row=>settings[row.setting_key]=row.setting_value||{});
