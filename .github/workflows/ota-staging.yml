@@ -91,6 +91,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Install project dependencies for Capgo CLI
+        run: npm install --no-audit --no-fund
+
       - name: Upload OTA bundle to beta only
         env:
           CAPGO_API_KEY: ${{ secrets.CAPGO_API_KEY }}
