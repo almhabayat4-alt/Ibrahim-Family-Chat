@@ -21,27 +21,43 @@ const apply=(el,v)=>{
  if(typeof v.ariaLabel==="string")el.setAttribute("aria-label",v.ariaLabel);
  if(typeof v.imageUrl==="string"&&el.tagName==="IMG")el.src=v.imageUrl;
 };
-(async()=>{
- try{
-  const apiBase=window.__WASOOL_API_BASE__||"";
+let settings={};
+let refreshPromise=null;
+const applied=new WeakMap();
+const scan=()=>{
+ document.querySelectorAll("h1,h2,h3,h4,p,span,strong,b,label,a,button,option,li,img,input[placeholder],textarea[placeholder],.you-logo,.council-title").forEach(el=>{
+  if(el.closest(".wasool-edit-pencil,.wasool-editor-banner")||!el.isConnected)return;
+  const field=el.tagName==="INPUT"||el.tagName==="TEXTAREA";
+  const image=el.tagName==="IMG";
+  if(!field&&!image&&el.children.length>0&&el.tagName!=="BUTTON")return;
+  if(!field&&!image&&el.children.length===0&&!el.textContent.trim())return;
+  if(el.closest("script,style,svg,template"))return;
+  const value=settings[keyFor(el)];
+  if(!value)return;
+  const signature=JSON.stringify(value);
+  if(applied.get(el)===signature)return;
+  apply(el,value);
+  applied.set(el,signature);
+ });
+};
+const refresh=()=>{
+ if(refreshPromise)return refreshPromise;
+ refreshPromise=(async()=>{
+  const apiBase=window.__WASOOL_API_BASE__||"https://ibrahim-family-chat.onrender.com";
   const response=await fetch(apiBase+"/api/owner/content-settings",{cache:"no-store"});
-  if(!response.ok)throw new Error("settings unavailable");
+  if(!response.ok)throw new Error("settings unavailable ("+response.status+")");
   const rows=await response.json();
-  const settings={};rows.forEach(row=>settings[row.setting_key]=row.setting_value||{});
-  const scan=()=>document.querySelectorAll("h1,h2,h3,h4,p,span,strong,b,label,a,button,option,li,img,input[placeholder],textarea[placeholder],.you-logo,.council-title").forEach(el=>{
-   if(el.closest(".wasool-edit-pencil,.wasool-editor-banner")||el.dataset.wasoolContentApplied)return;
-   if(!el.isConnected||el.getClientRects().length===0)return;
-   const field=el.tagName==="INPUT"||el.tagName==="TEXTAREA";
-   const image=el.tagName==="IMG";
-   if(!field&&!image&&el.children.length>0&&el.tagName!=="BUTTON")return;
-   if(!field&&!image&&el.children.length===0&&!el.textContent.trim())return;
-   if(el.closest("script,style,svg,template"))return;
-   const value=settings[keyFor(el)];
-   if(value)apply(el,value);
-   el.dataset.wasoolContentApplied="1";
-  });
+  const next={};rows.forEach(row=>next[row.setting_key]=row.setting_value||{});
+  settings=next;
   scan();
-  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
- }catch(error){console.warn("Wasool content settings:",error.message);}
-})();
+ })().catch(error=>console.warn("Wasool content settings:",error.message)).finally(()=>{refreshPromise=null;});
+ return refreshPromise;
+};
+window.__WASOOL_REFRESH_CONTENT_SETTINGS__=refresh;
+refresh();
+new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
+window.addEventListener("focus",refresh);
+window.addEventListener("pageshow",refresh);
+setInterval(()=>{if(!document.hidden)refresh();},15000);
 })();
