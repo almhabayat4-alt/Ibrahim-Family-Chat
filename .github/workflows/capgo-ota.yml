@@ -31,8 +31,11 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Install project dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+
       - name: Rebuild native push bridge
-        run: npx --yes esbuild@0.25.0 scripts/native-push-entry.js --bundle --format=iife --target=es2020 --outfile=public/native-push-bundle.js
+        run: npx esbuild scripts/native-push-entry.js --bundle --format=iife --target=es2020 --outfile=public/native-push-bundle.js
 
       - name: Verify OTA web directory
         run: |
