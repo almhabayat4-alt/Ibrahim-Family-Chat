@@ -1,9 +1,16 @@
 import { PushNotifications } from "@capacitor/push-notifications";
+import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import { registerPlugin } from "@capacitor/core";
 import { initializeWasoolOneSignal, loginWasoolOneSignal, logoutWasoolOneSignal, requestWasoolOneSignalPermission } from "./onesignal-manager.js";
 
 // Keep the existing Firebase bridge active during the staged OneSignal rollout.
 window.WasoolPushNotifications = PushNotifications;
+
+// Confirm the embedded or downloaded web bundle is healthy so Capgo can safely
+// keep it or roll back to the previous working bundle on the next launch.
+if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+  CapacitorUpdater.notifyAppReady().catch(error => console.warn("Capgo app-ready signal:", error));
+}
 
 const WasoolCallService = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === "android"
   ? registerPlugin("WasoolCallService")
