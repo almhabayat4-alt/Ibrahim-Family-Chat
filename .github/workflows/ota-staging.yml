@@ -78,3 +78,29 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+  upload-beta:
+    needs: build-staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Upload OTA bundle to beta only
+        env:
+          CAPGO_API_KEY: ${{ secrets.CAPGO_API_KEY }}
+        run: |
+          if [ -z "$CAPGO_API_KEY" ]; then
+            echo "CAPGO_API_KEY repository secret is missing."
+            exit 1
+          fi
+          npx --yes @capgo/cli@latest bundle upload com.ibrahimfamily.connect \
+            --path public \
+            --channel beta \
+            --bundle "2.0.7" \
+            --apikey "$CAPGO_API_KEY"
