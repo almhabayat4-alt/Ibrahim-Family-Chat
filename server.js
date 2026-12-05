@@ -2180,7 +2180,7 @@ app.post("/api/owner/members/:userId/freeze", ownerAuthMiddleware, (req,res)=>up
 app.delete("/api/owner/members/:userId/freeze", ownerAuthMiddleware, (req,res)=>updateOwnerModeration(req,res,"direct_message_frozen",false));
 
 // OWNER-ONLY VISUAL CONTENT EDITOR
-app.get("/api/owner/content-settings", ownerAuthMiddleware, async (req, res) => {
+app.get("/api/owner/content-settings", async (req, res) => {
   try {
     const result = await pool.query("SELECT setting_key, setting_value FROM owner_content_settings ORDER BY setting_key");
     res.json(result.rows);
