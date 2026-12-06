@@ -15,7 +15,13 @@ if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.is
 const WasoolCallService = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === "android"
   ? registerPlugin("WasoolCallService")
   : null;
-if (WasoolCallService) window.WasoolCallService = WasoolCallService;
+if (WasoolCallService) {
+  window.WasoolCallService = WasoolCallService;
+  window.WasoolAndroidNotifications = {
+    getStatus: () => WasoolCallService.getNotificationStatus(),
+    openSettings: () => WasoolCallService.openNotificationSettings()
+  };
+}
 if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === "android") {
   PushNotifications.addListener("pushNotificationReceived", notification => {
     const data = notification && notification.data ? notification.data : {};
