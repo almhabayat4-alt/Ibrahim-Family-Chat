@@ -68,12 +68,12 @@ jobs:
           const fs = require("node:fs");
           const file = "android/app/build.gradle";
           let gradle = fs.readFileSync(file, "utf8");
-          if (/plugins\\s*\\{/.test(gradle)) {
+          if (/plugins\s*\{/.test(gradle)) {
             if (!gradle.includes("com.google.gms.google-services")) {
-              gradle = gradle.replace(/plugins\\s*\\{/, match => match + "\\n    id 'com.google.gms.google-services' version '4.4.2'");
+              gradle = gradle.replace(/plugins\s*\{/, match => match + "\n    id 'com.google.gms.google-services' version '4.4.2'");
             }
           } else if (!gradle.includes("com.google.gms.google-services")) {
-            gradle = "buildscript { repositories { google(); mavenCentral() } dependencies { classpath 'com.google.gms:google-services:4.4.2' } }\\n" + gradle + "\\napply plugin: 'com.google.gms.google-services'\\n";
+            gradle = "buildscript { repositories { google(); mavenCentral() } dependencies { classpath 'com.google.gms:google-services:4.4.2' } }\n" + gradle + "\napply plugin: 'com.google.gms.google-services'\n";
           }
           fs.writeFileSync(file, gradle);
           NODE
