@@ -306,7 +306,29 @@ if(enablePushButton)enablePushButton.addEventListener("click",async()=>{
 enablePushButton.disabled=true;enablePushButton.textContent="جارٍ تفعيل الإشعارات…";
 try{
 if(window.__wasoolNativeAndroid&&window.syncNativePushToken){
- if(window.WasoolOneSignal&&window.WasoolOneSignal.requestPermission){try{await window.WasoolOneSignal.requestPermission();}catch(oneSignalPermissionError){console.warn("OneSignal permission:",oneSignalPermissionError);}}
+ let notificationStatus=null;
+ try{
+  if(window.WasoolAndroidNotifications&&window.WasoolAndroidNotifications.getStatus){
+   notificationStatus=await window.WasoolAndroidNotifications.getStatus();
+   if(notificationStatus&&notificationStatus.enabled===false){
+    await window.WasoolAndroidNotifications.openSettings();
+    showPushFeedback("إشعارات وصل مقفلة من إعدادات Android. فعّل السماح بالإشعارات ثم ارجع واضغط تفعيل الإشعارات مرة ثانية.","warning");
+    return;
+   }
+  }
+ }catch(settingsError){console.warn("Android notification settings check:",settingsError);}
+ // Android 10–12 have no POST_NOTIFICATIONS runtime dialog: app-level notification
+ // access is checked above and the user can enable it from Android settings.
+ // Android 13+ still receives the native OneSignal permission prompt.
+ if((!notificationStatus||Number(notificationStatus.sdkInt)>=33)&&window.WasoolOneSignal&&window.WasoolOneSignal.requestPermission){
+  try{
+   const granted=await window.WasoolOneSignal.requestPermission();
+   if(granted&&granted.granted===false){
+    showPushFeedback("لم يتم السماح بالإشعارات. فعّلها من إعدادات وصل ثم حاول مرة أخرى.","warning");
+    return;
+   }
+  }catch(oneSignalPermissionError){console.warn("OneSignal permission:",oneSignalPermissionError);}
+ }
 
 try{
 const nativeResult=await window.syncNativePushToken();
