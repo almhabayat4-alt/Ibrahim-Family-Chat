@@ -47,8 +47,6 @@ jobs:
           fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
           NODE
           test -s firebase/google-services-test.json
-          mkdir -p android/app
-          cp firebase/google-services-test.json android/app/google-services.json
 
       - name: Build Capacitor push plugin bridge
         run: npx esbuild scripts/native-push-entry.js --bundle --format=iife --target=es2020 --outfile=public/native-push-bundle.js
