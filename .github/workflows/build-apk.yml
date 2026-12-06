@@ -13,6 +13,8 @@ on:
       - '.github/workflows/build-apk.yml'
       - 'scripts/generate-android-icons.js'
       - 'scripts/configure-android.js'
+      - 'scripts/native-push-entry.js'
+      - 'firebase/google-services.json'
 
 permissions:
   contents: read
@@ -55,11 +57,36 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Build Capacitor push plugin bridge
+        run: npx esbuild scripts/native-push-entry.js --bundle --format=iife --target=es2020 --outfile=public/native-push-bundle.js
+
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Add Firebase Android configuration
+        run: |
+          test -s firebase/google-services.json
+          node -e 'const f=require("./firebase/google-services.json"); const p=f.client?.[0]?.client_info?.android_client_info?.package_name; if(p!=="com.ibrahimfamily.connect") throw new Error("Firebase package mismatch: "+p);'
+          cp firebase/google-services.json android/app/google-services.json
+
       - name: Sync web app to Android
         run: npx cap sync android
+
+      - name: Apply Google Services Gradle plugin
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const file = "android/app/build.gradle";
+          let gradle = fs.readFileSync(file, "utf8");
+          if (/plugins\s*\{/.test(gradle)) {
+            if (!gradle.includes("com.google.gms.google-services")) {
+              gradle = gradle.replace(/plugins\s*\{/, match => match + "\n    id 'com.google.gms.google-services' version '4.4.2'");
+            }
+          } else if (!gradle.includes("com.google.gms.google-services")) {
+            gradle = "buildscript { repositories { google(); mavenCentral() } dependencies { classpath 'com.google.gms:google-services:4.4.2' } }\n" + gradle + "\napply plugin: 'com.google.gms.google-services'\n";
+          }
+          fs.writeFileSync(file, gradle);
+          NODE
 
       - name: Configure Android permissions
         run: node scripts/configure-android.js
