@@ -1,0 +1,101 @@
+name: Build isolated Wasool Firebase test APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Prepare isolated test app identity
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const file = "capacitor.config.json";
+          const config = JSON.parse(fs.readFileSync(file, "utf8"));
+          config.appId = "com.ibrahimfamily.connect.test";
+          config.appName = "وصل للاتصالات - اختبار";
+          if (config.plugins && config.plugins.CapacitorUpdater) {
+            config.plugins.CapacitorUpdater.appId = config.appId;
+            config.plugins.CapacitorUpdater.autoUpdate = "none";
+          }
+          fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
+          NODE
+          test -s firebase/google-services-test.json
+          mkdir -p android/app
+          cp firebase/google-services-test.json android/app/google-services.json
+
+      - name: Build Capacitor push plugin bridge
+        run: npx esbuild scripts/native-push-entry.js --bundle --format=iife --target=es2020 --outfile=public/native-push-bundle.js
+
+      - name: Generate web icons
+        run: node scripts/generate-web-icons.js
+
+      - name: Generate isolated Android project
+        run: npx cap add android
+
+      - name: Add Firebase configuration
+        run: cp firebase/google-services-test.json android/app/google-services.json
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Configure Firebase Google Services plugin
+        run: node scripts/configure-firebase-android.js
+
+      - name: Configure Android permissions and native bridge
+        run: node scripts/configure-android.js
+
+      - name: Generate Android icons
+        run: node scripts/generate-android-icons.js
+
+      - name: Generate notification sounds
+        run: node scripts/generate-android-notification-sounds.js
+
+      - name: Build isolated APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --max-workers=2
+
+      - name: Verify isolated APK identity
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name aapt | sort -V | tail -n 1)"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep -Fq "com.ibrahimfamily.connect.test"
+          printf '%s\n' "$BADGING" | grep -Fq "وصل للاتصالات - اختبار"
+
+      - name: Upload isolated test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasool-firebase-isolated-test-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
