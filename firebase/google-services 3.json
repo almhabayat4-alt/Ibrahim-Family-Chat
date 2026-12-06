@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "182941555998",
+    "project_id": "wasool-15b45",
+    "storage_bucket": "wasool-15b45.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:182941555998:android:09034f4541b0ecfb687d0f",
+        "android_client_info": {
+          "package_name": "com.ibrahimfamily.connect"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDIOsDs0CW7MEjhn23u8ogadfiA4H8hAQA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:182941555998:android:884d56b2552bbf45687d0f",
+        "android_client_info": {
+          "package_name": "com.ibrahimfamily.connect.test"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDIOsDs0CW7MEjhn23u8ogadfiA4H8hAQA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
