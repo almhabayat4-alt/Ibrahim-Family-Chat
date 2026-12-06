@@ -63,9 +63,6 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Configure Firebase Google Services plugin
-        run: node scripts/configure-firebase-android.js
-
       - name: Configure Android permissions and native bridge
         run: node scripts/configure-android.js
 
