@@ -56,7 +56,7 @@ fs.writeFileSync(manifestPath, xml);
 
 const capacitorConfig = JSON.parse(fs.readFileSync(path.join(process.cwd(), "capacitor.config.json"), "utf8"));
 const appId = capacitorConfig.appId;
-if (!appId || !/^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$/.test(appId)) throw new Error("Invalid Capacitor appId: " + appId);
+if (!appId || !/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(appId)) throw new Error("Invalid Capacitor appId: " + appId);
 const javaDir = path.join(process.cwd(), "android", "app", "src", "main", "java", ...appId.split("."));
 fs.mkdirSync(javaDir, { recursive: true });
 const serviceSource = `package ${appId};
