@@ -26,11 +26,11 @@ if (!matchingClient) {
 let root = fs.readFileSync(rootBuild, "utf8");
 const classpath = "classpath 'com.google.gms:google-services:4.4.4'";
 if (!root.includes("com.google.gms:google-services")) {
-  const dependencyBlock = /(buildscript\\s*\\{[\\s\\S]*?dependencies\\s*\\{)([\\s\\S]*?)(\\n\\s*\\})/;
+  const dependencyBlock = /(buildscript\s*\{[\s\S]*?dependencies\s*\{)([\s\S]*?)(\n\s*\})/;
   if (dependencyBlock.test(root)) {
-    root = root.replace(dependencyBlock, (match, open, body, close) => open + body + "\\n        " + classpath + close);
+    root = root.replace(dependencyBlock, (match, open, body, close) => open + body + "\n        " + classpath + close);
   } else {
-    root = "buildscript {\\n    repositories { google(); mavenCentral() }\\n    dependencies { " + classpath + " }\\n}\\n\\n" + root;
+    root = "buildscript {\n    repositories { google(); mavenCentral() }\n    dependencies { " + classpath + " }\n}\n\n" + root;
   }
   fs.writeFileSync(rootBuild, root);
 }
@@ -38,7 +38,7 @@ if (!root.includes("com.google.gms:google-services")) {
 let app = fs.readFileSync(appBuild, "utf8");
 const applyLine = "apply plugin: 'com.google.gms.google-services'";
 if (!app.includes("com.google.gms.google-services")) {
-  app += "\\n\\n" + applyLine + "\\n";
+  app += "\n\n" + applyLine + "\n";
   fs.writeFileSync(appBuild, app);
 }
 
