@@ -1,0 +1,36 @@
+name: Publish Android 10 test APK
+on:
+  push:
+    paths:
+      - ".github/workflows/publish-android10-test-apk.yml"
+    branches:
+      - main
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the verified isolated APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: wasool-firebase-isolated-test-apk
+          path: artifact
+          repository: almhabayat4-alt/Ibrahim-Family-Chat
+          run-id: 47598829379
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract APK
+        run: |
+          set -euo pipefail
+          unzip -o artifact/wasool-firebase-isolated-test-apk.zip -d extracted
+          test -s extracted/app-debug.apk
+          file extracted/app-debug.apk
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android10-test-20261206
+          name: Wasool Android 10 Test APK
+          body: Isolated Android 10 notification test build. Package: com.ibrahimfamily.connect.test. FCM delivery still requires device testing.
+          files: extracted/app-debug.apk
+          fail_on_unmatched_files: true
