@@ -42,6 +42,7 @@ jobs:
           test -s public/index.html
           test -s public/native-push-bundle.js
 
+      # Keep the OTA bundle at or above the installed native baseline (2.0.9).
       - name: Upload and deploy OTA bundle to production
         env:
           CAPGO_API_KEY: ${{ secrets.CAPGO_API_KEY }}
