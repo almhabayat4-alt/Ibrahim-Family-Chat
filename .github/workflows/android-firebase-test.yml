@@ -1,6 +1,12 @@
 name: Build isolated Wasool Firebase test APK
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "firebase/google-services-test.json"
+      - "scripts/configure-android.js"
+      - ".github/workflows/android-firebase-test.yml"
   workflow_dispatch:
 
 permissions:
@@ -59,6 +65,22 @@ jobs:
 
       - name: Add Firebase configuration
         run: cp firebase/google-services-test.json android/app/google-services.json
+
+      - name: Apply Google Services Gradle plugin
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const file = "android/app/build.gradle";
+          let gradle = fs.readFileSync(file, "utf8");
+          if (/plugins\s*\{/.test(gradle)) {
+            if (!gradle.includes("com.google.gms.google-services")) {
+              gradle = gradle.replace(/plugins\s*\{/, match => match + "\n    id 'com.google.gms.google-services' version '4.4.2'");
+            }
+          } else if (!gradle.includes("com.google.gms.google-services")) {
+            gradle = "buildscript { repositories { google(); mavenCentral() } dependencies { classpath 'com.google.gms:google-services:4.4.2' } }\n" + gradle + "\napply plugin: 'com.google.gms.google-services'\n";
+          }
+          fs.writeFileSync(file, gradle);
+          NODE
 
       - name: Sync Capacitor
         run: npx cap sync android
