@@ -6,6 +6,7 @@ on:
     paths:
       - "firebase/google-services-test.json"
       - "scripts/configure-android.js"
+      - "public/index.html"
       - ".github/workflows/android-firebase-test.yml"
   workflow_dispatch:
 
