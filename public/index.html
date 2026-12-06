@@ -984,9 +984,25 @@ body{background:radial-gradient(ellipse at 50% -18%,#0c4b91 0,transparent 48%),r
       registering = true;
       var timer;
       try {
-        var permission=await push.checkPermissions();
-        if(!permission||permission.receive!=="granted") permission=await push.requestPermissions();
-        if(!permission||permission.receive!=="granted") throw new Error("لم يتم منح إذن الإشعارات. افتح إعدادات Android 13 ← التطبيقات ← وصل للاتصالات ← الإشعارات وفعّل السماح.");
+        // Android 10–12 have no runtime notification permission dialog.
+        // Only Android 13+ (API 33) should be gated by POST_NOTIFICATIONS.
+        var sdkInt=0;
+        try {
+          var nativeStatus=window.WasoolAndroidNotifications && await window.WasoolAndroidNotifications.getStatus();
+          sdkInt=Number(nativeStatus && nativeStatus.sdkInt || 0);
+        } catch(statusError) { console.warn("Notification SDK check:",statusError); }
+        if(!sdkInt) {
+          var uaMatch=(navigator.userAgent||"").match(/Android\\s([0-9.]+)/i);
+          if(uaMatch) {
+            var parts=uaMatch[1].split(".").map(Number);
+            sdkInt=parts[0]>=13?33:parts[0]===12?31:parts[0]===11?30:parts[0]===10?29:0;
+          }
+        }
+        if(sdkInt>=33) {
+          var permission=await push.checkPermissions();
+          if(!permission||permission.receive!=="granted") permission=await push.requestPermissions();
+          if(!permission||permission.receive!=="granted") throw new Error("إذن الإشعارات غير مفعّل. افتح إعدادات التطبيق ← الإشعارات ← فعّل السماح.");
+        }
         tokenWaiter=new Promise(function(resolve){resolveTokenWaiter=resolve;});
         await push.register();
         var tokenResult=await Promise.race([tokenWaiter,new Promise(function(resolve){timer=setTimeout(function(){resolve({success:false,error:"لم يصل رمز FCM من Firebase خلال 15 ثانية. تحقق من اتصال الإنترنت ومن إعداد Firebase Android داخل APK."});},15000);})]);
