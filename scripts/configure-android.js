@@ -170,6 +170,33 @@ public class WasoolCallServicePlugin extends Plugin {
       call.resolve();
     } catch (Exception error) { call.reject("تعذر تشغيل خدمة المكالمة في الخلفية", error); }
   }
+  @PluginMethod public void getNotificationStatus(PluginCall call) {
+    try {
+      android.app.NotificationManager manager = (android.app.NotificationManager) getContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+      boolean enabled = manager == null || android.os.Build.VERSION.SDK_INT < 24 || manager.areNotificationsEnabled();
+      com.getcapacitor.JSObject result = new com.getcapacitor.JSObject();
+      result.put("enabled", enabled);
+      result.put("sdkInt", android.os.Build.VERSION.SDK_INT);
+      call.resolve(result);
+    } catch (Exception error) { call.reject("تعذر فحص إعدادات الإشعارات", error); }
+  }
+  @PluginMethod public void openNotificationSettings(PluginCall call) {
+    try {
+      Intent settings = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+      settings.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+      settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      getContext().startActivity(settings);
+      call.resolve();
+    } catch (Exception error) {
+      try {
+        Intent fallback = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+          android.net.Uri.parse("package:" + getContext().getPackageName()));
+        fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(fallback);
+        call.resolve();
+      } catch (Exception fallbackError) { call.reject("تعذر فتح إعدادات إشعارات التطبيق", fallbackError); }
+    }
+  }
   @PluginMethod public void stopCall(PluginCall call) {
     try { getContext().stopService(new Intent(getContext(), WasoolCallForegroundService.class)); call.resolve(); }
     catch (Exception error) { call.reject("تعذر إيقاف خدمة المكالمة", error); }
