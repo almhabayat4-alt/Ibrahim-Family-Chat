@@ -54,9 +54,12 @@ if (!xml.includes('android:name=".WasoolCallForegroundService"')) {
 }
 fs.writeFileSync(manifestPath, xml);
 
-const javaDir = path.join(process.cwd(), "android", "app", "src", "main", "java", "com", "ibrahimfamily", "connect");
+const capacitorConfig = JSON.parse(fs.readFileSync(path.join(process.cwd(), "capacitor.config.json"), "utf8"));
+const appId = capacitorConfig.appId;
+if (!appId || !/^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$/.test(appId)) throw new Error("Invalid Capacitor appId: " + appId);
+const javaDir = path.join(process.cwd(), "android", "app", "src", "main", "java", ...appId.split("."));
 fs.mkdirSync(javaDir, { recursive: true });
-const serviceSource = `package com.ibrahimfamily.connect;
+const serviceSource = `package ${appId};
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -151,7 +154,7 @@ public class WasoolCallForegroundService extends Service {
 `;
 fs.writeFileSync(path.join(javaDir, "WasoolCallForegroundService.java"), serviceSource);
 
-const pluginSource = `package com.ibrahimfamily.connect;
+const pluginSource = `package ${appId};
 import android.content.Intent;
 import android.os.Build;
 import com.getcapacitor.Plugin;
