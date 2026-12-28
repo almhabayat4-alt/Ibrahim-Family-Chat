@@ -1095,4 +1095,50 @@ document.addEventListener("cut",function(event){if(event.target.closest&&event.t
 })();
 </script>
 
-<script src="/content-settings.js?v=2" defer></script><script src="/owner-editor.js?v=1" defer></script>\n</body></html>
+<script src="/content-settings.js?v=2" defer></script><script src="/owner-editor.js?v=1" defer></script>
+<style id="wasool-call-immersive-update">
+/* Immersive call: controls are revealed only after tapping the stage. */
+#callPanel.call-panel-active:not(.call-minimized) .call-topbar,
+#callPanel.call-panel-active:not(.call-minimized) .call-controls{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+ transition:opacity .18s ease,visibility .18s ease!important;
+}
+#callPanel.call-panel-active.call-controls-visible:not(.call-minimized) .call-topbar,
+#callPanel.call-panel-active.call-controls-visible:not(.call-minimized) .call-controls{
+ opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+}
+#callPanel.call-panel-active:not(.call-minimized) .call-videos{cursor:pointer!important}
+#callPanel.call-minimized{
+ width:min(280px,calc(100vw - 24px))!important;
+ height:clamp(150px,30vw,190px)!important;
+ min-height:150px!important;max-height:190px!important;
+ overflow:hidden!important;border-radius:22px!important;
+ background:#050609!important;touch-action:none!important;
+}
+#callPanel.call-minimized .call-videos{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+#callPanel.call-minimized .call-videos video.remote-video{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-height:none!important;object-fit:cover!important;border-radius:0!important;
+}
+#callPanel.call-minimized .call-videos video.local-video{display:none!important}
+#callPanel.call-minimized .call-topbar{
+ position:absolute!important;inset:0!important;z-index:20!important;
+ display:flex!important;align-items:flex-start!important;justify-content:flex-end!important;
+ padding:8px!important;background:linear-gradient(#0009,transparent 55%)!important;
+ border:0!important;border-radius:0!important;pointer-events:none!important;
+}
+#callPanel.call-minimized .call-topbar>*{pointer-events:auto!important}
+#callPanel.call-minimized .call-identity{display:none!important}
+#callPanel.call-minimized .call-expand{
+ width:42px!important;height:42px!important;border-radius:50%!important;
+ background:#071a2dcc!important;border:1px solid #ffffff80!important;
+}
+#callPanel.call-minimized .call-controls{display:none!important}
+@media(max-width:560px){
+ #callPanel.call-minimized{width:min(270px,calc(100vw - 24px))!important;height:164px!important;min-height:164px!important;max-height:164px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #callPanel.call-panel-active .call-topbar,#callPanel.call-panel-active .call-controls{transition:none!important}
+}
+</style>
+</body></html>
