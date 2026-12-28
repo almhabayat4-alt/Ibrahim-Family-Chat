@@ -450,6 +450,18 @@ $("callVideos").addEventListener("pointermove",e=>{if(!localVideoDrag)return;con
 function restoreCallPanel(){const panel=$("callPanel");panel.classList.remove("call-minimized","call-compact");$("callExpand").innerHTML=callIcon("expand");$("callExpand").title="تصغير نافذة الاتصال";if(document.pictureInPictureElement&&document.exitPictureInPicture)document.exitPictureInPicture().catch(()=>{});}
 $("callExpand").onclick=()=>{const panel=$("callPanel");if(panel.classList.contains("call-minimized")){restoreCallPanel();return;}panel.classList.add("call-minimized");$("callExpand").innerHTML=callIcon("restore");$("callExpand").title="العودة إلى المكالمة";};
 $("callPanel").addEventListener("click",e=>{if($("callPanel").classList.contains("call-minimized")&&!e.target.closest("button")){if($("callPanel").dataset.dragged){delete $("callPanel").dataset.dragged;return;}restoreCallPanel();}});
+/* Tap the video stage to reveal/hide call controls. */
+$("callPanel").addEventListener("click",e=>{
+ const panel=$("callPanel");
+ if(!panel.classList.contains("call-panel-active")||panel.classList.contains("call-minimized"))return;
+ if(e.target.closest("button"))return;
+ panel.classList.toggle("call-controls-visible");
+});
+$("callPanel").addEventListener("keydown",e=>{
+ if((e.key==="Enter"||e.key===" ")&&e.target===$("callVideos")){
+  e.preventDefault();$("callPanel").classList.toggle("call-controls-visible");
+ }
+});
 let callDrag=null;
 $("callPanel").addEventListener("pointerdown",e=>{const panel=$("callPanel");if(!panel.classList.contains("call-minimized")||e.target.closest("button"))return;const r=panel.getBoundingClientRect();callDrag={x:e.clientX-r.left,y:e.clientY-r.top,startX:e.clientX,startY:e.clientY,moved:false};panel.setPointerCapture&&panel.setPointerCapture(e.pointerId);});
 $("callPanel").addEventListener("pointermove",e=>{const panel=$("callPanel");if(!callDrag||!panel.classList.contains("call-minimized"))return;if(Math.hypot(e.clientX-callDrag.startX,e.clientY-callDrag.startY)>6)callDrag.moved=true;const x=Math.max(6,Math.min(window.innerWidth-panel.offsetWidth-6,e.clientX-callDrag.x));const y=Math.max(6,Math.min(window.innerHeight-panel.offsetHeight-6,e.clientY-callDrag.y));panel.style.setProperty("left",x+"px","important");panel.style.setProperty("top",y+"px","important");panel.style.setProperty("right","auto","important");panel.style.setProperty("bottom","auto","important");});
