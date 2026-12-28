@@ -1149,5 +1149,10 @@ document.addEventListener("cut",function(event){if(event.target.closest&&event.t
 #friendsView #friendsList .incoming-friend-request .feature-actions{display:flex!important;gap:8px;flex-wrap:wrap;margin-top:8px!important;}
 #friendsView #friendsList .incoming-friend-request .feature-actions .btn[data-respond]{display:inline-flex!important;padding:6px 14px!important;border:1px solid #168c74!important;border-radius:8px!important;background:#168c74!important;color:#fff!important;font-size:12px!important;}
 #friendsView #friendsList .incoming-friend-request .feature-actions .btn[data-respond][data-accept="false"]{background:#fff!important;border-color:#d94b4b!important;color:#d94b4b!important;}
+
+/* Make the sender name in incoming friend requests prominent and blue. */
+#friendsView #friendsList .incoming-friend-request .info > strong,
+#friendsView #friendsList .incoming-friend-request .info .request-sender-name{display:block!important;color:#1769c2!important;font-size:18px!important;font-weight:900!important;line-height:1.5!important;opacity:1!important;visibility:visible!important;text-shadow:none!important;}
+#friendsView #friendsList .incoming-friend-request .info > .muted{display:block!important;color:#65758b!important;font-size:12px!important;margin-top:2px!important;}
 </style>
 </body></html>
