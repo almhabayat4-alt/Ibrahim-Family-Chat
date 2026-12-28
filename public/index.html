@@ -1140,5 +1140,14 @@ document.addEventListener("cut",function(event){if(event.target.closest&&event.t
 @media(prefers-reduced-motion:reduce){
  #callPanel.call-panel-active .call-topbar,#callPanel.call-panel-active .call-controls{transition:none!important}
 }
+
+/* Incoming friend requests are displayed at the top of the Friends list. */
+#friendsView #friendsList .friend-requests-inline{display:flex;flex-direction:column;gap:0;margin:0 0 16px;padding:0 4px;}
+#friendsView #friendsList .friend-requests-inline h3{margin:4px 0 8px;color:#168c74;font-size:14px;font-weight:800;}
+#friendsView #friendsList .incoming-friend-request{display:flex;align-items:center;gap:10px;min-height:72px;padding:10px 4px!important;border:1px solid #e4f1ed!important;border-radius:12px!important;background:#f7fbfa!important;box-shadow:none!important;}
+#friendsView #friendsList .incoming-friend-request .avatar{width:48px!important;height:48px!important;min-width:48px!important;}
+#friendsView #friendsList .incoming-friend-request .feature-actions{display:flex!important;gap:8px;flex-wrap:wrap;margin-top:8px!important;}
+#friendsView #friendsList .incoming-friend-request .feature-actions .btn[data-respond]{display:inline-flex!important;padding:6px 14px!important;border:1px solid #168c74!important;border-radius:8px!important;background:#168c74!important;color:#fff!important;font-size:12px!important;}
+#friendsView #friendsList .incoming-friend-request .feature-actions .btn[data-respond][data-accept="false"]{background:#fff!important;border-color:#d94b4b!important;color:#d94b4b!important;}
 </style>
 </body></html>
